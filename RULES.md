@@ -1,5 +1,7 @@
 # Quy tắc đơn giản
 
+Sau khi PR đã merge, xóa nhánh nguồn remote riêng của PR và xác minh đã xóa. Không xóa `main`, `master`, `develop`, nhánh mặc định hoặc nhánh dùng chung. Trước khi xóa, chuyển base các PR đang phụ thuộc sang nhánh đích phù hợp; release/hotfix phải hoàn tất các lần merge theo Git Flow. Nhánh local chỉ xóa khi không còn thay đổi/commit cần giữ hoặc worktree đang dùng; không force-delete. Quy tắc này không cấp quyền tự merge PR.
+
 Nhãn PR bắt buộc: đúng một `type: ...`, một `risk: ...`, một `priority: ...` và ít nhất một `area: ...`, theo `docs/engineering/pr-labels.md` và `.github/pr-labels.json`. Chọn theo diff cuối, không suy ưu tiên từ rủi ro; mặc định priority: p2 khi chưa có chỉ dẫn khác.
 
 Quy ước PR: mặc định tạo PR ở trạng thái mở, sẵn sàng review (`draft: false`). Chỉ tạo draft khi chủ dự án yêu cầu rõ. Trạng thái mở không thay thế kiểm thử, ảnh minh chứng hoặc approval và không cho phép tự merge/deploy.

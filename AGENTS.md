@@ -17,6 +17,8 @@ For browser tasks on this machine, prefer the agent-browser skill at C:/Users/us
 
 ## Nguyên tắc triển khai
 
+- Sau khi PR đã merge, dọn nhánh nguồn theo RULES.md và docs/engineering/git-workflow.md; kiểm tra PR phụ thuộc trước khi xóa, giữ nhánh chung và không tự merge từ quyền dọn nhánh.
+
 - Luồng làm bài khách là yêu cầu cốt lõi; không thêm bước đăng nhập bắt buộc.
 - Giữ đáp án phía server và kiểm tra quyền với từng lượt làm.
 - Crawl và xử lý PDF trong worker; chỉ xuất bản đề đã duyệt.
