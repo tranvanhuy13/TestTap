@@ -22,6 +22,8 @@ Nếu chưa có ảnh, nêu lý do và đánh dấu thiếu bằng chứng; chư
 
 ## Checklist
 
+- [ ] Đã áp dụng skill testtap-ci và ghi kết quả CI trên HEAD mới nhất.
+- [ ] Đã áp dụng skill testtap-pr-labels, gán và xác minh nhãn trên PR.
 - [ ] Đã đính kèm ảnh minh chứng phù hợp và kiểm tra reviewer truy cập được.
 - [ ] Ảnh không chứa secret hoặc dữ liệu cá nhân.
 - [ ] Đã ghi kết quả kiểm tra thực tế và giới hạn còn lại.

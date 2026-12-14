@@ -2,6 +2,8 @@
 
 Quy ước PR: mặc định tạo PR ở trạng thái mở, sẵn sàng review (`draft: false`). Chỉ tạo draft khi chủ dự án yêu cầu rõ. Trạng thái mở không thay thế kiểm thử, ảnh minh chứng hoặc approval và không cho phép tự merge/deploy.
 
+Mọi PR phải dùng skill `testtap-ci` và `testtap-pr-labels`: chọn kiểm tra phù hợp, xác minh CI trên HEAD mới nhất và gán nhãn theo diff bằng nhãn có thật trong repo. Không coi test local là CI; nếu CI pending/failed/blocked phải báo đúng trạng thái. Đọc lại nhãn và kết quả check sau khi tạo/cập nhật PR.
+
 1. Khách được chọn đề, làm bài và xem kết quả mà không cần tài khoản.
 2. Đáp án đúng và logic chấm nằm phía server; không gửi kèm đề trước khi nộp.
 3. Chỉ xuất bản đề đã kiểm tra nội dung, đáp án và nguồn sử dụng. Không tự đoán câu hoặc đáp án bị thiếu.

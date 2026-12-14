@@ -16,6 +16,8 @@
 
 Mặc định tạo PR mở, sẵn sàng review (`draft: false`). Chỉ tạo draft khi chủ dự án yêu cầu rõ. Không tự merge hoặc deploy từ yêu cầu tạo PR.
 
+Mọi PR áp dụng hai skill `testtap-ci` và `testtap-pr-labels`: đọc diff, chọn kiểm tra, theo dõi CI trên HEAD mới nhất, gán nhãn phù hợp và đọc lại nhãn remote. Workflow `CI` hiện kiểm tra frontend bằng lockfile, build/typecheck và test API mẫu; không dùng path filter nên PR tài liệu cũng có check. Chưa có test backend/MySQL. Gán nhãn do agent thực hiện khi tạo/cập nhật PR, chưa có auto-labeler cho PR tạo ngoài luồng agent. Nhãn chuẩn hiện dùng `enhancement`, `bug`, `documentation`; taxonomy chi tiết trong skill vẫn là đề xuất.
+
 Mỗi PR phải có mục “Ảnh minh chứng”, ảnh được đính kèm hoặc liên kết tới artifact người review truy cập được. Ghi ngắn gọn thao tác/trạng thái, viewport (với UI), revision và kiểm tra tương ứng. PR UI có screenshot từ ứng dụng chạy thật ở kích thước mục tiêu; bug giao diện có ảnh trước/sau khi khả thi. PR không có UI dùng ảnh kết quả test/build hoặc đầu ra liên quan, che dữ liệu nhạy cảm. Chưa có ảnh phải nêu rõ lý do và trạng thái thiếu bằng chứng; không coi PR đã đủ kiểm chứng. Chỉ cung cấp file ảnh local không tự làm ảnh hiển thị trên GitHub; xác minh attachment/link trong PR sau khi tạo.
 
 ## Cấu hình bảo vệ nhánh

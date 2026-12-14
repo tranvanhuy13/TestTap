@@ -5,7 +5,7 @@ description: Thiết kế, mở rộng và điều tra kiểm thử CI TestTap t
 
 # Kiểm thử CI
 
-Đọc workflow, package manifest, lockfile và cấu hình test thực tế. Frontend hiện có `npm run build` và `npm test` trong `frontend/`; backend Python, MySQL và workflow CI chưa triển khai. Không giả định có pytest hoặc ghi CI thành công từ kết quả test local.
+Áp dụng cho mọi PR cùng skill `testtap-pr-labels`, theo yêu cầu chủ dự án. Đọc workflow, package manifest, lockfile và cấu hình test thực tế. Frontend có `npm run build` và `npm test` trong `frontend/`; `.github/workflows/ci.yml` chạy các lệnh này trên GitHub Actions. Backend Python và MySQL chưa triển khai. Không giả định có pytest hoặc ghi CI thành công từ kết quả test local. Sau push, đọc kết quả trên HEAD mới nhất, điều tra lỗi thuộc phạm vi và báo trạng thái thực tế.
 
 ## Chọn kiểm tra
 
