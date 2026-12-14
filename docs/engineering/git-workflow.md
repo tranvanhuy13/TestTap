@@ -27,7 +27,7 @@ Payload ruleset ở [infra/github/release-branch-ruleset.json](../../infra/githu
 - Bắt buộc PR và ít nhất một approval; approval cũ bị hủy khi có commit mới.
 - Hội thoại cần được xử lý trước merge.
 - Chặn xóa nhánh và force-push, không khai báo bypass mặc định.
-- Chưa bắt buộc tên CI check cụ thể vì dự án chưa có workflow chạy thật; chỉ thêm sau khi xác minh tên check.
+- Workflow CI đã được bổ sung, job tên `Frontend build and API tests`. Chưa cấu hình required check trong payload/remote; chỉ thêm sau khi xác minh kết quả chạy thực tế và được giao thay đổi bảo vệ nhánh.
 
 Payload local là cấu hình chuẩn bị, không phải bằng chứng GitHub đã thực thi. Trạng thái áp dụng thực tế ghi trong [branch-protection-status.md](branch-protection-status.md).
 

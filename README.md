@@ -10,6 +10,8 @@ Repository dự kiến: https://github.com/tranvanhuy13/TestTap
 
 Database đã chọn: **MySQL**. Backend Python và tích hợp MySQL chưa triển khai; API mẫu frontend hiện giữ dữ liệu phiên ở RAM.
 
+CI GitHub Actions tại `.github/workflows/ci.yml` chạy cài dependency theo lockfile, build/typecheck và test API mẫu. Mọi PR áp dụng skill CI và gán nhãn theo RULES.md; nhãn do agent xác minh trên GitHub, chưa có auto-labeler.
+
 ## Chạy frontend
 
 Yêu cầu Node.js 22.12+ (đã kiểm tra trên 22.19) và npm. Từ `frontend/`:
