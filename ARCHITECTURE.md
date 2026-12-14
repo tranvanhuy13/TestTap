@@ -1,5 +1,7 @@
 # Kiến trúc đề xuất
 
+Cập nhật worker trong workspace: `worker/` đã có CLI discovery theo host được khai báo, tải PDF có robots/timeout/retry/giới hạn tốc độ, chống trùng checksum, trích text theo trang và chuẩn hóa trắc nghiệm A–D thành JSON staging. Không tự xuất bản; chưa có OCR, parser đa dạng thức hoặc nguồn THPT thực tế được xác minh. Xem [hướng dẫn worker](worker/README.md). Các mô tả worker chưa triển khai bên dưới là bối cảnh ban đầu.
+
 Cập nhật backend trong workspace: `backend/app/` triển khai FastAPI và SQLAlchemy với bảng phiên bản đề bất biến, lượt làm và kết quả JSON trong giao dịch. Nội dung câu/lựa chọn/đáp án hiện lưu trong package JSON nội bộ của phiên bản, chưa tách các bảng Question/AnswerKey bên dưới. Worker CLI đóng lượt hết hạn, CLI nhập JSON kiểm tra điều kiện xuất bản. Có MySQL driver và CI test MySQL; kiểm chứng MySQL local chưa thực hiện. Xem `backend/README.md` để biết phạm vi và hạn chế hiện tại. Các mô tả “chưa triển khai backend” bên dưới là trạng thái ban đầu trước thay đổi này.
 
 Phạm vi review: PR #1 chứa CI, quy tắc và yêu cầu hệ thống; mã frontend và ảnh chạy thật nằm riêng trong PR #2. Các mô tả FE đã hoạt động bên dưới nói về nhánh PR #2, chưa phải develop.

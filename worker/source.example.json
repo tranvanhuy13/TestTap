@@ -1,0 +1,17 @@
+{
+  "id": "school-example-english-2026",
+  "category": "school_trial",
+  "allowed_hosts": ["school.example.edu.vn"],
+  "seed_urls": ["https://school.example.edu.vn/de-thi/"],
+  "download_allowed": false,
+  "rights_evidence": "",
+  "expected_count": 40,
+  "exam": {
+    "id": "school-example-english-2026", "version": 1,
+    "title": "Đề thi thử Tiếng Anh — thay bằng thông tin nguồn đã xác minh",
+    "subject": "english", "exam_code": "101", "duration_seconds": 3000,
+    "scoring_policy": "single-choice-equal-10-v1"
+  },
+  "exam_pdf": {"url": "https://school.example.edu.vn/de.pdf", "path": "data/raw/exam.pdf"},
+  "answer_pdf": {"url": "https://school.example.edu.vn/dap-an.pdf", "path": "data/raw/answers.pdf"}
+}

@@ -1,6 +1,6 @@
 # Pipeline nhập đề và lời giải
 
-Trạng thái: thiết kế contract/quy trình để duyệt, chưa có crawler/parser/LLM chạy thật. Việc tìm nguồn được thực hiện song song; không cần chờ nguồn để thiết kế và kiểm tra contract bằng dữ liệu tự tạo.
+Trạng thái: đã có worker CLI crawl giới hạn host, lưu PDF, trích text và tạo JSON staging trắc nghiệm A–D tại `worker/`; xem [hướng dẫn worker](../../worker/README.md). Đã kiểm tra bằng PDF tự tạo; chưa kiểm chứng đề THPT thực tế, chưa có OCR/LLM hoặc nguồn được tự động duyệt. Contract xuất bản vẫn yêu cầu người duyệt hoàn thiện dữ liệu.
 
 ## Hai nhánh công việc
 
