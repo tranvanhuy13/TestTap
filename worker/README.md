@@ -19,14 +19,14 @@ Kiểm tra trang công bố ngày 14/12/2026 bằng công cụ web. Đây là x�
 Chạy từ root repository trong môi trường Python riêng:
 
 ```powershell
-python -m pip install -r backend/requirements.lock -r worker/requirements.txt
+uv sync --locked
 Copy-Item worker/source.example.json data/normalized/source.local.json
-python -m worker discover data/normalized/source.local.json --max-pages 10
+uv run --locked python -m worker discover data/normalized/source.local.json --max-pages 10
 # Sau khi thêm cặp PDF đã đối chiếu và metadata đề vào cấu hình:
-python -m worker ingest data/normalized/source.local.json
+uv run --locked python -m worker ingest data/normalized/source.local.json
 # PDF tự tạo/được phép đã nằm local:
-python -m worker ingest data/normalized/source.local.json --local
-python -m unittest discover -s worker/tests -v
+uv run --locked python -m worker ingest data/normalized/source.local.json --local
+uv run --locked python -m unittest discover -s worker/tests -v
 ```
 
 File mẫu là cấu hình discovery có URL thật, cố ý chưa bật tải. Có thể copy một file trong `worker/sources/` thay mẫu mặc định. Ghi bằng chứng quyền tải/chuyển đổi và bật `download_allowed` sau xác minh. Muốn ingest, bổ sung `exam_pdf.url`, `answer_pdf.url`, `expected_count` và `exam` theo contract (id, version, title, subject, exam_code, duration_seconds, scoring_policy); chỉ điền từ cặp tài liệu đã đối chiếu. Tạo cấu hình riêng cho từng mã đề. `path` trong hai mục PDF chỉ dùng với `--local`, vẫn giữ URL gốc trong provenance. Lưu cấu hình thực ở `data/normalized/` để được Git bỏ qua. Discovery không yêu cầu metadata đề; ingest từ cấu hình chỉ có trang nguồn sẽ báo thiếu cặp PDF.
