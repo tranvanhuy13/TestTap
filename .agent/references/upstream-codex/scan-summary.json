@@ -1,0 +1,110 @@
+{
+  "method": "Static keyword candidate counts only; no execution or full semantic review",
+  "files": [
+    {
+      "file": "auto-review.md",
+      "permission_candidates": 23,
+      "external_action_candidates": 7,
+      "role_candidates": 1,
+      "hidden_unicode_candidates": 0
+    },
+    {
+      "file": "gpt-5.6.md",
+      "permission_candidates": 3,
+      "external_action_candidates": 0,
+      "role_candidates": 1,
+      "hidden_unicode_candidates": 0
+    },
+    {
+      "file": "gpt-6-astra.md",
+      "permission_candidates": 105,
+      "external_action_candidates": 180,
+      "role_candidates": 2,
+      "hidden_unicode_candidates": 0
+    },
+    {
+      "file": "gpt-6-luna.md",
+      "permission_candidates": 119,
+      "external_action_candidates": 180,
+      "role_candidates": 3,
+      "hidden_unicode_candidates": 0
+    },
+    {
+      "file": "gpt-6-sol.md",
+      "permission_candidates": 121,
+      "external_action_candidates": 180,
+      "role_candidates": 3,
+      "hidden_unicode_candidates": 0
+    },
+    {
+      "file": "gpt-6.1-sol-chatgpt-work-local.md",
+      "permission_candidates": 93,
+      "external_action_candidates": 166,
+      "role_candidates": 2,
+      "hidden_unicode_candidates": 0
+    },
+    {
+      "file": "gpt-6.1-sol.md",
+      "permission_candidates": 105,
+      "external_action_candidates": 180,
+      "role_candidates": 2,
+      "hidden_unicode_candidates": 0
+    },
+    {
+      "file": "gpt-6.1-terra.md",
+      "permission_candidates": 105,
+      "external_action_candidates": 180,
+      "role_candidates": 2,
+      "hidden_unicode_candidates": 0
+    },
+    {
+      "file": "gpt-6.2-astra.md",
+      "permission_candidates": 106,
+      "external_action_candidates": 189,
+      "role_candidates": 2,
+      "hidden_unicode_candidates": 0
+    },
+    {
+      "file": "gpt-6.2-sol.md",
+      "permission_candidates": 107,
+      "external_action_candidates": 189,
+      "role_candidates": 2,
+      "hidden_unicode_candidates": 0
+    },
+    {
+      "file": "gpt-6.3-astra.md",
+      "permission_candidates": 112,
+      "external_action_candidates": 157,
+      "role_candidates": 2,
+      "hidden_unicode_candidates": 0
+    },
+    {
+      "file": "persistent-mode-api.md",
+      "permission_candidates": 0,
+      "external_action_candidates": 0,
+      "role_candidates": 0,
+      "hidden_unicode_candidates": 0
+    },
+    {
+      "file": "persistent-mode.md",
+      "permission_candidates": 0,
+      "external_action_candidates": 1,
+      "role_candidates": 1,
+      "hidden_unicode_candidates": 0
+    },
+    {
+      "file": "plan-mode.md",
+      "permission_candidates": 0,
+      "external_action_candidates": 0,
+      "role_candidates": 1,
+      "hidden_unicode_candidates": 0
+    },
+    {
+      "file": "thread-title.md",
+      "permission_candidates": 0,
+      "external_action_candidates": 0,
+      "role_candidates": 0,
+      "hidden_unicode_candidates": 0
+    }
+  ]
+}

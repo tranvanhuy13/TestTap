@@ -1,0 +1,31 @@
+---
+name: testtap-ci
+description: Thiết kế, mở rộng và điều tra kiểm thử CI TestTap trên GitHub Actions theo thay đổi web, API, worker và contract.
+---
+
+# Kiểm thử CI
+
+Đọc workflow, package manifest, lockfile và cấu hình test thực tế. Hiện bộ khung chưa có ứng dụng hoặc workflow; không giả định có npm test/pytest hoặc ghi CI thành công khi chưa có test chạy.
+
+## Chọn kiểm tra
+
+| Phạm vi đổi | Kiểm tra cần cân nhắc |
+| --- | --- |
+| Web | Lint/typecheck/build đã khai báo; test UI bị ảnh hưởng |
+| API/chấm điểm | Unit, quyền truy cập, nộp lặp và hết hạn |
+| Worker/PDF | Parser với fixture được phép, validate đáp án và chống trùng |
+| Contract/DB | Tương thích web/API/worker, migration trên DB thử nghiệm |
+| Luồng chung | E2E khách làm bài và lịch sử riêng từng tài khoản |
+| Tài liệu/skill | Link, định dạng skill; không cần toàn bộ app build nếu không ảnh hưởng mã |
+
+Đường dẫn giúp chọn test nhưng contract hoặc logic dùng chung cần mở rộng kiểm tra sang thành phần tiêu thụ. Không xóa test thất bại hoặc nới assertion chỉ để CI xanh.
+
+## Khi viết workflow
+
+Tách job kiểm thử quyền đọc với job cần ghi metadata. Dùng pull_request cho mã PR không tin cậy; không checkout và chạy mã PR bằng pull_request_target có token ghi/secrets. Khai báo permissions tối thiểu, timeout, runtime theo manifest và dependency cài bằng lockfile. Pin action theo commit đã xác minh, giữ tên phiên bản trong comment; không bịa SHA.
+
+DB và tài khoản test phải cô lập; không crawl website thật trong CI mặc định. Cache dựa trên runtime và lockfile, artifact không chứa secret/PDF riêng tư. Nếu dùng path filter với required check, thiết kế check tổng kết chạy cho mọi PR để tránh trạng thái chờ vô hạn khi job bị bỏ qua.
+
+## Điều tra và báo cáo
+
+Gắn kết quả với commit SHA hiện tại; phân biệt failed, cancelled, skipped, pending. Đọc log job lỗi và tái hiện bằng cùng lệnh khi khả thi. Retry hữu hạn khi có bằng chứng lỗi hạ tầng, không lặp vô hạn. Báo lệnh/check đã chạy, kết quả, lỗi còn lại và môi trường thiếu. Chỉ chạy lại CI từ xa khi nhiệm vụ hiện tại cho phép; tạo skill không tự kích hoạt workflow, push hoặc thay branch protection.

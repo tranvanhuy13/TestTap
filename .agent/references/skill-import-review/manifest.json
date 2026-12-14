@@ -1,0 +1,31 @@
+{
+  "ui_ux_commit": "dc798091282c826f85948d65968ac75492e62b9d",
+  "agent_browser_commit": "8e9f220d597179f9176e1b0c99f569fd2ef40f8e",
+  "scope": "Adapted documentation-only skills; no upstream executable dependencies installed",
+  "files": [
+    {
+      "path": ".agent/references/skill-import-review/ui-ux-pro-max-upstream.md",
+      "sha256": "e395a1377174ffd6e2aa00a63e7e16df6afe6fcb32c2210bbac2b60117e4e0fd"
+    },
+    {
+      "path": ".agent/references/skill-import-review/agent-browser-upstream.md",
+      "sha256": "7d46deeb0101e84f8d70fd2e5cd18e3b6017edfb973607ff23e95e22c92ce73e"
+    },
+    {
+      "path": ".agent/skills/ui-ux-pro-max/SKILL.md",
+      "sha256": "91fd21a0417ae59214ec1175cf74612afce16969f4c4fc33c4895cfe1a9c28ed"
+    },
+    {
+      "path": ".agent/skills/agent-browser/SKILL.md",
+      "sha256": "b6ca5aa09c589a143ffa8369da8ac932c042efe2ff1813956c708b31ba552efb"
+    },
+    {
+      "path": ".agent/skills/ui-ux-pro-max/LICENSE",
+      "sha256": "738f69dfa83db5c347c678fb9d90e560877059f0de93a327c39001bff92dc014"
+    },
+    {
+      "path": ".agent/skills/agent-browser/LICENSE",
+      "sha256": "014bb31e83d5c2e76aea1cc6e82217346ab41362f32cb355ad0f5c10aa0aeaff"
+    }
+  ]
+}

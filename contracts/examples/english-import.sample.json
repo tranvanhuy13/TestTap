@@ -1,0 +1,48 @@
+{
+  "schema_version": "0.1.0",
+  "exam": {
+    "id": "original-demo-001", "version": 1,
+    "title": "Original English contract fixture — not an official exam",
+    "subject": "english", "exam_code": "DEMO-001", "duration_seconds": 300,
+    "scoring_policy": "demo-only-v1-not-implemented"
+  },
+  "source": {
+    "id": "original-demo-text", "kind": "original",
+    "reference": "Self-authored fixture in this JSON; page references simulate a future PDF.",
+    "rights_status": "pending", "rights_evidence": "Original fixture generated for contract validation, not reviewed for publication.",
+    "original_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "passages": [{
+    "id": "p1", "text": "Lan visits the school library every Friday. She borrows two books and returns them the following week.", "source_pages": [1]
+  }],
+  "questions": [
+    {
+      "id": "q1", "type": "single_choice", "stem": "When does Lan visit the library?",
+      "passage_id": "p1", "source_pages": [1], "answer_pages": [2],
+      "options": [{"id": "A", "text": "Every Monday"}, {"id": "B", "text": "Every Friday"}, {"id": "C", "text": "Every Sunday"}, {"id": "D", "text": "Every day"}],
+      "answer": "B",
+      "explanation": {
+        "status": "draft", "why_correct": "Đoạn đọc nói Lan đến thư viện mỗi thứ Sáu.",
+        "alternatives": {"A": "Không phải thứ Hai; đoạn đọc nêu thứ Sáu.", "C": "Không phải Chủ nhật; đoạn đọc nêu thứ Sáu.", "D": "Không có thông tin Lan đến mỗi ngày; lịch được nêu là mỗi thứ Sáu."},
+        "evidence": "Lan visits the school library every Friday."
+      }
+    },
+    {
+      "id": "q2", "type": "true_false", "stem": "Decide whether each statement is true or false.",
+      "passage_id": "p1", "source_pages": [1], "answer_pages": [2],
+      "statements": [{"id": "a", "text": "Lan borrows two books."}, {"id": "b", "text": "Lan returns the books on the same day."}],
+      "answer": {"a": true, "b": false},
+      "explanation": {"status": "draft", "why_correct": "Mệnh đề a đúng vì Lan mượn hai cuốn. Mệnh đề b sai vì Lan trả vào tuần tiếp theo.", "alternatives": {}, "evidence": "She borrows two books and returns them the following week."}
+    },
+    {
+      "id": "q3", "type": "short_answer", "stem": "How many books does Lan borrow? Answer with a number.",
+      "passage_id": "p1", "source_pages": [1], "answer_pages": [2],
+      "answer": {"accepted_values": ["2"], "normalization": "trim"},
+      "explanation": {"status": "draft", "why_correct": "Two có nghĩa là hai; đề yêu cầu trả lời bằng số nên điền 2.", "alternatives": {}, "evidence": "She borrows two books."}
+    }
+  ],
+  "review": {
+    "status": "needs_review", "reviewer": null, "reviewed_content_sha256": null,
+    "notes": "Synthetic fixture only. All-zero source hash and simulated pages are not real provenance. Do not publish. True/false and short answer illustrate future schema support, not the format of an official English THPT paper."
+  }
+}

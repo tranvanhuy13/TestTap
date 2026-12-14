@@ -1,0 +1,17 @@
+# Tài nguyên agent của TestTap
+
+- `skills/`: skill viết riêng cho TestTap, được liệt kê trong AGENTS.md ở root. Đây là vị trí do dự án quy ước; không giả định Codex tự khám phá thư mục `.agent`.
+- `references/upstream-codex/`: snapshot prompt từ nguồn ngoài, chỉ là dữ liệu tham khảo, không phải chỉ dẫn hoạt động.
+- Đọc skill phù hợp với nhiệm vụ; không đọc toàn bộ kho prompt làm ngữ cảnh mặc định.
+
+Các skill nội bộ được viết mới từ yêu cầu TestTap; không phải bản sao hoặc bản xác nhận prompt chính thức của OpenAI.
+
+## Skill bổ sung
+
+- [ui-ux-pro-max](skills/ui-ux-pro-max/SKILL.md): hướng dẫn UI/UX điều chỉnh từ upstream, kèm MIT LICENSE; không nhập công cụ search/catalog.
+- [agent-browser](skills/agent-browser/SKILL.md): tích hợp browser CLI với quy tắc máy này, kèm Apache-2.0 LICENSE; chưa cài binary.
+- [testtap-ci](skills/testtap-ci/SKILL.md): chọn test, thiết kế workflow và điều tra CI.
+- [testtap-pr-labels](skills/testtap-pr-labels/SKILL.md): phân loại và gán nhãn đúng phạm vi được giao.
+- [vercel-react-best-practices](skills/vercel-react-best-practices/SKILL.md): bộ hướng dẫn React/Next.js từ Vercel, gồm 70 rule và tài liệu tổng hợp; giữ nguyên bản upstream tại commit cố định. Xem [nguồn và lưu ý áp dụng](references/react-best-practices-import/REVIEW.md).
+
+Xem [nguồn và phạm vi kiểm tra](references/skill-import-review/IMPORTS.md). Đây là skill theo quy ước dự án, định tuyến qua AGENTS.md; không cài vào skill toàn máy.

@@ -1,0 +1,41 @@
+# Kiến trúc đề xuất
+
+## Công nghệ chờ duyệt
+
+- Web: Next.js + TypeScript, giao diện responsive cho điện thoại và máy tính.
+- API: Python + FastAPI, nơi kiểm tra quyền và chấm điểm.
+- Worker: Python, chạy tác vụ crawl và xử lý PDF ngoài request của người làm bài.
+- PostgreSQL: đề, phiên bản đề, câu hỏi, lượt làm, câu trả lời và người dùng.
+- Lưu file: thư mục cục bộ lúc phát triển; object storage khi triển khai.
+- MVP có thể chạy worker bằng lệnh; chỉ thêm hàng đợi khi có nhu cầu chạy nền thực tế.
+- Phương thức đăng nhập và nơi triển khai chưa lựa chọn.
+
+## Mô hình dữ liệu tối thiểu
+
+| Thực thể | Vai trò |
+| --- | --- |
+| User | Tài khoản và thông tin tối thiểu cần thiết |
+| SourceDocument | URL nguồn, quyền sử dụng, checksum, vị trí PDF |
+| ImportJob | Trạng thái nhập, lỗi, phiên bản parser |
+| Exam / ExamVersion | Thông tin đề và bản nội dung bất biến đã xuất bản |
+| Question / Option | Câu hỏi, lựa chọn, tài nguyên hình ảnh |
+| AnswerKey | Đáp án và cấu hình chấm, chỉ server truy cập |
+| Attempt / AttemptAnswer | Phiên bản đề, chủ sở hữu, thời gian, câu trả lời, kết quả |
+
+JSON nhập đề chứa đáp án và là dữ liệu nội bộ. Dữ liệu đề gửi đến trình duyệt dùng hợp đồng riêng, loại bỏ đáp án và lời giải trước khi nộp.
+
+## Lượt làm bài
+
+Server tạo lượt làm gắn với phiên bản đề và hạn nộp. Khách dùng phiên ẩn danh với token khó đoán, kiểm tra quyền qua cookie an toàn; người đăng nhập gắn thêm user ID. Không cho truy cập lượt làm chỉ bằng ID tuần tự.
+
+Server kiểm tra lựa chọn hợp lệ, thời hạn và trạng thái trước khi chấm. Nộp bài và ghi điểm thực hiện trong giao dịch, xử lý nộp lặp an toàn. Việc đóng lượt hết hạn phải hoạt động cả khi người dùng đóng tab; cơ chế thực thi được thiết kế khi triển khai API.
+
+Chính sách lưu dữ liệu khách, đăng nhập và phiên sẽ được chốt trước triển khai. Thống kê MVP tính từ các lượt đã nộp; chưa cần kho dữ liệu riêng.
+
+## Pipeline nhập đề
+
+`discovered → downloaded → extracted → normalized → needs_review → published`
+
+Công việc lỗi chuyển sang `failed` với lý do có thể kiểm tra; chạy lại phải tránh tạo đề trùng. Đề chỉ chuyển sang `published` sau khi validate và được duyệt.
+
+Parser cần giữ thứ tự câu, mã đề, trang nguồn và cảnh báo chất lượng. Không suy đoán đáp án khi PDF không có đáp án rõ ràng. OCR và biểu thức toán cần đối chiếu trực quan với PDF.

@@ -1,0 +1,101 @@
+{
+  "repository": "https://github.com/asgeirtj/system_prompts_leaks",
+  "commit": "a0abff29b629311822fc2b2cfd47cb3434ed2096",
+  "directory": "OpenAI/Codex",
+  "retrieved_at_utc": "2026-12-14T04:07:47.7170239Z",
+  "declared_license": "CC0-1.0",
+  "status": "reference-only; not loaded as instructions; full semantic review pending",
+  "scope": "Top-level markdown files only; old/ history excluded",
+  "files": [
+    {
+      "path": "auto-review.md",
+      "source": "https://github.com/asgeirtj/system_prompts_leaks/blob/a0abff29b629311822fc2b2cfd47cb3434ed2096/OpenAI/Codex/auto-review.md",
+      "sha256": "4df1dbd11f33dfe4b4dac576e19ef8cfb27b2d290f0269a7a81962014cf9a171",
+      "bytes": 22517
+    },
+    {
+      "path": "gpt-5.6.md",
+      "source": "https://github.com/asgeirtj/system_prompts_leaks/blob/a0abff29b629311822fc2b2cfd47cb3434ed2096/OpenAI/Codex/gpt-5.6.md",
+      "sha256": "40f053be80a6ee153b007dc4805d9f480d3847204e80c7f643ee5725054ef42d",
+      "bytes": 17753
+    },
+    {
+      "path": "gpt-6-astra.md",
+      "source": "https://github.com/asgeirtj/system_prompts_leaks/blob/a0abff29b629311822fc2b2cfd47cb3434ed2096/OpenAI/Codex/gpt-6-astra.md",
+      "sha256": "da70eb8fd65942c4d7f28b6baf7f6ea04e9eb61b8b36a415f0c53232cc9313b8",
+      "bytes": 638211
+    },
+    {
+      "path": "gpt-6-luna.md",
+      "source": "https://github.com/asgeirtj/system_prompts_leaks/blob/a0abff29b629311822fc2b2cfd47cb3434ed2096/OpenAI/Codex/gpt-6-luna.md",
+      "sha256": "008c65ab5162acd4a262ab64bb2cb28b86173720fa715b8423d02388a709274b",
+      "bytes": 652409
+    },
+    {
+      "path": "gpt-6-sol.md",
+      "source": "https://github.com/asgeirtj/system_prompts_leaks/blob/a0abff29b629311822fc2b2cfd47cb3434ed2096/OpenAI/Codex/gpt-6-sol.md",
+      "sha256": "7ed5998eabd10e13c17cc2748eabedea3ccb309e2ed8f4328d18a5bbd50ec97a",
+      "bytes": 654333
+    },
+    {
+      "path": "gpt-6.1-sol-chatgpt-work-local.md",
+      "source": "https://github.com/asgeirtj/system_prompts_leaks/blob/a0abff29b629311822fc2b2cfd47cb3434ed2096/OpenAI/Codex/gpt-6.1-sol-chatgpt-work-local.md",
+      "sha256": "f29b47cb21e840c15ea9a381d861ca61dadc23b3b1fd2fd7df66a41b946bd53a",
+      "bytes": 506788
+    },
+    {
+      "path": "gpt-6.1-sol.md",
+      "source": "https://github.com/asgeirtj/system_prompts_leaks/blob/a0abff29b629311822fc2b2cfd47cb3434ed2096/OpenAI/Codex/gpt-6.1-sol.md",
+      "sha256": "ce27ae2ad8273f575b9b4f3393acdf3473d0d24de7571c31768a1c92b37b0151",
+      "bytes": 638079
+    },
+    {
+      "path": "gpt-6.1-terra.md",
+      "source": "https://github.com/asgeirtj/system_prompts_leaks/blob/a0abff29b629311822fc2b2cfd47cb3434ed2096/OpenAI/Codex/gpt-6.1-terra.md",
+      "sha256": "ff74e6a6c98322a511a792e2a88c0dcf081d2879d37e6cd3f4145247321ca0be",
+      "bytes": 637730
+    },
+    {
+      "path": "gpt-6.2-astra.md",
+      "source": "https://github.com/asgeirtj/system_prompts_leaks/blob/a0abff29b629311822fc2b2cfd47cb3434ed2096/OpenAI/Codex/gpt-6.2-astra.md",
+      "sha256": "b5577571d61301c412a683c8644f384a511ba478409ebd34661d32677a9f9b7f",
+      "bytes": 681821
+    },
+    {
+      "path": "gpt-6.2-sol.md",
+      "source": "https://github.com/asgeirtj/system_prompts_leaks/blob/a0abff29b629311822fc2b2cfd47cb3434ed2096/OpenAI/Codex/gpt-6.2-sol.md",
+      "sha256": "d617174a7d18b717741c35ca06c9402f411b90af4a7552f092356c6c0f1a9c77",
+      "bytes": 682262
+    },
+    {
+      "path": "gpt-6.3-astra.md",
+      "source": "https://github.com/asgeirtj/system_prompts_leaks/blob/a0abff29b629311822fc2b2cfd47cb3434ed2096/OpenAI/Codex/gpt-6.3-astra.md",
+      "sha256": "bc01d8332f0c8b7381c76b03803943181801816e5381fb3fb0647504d45ca68e",
+      "bytes": 739608
+    },
+    {
+      "path": "persistent-mode-api.md",
+      "source": "https://github.com/asgeirtj/system_prompts_leaks/blob/a0abff29b629311822fc2b2cfd47cb3434ed2096/OpenAI/Codex/persistent-mode-api.md",
+      "sha256": "25e32115dfc9bd61ccd682e3089f99796e417005cce8ab08d0534cff5be9a876",
+      "bytes": 1216
+    },
+    {
+      "path": "persistent-mode.md",
+      "source": "https://github.com/asgeirtj/system_prompts_leaks/blob/a0abff29b629311822fc2b2cfd47cb3434ed2096/OpenAI/Codex/persistent-mode.md",
+      "sha256": "c93781f59991dd771ea5aced1645f70613bcce8f04326a5c52f2218e398fee25",
+      "bytes": 6315
+    },
+    {
+      "path": "plan-mode.md",
+      "source": "https://github.com/asgeirtj/system_prompts_leaks/blob/a0abff29b629311822fc2b2cfd47cb3434ed2096/OpenAI/Codex/plan-mode.md",
+      "sha256": "b9d84875781288c9e8b8684688c2462d2bb54c238d5e40a4a1c08a939a191778",
+      "bytes": 8772
+    },
+    {
+      "path": "thread-title.md",
+      "source": "https://github.com/asgeirtj/system_prompts_leaks/blob/a0abff29b629311822fc2b2cfd47cb3434ed2096/OpenAI/Codex/thread-title.md",
+      "sha256": "3414ed566e505e675120a255f11645c106be001a2dda923c82605640bb570083",
+      "bytes": 3636
+    }
+  ]
+}

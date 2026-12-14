@@ -1,0 +1,21 @@
+# Skill set tối thiểu
+
+Tài liệu này mô tả năng lực và checklist làm việc cho dự án. Có tám skill trong `.agent/skills/`, định tuyến từ AGENTS.md: `testtap-plan`, `testtap-exam-import`, `testtap-review`, `ui-ux-pro-max`, `agent-browser`, `testtap-ci`, `testtap-pr-labels`, `vercel-react-best-practices`. UI/UX và browser là bản điều chỉnh có ghi nguồn và LICENSE, không phải bản cài đầy đủ công cụ upstream. React Best Practices giữ nguyên bộ tài liệu upstream gồm 70 rule, khai báo MIT trong SKILL.md. Chưa cài plugin hoặc skill toàn máy. Prompt tác vụ ở `.codex/prompts/`; prompt hệ thống upstream chỉ lưu tham khảo, xem [.agent/README.md](.agent/README.md).
+
+| Nhóm | Công việc | Điều kiện hoàn thành |
+| --- | --- | --- |
+| Phân tích sản phẩm | Chuyển yêu cầu thành luồng khách và tài khoản | Có tiêu chí nghiệm thu và phạm vi rõ |
+| Web | Danh sách đề, màn hình thi, kết quả, lịch sử | Dùng được trên điện thoại; xử lý tải/lỗi/hết giờ |
+| API và dữ liệu | Contract, DB, phiên, chấm điểm, thống kê | Kiểm tra quyền; nộp lặp an toàn; không lộ đáp án |
+| Crawl dữ liệu | Thu thập nguồn được phép, tải PDF, chống trùng | Có nguồn gốc, timeout, retry giới hạn và giới hạn tốc độ |
+| PDF và chuẩn hóa | Text extraction, OCR khi cần, JSON | Giữ mã đề, công thức, hình ảnh; báo lỗi thay vì đoán |
+| Kiểm định đề | So sánh PDF, câu hỏi và đáp án | Validate tự động và có người duyệt xuất bản |
+| Kiểm thử | Unit, integration, e2e theo thay đổi | Chứng minh các luồng và lỗi quan trọng hoạt động đúng |
+
+## Cách áp dụng
+
+1. Đọc `AGENTS.md`, `RULES.md` và yêu cầu liên quan trước khi sửa.
+2. Xác định đầu vào, đầu ra và tiêu chí hoàn thành.
+3. Thay đổi tối thiểu đủ đáp ứng yêu cầu; cập nhật contract khi định dạng đổi.
+4. Chạy kiểm tra phù hợp và ghi rõ kết quả, giới hạn còn lại.
+5. Trình chủ dự án duyệt trước first commit; không commit hoặc push khi chưa được cho phép.

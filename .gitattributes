@@ -1,0 +1,7 @@
+* text=auto
+*.md text eol=lf
+*.json text eol=lf
+*.py text eol=lf
+*.docx binary
+# Keep imported snapshots byte-for-byte consistent with their SHA-256 manifests.
+.agent/** -text
