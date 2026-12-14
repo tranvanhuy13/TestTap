@@ -1,5 +1,7 @@
 # Quy tắc đơn giản
 
+Nhãn PR bắt buộc: đúng một `type: ...`, một `risk: ...`, một `priority: ...` và ít nhất một `area: ...`, theo `docs/engineering/pr-labels.md` và `.github/pr-labels.json`. Chọn theo diff cuối, không suy ưu tiên từ rủi ro; mặc định priority: p2 khi chưa có chỉ dẫn khác.
+
 Quy ước PR: mặc định tạo PR ở trạng thái mở, sẵn sàng review (`draft: false`). Chỉ tạo draft khi chủ dự án yêu cầu rõ. Trạng thái mở không thay thế kiểm thử, ảnh minh chứng hoặc approval và không cho phép tự merge/deploy.
 
 Mọi PR phải dùng skill `testtap-ci` và `testtap-pr-labels`: chọn kiểm tra phù hợp, xác minh CI trên HEAD mới nhất và gán nhãn theo diff bằng nhãn có thật trong repo. Không coi test local là CI; nếu CI pending/failed/blocked phải báo đúng trạng thái. Đọc lại nhãn và kết quả check sau khi tạo/cập nhật PR.
