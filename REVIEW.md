@@ -5,7 +5,7 @@ Trạng thái: **Chủ dự án đã cho phép first commit và tạo develop ng
 | Hạng mục | Đề xuất |
 | --- | --- |
 | Cấu trúc | Một repository, tách web / API / worker |
-| Công nghệ | Frontend React + TypeScript + Vite đã khởi tạo; backend Python/FastAPI và PostgreSQL còn chờ triển khai |
+| Công nghệ | Frontend React + TypeScript + Vite đã khởi tạo; database đã chọn MySQL; backend Python/FastAPI và tích hợp DB còn chờ triển khai |
 | Luồng khách | Không đăng nhập, làm bài và xem kết quả ngay |
 | Tài khoản | Lưu lịch sử và thống kê; chưa ghép lượt khách cũ |
 | Dữ liệu | PDF → text/OCR → JSON nội bộ có đáp án → duyệt → xuất bản |

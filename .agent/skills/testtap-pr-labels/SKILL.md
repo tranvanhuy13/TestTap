@@ -19,6 +19,8 @@ description: Đề xuất hoặc gán nhãn PR TestTap dựa trên diff và quy 
 
 ## Thực hiện
 
+Mặc định tạo PR mở, sẵn sàng review (`draft: false`), theo yêu cầu chủ dự án. Chỉ dùng draft khi được yêu cầu rõ; không tự merge/deploy.
+
 Khi nhiệm vụ gồm tạo PR, thêm mục “Ảnh minh chứng” theo RULES.md. Ảnh UI phải chụp từ ứng dụng chạy thật, có viewport/trạng thái và revision được kiểm tra. Với thay đổi không có UI, đính kèm ảnh đầu ra test/build phù hợp. Không dùng ảnh thiết kế thay bằng chứng chạy thật, không đưa dữ liệu nhạy cảm vào ảnh. Kiểm tra ảnh/link artifact hiển thị và người review có thể truy cập; thiếu ảnh phải nêu rõ và đánh dấu chưa đủ bằng chứng, không tự tuyên bố đã kiểm chứng.
 
 Nếu chỉ được yêu cầu phân loại, trả nhãn cùng lý do. Nếu được yêu cầu gán nhãn, dùng connector GitHub phù hợp; fallback gh khi có sẵn. Kiểm tra đúng repo, số PR và nhãn tồn tại; chỉ thêm/xóa các nhãn được giao, không ghi đè nhãn thủ công ngoài phạm vi. Nhãn chưa có thì đề xuất tên, chỉ tạo khi được giao cấu hình hệ thống nhãn. Đọc lại PR để xác minh sau thay đổi.

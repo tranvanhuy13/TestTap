@@ -5,7 +5,7 @@
 - Frontend: React + TypeScript + Vite tại `frontend/`, ưu tiên PC 1440/1280 px, có responsive cho màn hình nhỏ. Không dùng Next.js.
 - API: Python + FastAPI, nơi kiểm tra quyền và chấm điểm.
 - Worker: Python, chạy tác vụ crawl và xử lý PDF ngoài request của người làm bài.
-- PostgreSQL: đề, phiên bản đề, câu hỏi, lượt làm, câu trả lời và người dùng.
+- MySQL: database chính cho đề, phiên bản đề, câu hỏi, lượt làm, câu trả lời và người dùng; chủ dự án chọn ngày 14/12/2026. Chưa khởi tạo database hoặc tích hợp backend.
 - Lưu file: thư mục cục bộ lúc phát triển; object storage khi triển khai.
 - MVP có thể chạy worker bằng lệnh; chỉ thêm hàng đợi khi có nhu cầu chạy nền thực tế.
 - Phương thức đăng nhập và nơi triển khai chưa lựa chọn.

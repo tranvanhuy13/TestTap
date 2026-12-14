@@ -1,5 +1,7 @@
 # Quy tắc đơn giản
 
+Quy ước PR: mặc định tạo PR ở trạng thái mở, sẵn sàng review (`draft: false`). Chỉ tạo draft khi chủ dự án yêu cầu rõ. Trạng thái mở không thay thế kiểm thử, ảnh minh chứng hoặc approval và không cho phép tự merge/deploy.
+
 1. Khách được chọn đề, làm bài và xem kết quả mà không cần tài khoản.
 2. Đáp án đúng và logic chấm nằm phía server; không gửi kèm đề trước khi nộp.
 3. Chỉ xuất bản đề đã kiểm tra nội dung, đáp án và nguồn sử dụng. Không tự đoán câu hoặc đáp án bị thiếu.

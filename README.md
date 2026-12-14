@@ -8,6 +8,8 @@ Website luyện thi THPT: vào trang, chọn đề, làm bài và xem kết qu�
 
 Repository dự kiến: https://github.com/tranvanhuy13/TestTap
 
+Database đã chọn: **MySQL**. Backend Python và tích hợp MySQL chưa triển khai; API mẫu frontend hiện giữ dữ liệu phiên ở RAM.
+
 ## Chạy frontend
 
 Yêu cầu Node.js 22.12+ (đã kiểm tra trên 22.19) và npm. Từ `frontend/`:
