@@ -30,6 +30,8 @@ Nếu chưa có ảnh, nêu lý do và đánh dấu thiếu bằng chứng; chư
 
 ## Checklist
 
+- [ ] Sau merge: chuyển base PR phụ thuộc nếu có, xóa và xác minh nhánh nguồn riêng của PR theo Git workflow (giữ nhánh chung).
+
 - [ ] Đã áp dụng skill testtap-ci và ghi kết quả CI trên HEAD mới nhất.
 - [ ] Đã áp dụng skill testtap-pr-labels, gán và xác minh nhãn trên PR.
 - [ ] Đã đính kèm ảnh minh chứng phù hợp và kiểm tra reviewer truy cập được.

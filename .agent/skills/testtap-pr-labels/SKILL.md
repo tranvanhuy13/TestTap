@@ -22,6 +22,8 @@ Kiểm tra nhãn tồn tại trước khi gán; cấu hình thêm/sửa danh m�
 
 ## Thực hiện
 
+Khi bàn giao hoặc xử lý PR đã merge, áp dụng quy tắc dọn nhánh trong RULES.md: kiểm tra merged, chuyển base PR phụ thuộc, xóa nhánh nguồn remote riêng của PR rồi xác minh; giữ nhánh chung và không tự merge. Local chỉ dọn khi an toàn, không force-delete.
+
 Mặc định tạo PR mở, sẵn sàng review (`draft: false`), theo yêu cầu chủ dự án. Chỉ dùng draft khi được yêu cầu rõ; không tự merge/deploy.
 
 Khi nhiệm vụ gồm tạo PR, thêm mục “Ảnh minh chứng” theo RULES.md. Ảnh UI phải chụp từ ứng dụng chạy thật, có viewport/trạng thái và revision được kiểm tra. Với thay đổi không có UI, đính kèm ảnh đầu ra test/build phù hợp. Không dùng ảnh thiết kế thay bằng chứng chạy thật, không đưa dữ liệu nhạy cảm vào ảnh. Kiểm tra ảnh/link artifact hiển thị và người review có thể truy cập; thiếu ảnh phải nêu rõ và đánh dấu chưa đủ bằng chứng, không tự tuyên bố đã kiểm chứng.

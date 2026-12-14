@@ -20,7 +20,17 @@ Mọi PR áp dụng hai skill `testtap-ci` và `testtap-pr-labels`: đọc diff,
 
 Mỗi PR phải có mục “Ảnh minh chứng”, ảnh được đính kèm hoặc liên kết tới artifact người review truy cập được. Ghi ngắn gọn thao tác/trạng thái, viewport (với UI), revision và kiểm tra tương ứng. PR UI có screenshot từ ứng dụng chạy thật ở kích thước mục tiêu; bug giao diện có ảnh trước/sau khi khả thi. PR không có UI dùng ảnh kết quả test/build hoặc đầu ra liên quan, che dữ liệu nhạy cảm. Chưa có ảnh phải nêu rõ lý do và trạng thái thiếu bằng chứng; không coi PR đã đủ kiểm chứng. Chỉ cung cấp file ảnh local không tự làm ảnh hiển thị trên GitHub; xác minh attachment/link trong PR sau khi tạo.
 
-## Cấu hình bảo vệ nhánh
+## Dọn nhánh sau merge
+
+Sau khi xác minh PR có trạng thái merged, xóa nhánh nguồn remote riêng của PR và đọc lại remote để xác minh. Không xóa nhánh mặc định, `main`, `master`, `develop` hoặc nhánh còn dùng chung. Không xóa nhánh chỉ vì PR đóng mà chưa merge.
+
+Trước khi xóa, kiểm tra PR đang lấy nhánh đó làm base và chuyển sang nhánh đích thích hợp sau khi tích hợp đầy đủ. Với hai PR hiện tại: merge #1, chuyển base #2 về `develop`, rồi xóa nhánh nguồn #1. Release/hotfix cần hoàn tất merge về các nhánh theo Git Flow trước khi dọn.
+
+Nhánh local chỉ dọn khi không còn thay đổi/commit cần giữ, không được worktree sử dụng và đã chuyển khỏi nhánh đó. Không dùng force-delete; nếu squash merge khiến Git không xác nhận đã merge, báo rõ và giữ nhánh local để xử lý riêng. Có thể prune remote-tracking ref sau khi xác minh remote đã xóa.
+
+Đây là quy tắc thao tác sau merge; chưa bật cài đặt GitHub “Automatically delete head branches”. Không tự merge PR hoặc đổi bảo vệ nhánh để thực hiện việc dọn.
+
+## Cấu hình bảo vệ nhánh phát hành
 
 Payload ruleset ở [infra/github/release-branch-ruleset.json](../../infra/github/release-branch-ruleset.json) áp dụng cho `refs/heads/main` và `refs/heads/master`:
 
