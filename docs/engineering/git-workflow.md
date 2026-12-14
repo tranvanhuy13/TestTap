@@ -12,7 +12,11 @@
 - Ví dụ TestFlight/App Store trong bản gốc không áp dụng cho website. Đề xuất tag web `v0.1.0`; môi trường staging/production ghi trong hệ thống triển khai, chưa tự tạo tag.
 - Khuyến nghị tên `feature/123-exam-list`, `bugfix/145-submit-once`, tránh `#` để dễ dùng trong shell và URL.
 
-## Bảo vệ nhánh phát hành
+## Bằng chứng trong Pull Request
+
+Mỗi PR phải có mục “Ảnh minh chứng”, ảnh được đính kèm hoặc liên kết tới artifact người review truy cập được. Ghi ngắn gọn thao tác/trạng thái, viewport (với UI), revision và kiểm tra tương ứng. PR UI có screenshot từ ứng dụng chạy thật ở kích thước mục tiêu; bug giao diện có ảnh trước/sau khi khả thi. PR không có UI dùng ảnh kết quả test/build hoặc đầu ra liên quan, che dữ liệu nhạy cảm. Chưa có ảnh phải nêu rõ lý do và trạng thái thiếu bằng chứng; không coi PR đã đủ kiểm chứng. Chỉ cung cấp file ảnh local không tự làm ảnh hiển thị trên GitHub; xác minh attachment/link trong PR sau khi tạo.
+
+## Cấu hình bảo vệ nhánh
 
 Payload ruleset ở [infra/github/release-branch-ruleset.json](../../infra/github/release-branch-ruleset.json) áp dụng cho `refs/heads/main` và `refs/heads/master`:
 

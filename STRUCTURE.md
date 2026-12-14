@@ -1,4 +1,4 @@
-# Cấu trúc thư mục đề xuất
+# Cấu trúc thư mục
 
 ```text
 TestTap/
@@ -18,10 +18,13 @@ TestTap/
 │   └── references/          # Upstream snapshot, manifest và ghi chú kiểm tra
 ├── .codex/                  # Hướng dẫn và prompt tác vụ dùng thủ công
 │   └── prompts/             # plan.md, implement.md, review.md
-├── apps/
-│   ├── web/                 # Giao diện Next.js, tạo sau khi duyệt
-│   ├── api/                 # API FastAPI, tạo sau khi duyệt
-│   └── worker/              # Crawl, trích xuất PDF, chuẩn hóa, kiểm tra
+├── frontend/                # React + TypeScript + Vite, ưu tiên PC
+│   ├── src/                 # Component, trang, API client và CSS
+│   ├── mock/                # API mẫu chỉ chạy cục bộ, không bundle vào FE
+│   ├── scripts/             # Khởi động dev/preview với API mẫu
+│   └── package.json
+├── backend/                 # Backend Python, chưa khởi tạo dịch vụ
+├── worker/                  # Crawl/PDF Python, chưa triển khai
 ├── contracts/
 │   ├── schemas/             # JSON Schema cho đề, câu hỏi, lượt làm
 │   └── examples/            # Dữ liệu mẫu tự tạo hoặc được phép sử dụng
@@ -41,6 +44,6 @@ TestTap/
 └── infra/                  # Docker, cấu hình triển khai sau khi duyệt
 ```
 
-Các thư mục trống có `.gitkeep` để giữ cấu trúc khi commit. Chưa tạo mã ứng dụng, dependency hoặc cấu hình triển khai để tránh cố định công nghệ trước khi duyệt.
+Các thư mục trống có `.gitkeep` để giữ cấu trúc khi commit. Frontend đã có mã React/TypeScript và lockfile. Backend Python, worker và triển khai production chưa thực hiện. `frontend/mock/` là bộ mô phỏng API cho development, không thay backend Python.
 
 Web phụ trách trải nghiệm; API phụ trách dữ liệu, quyền truy cập và chấm điểm; worker phụ trách tác vụ dữ liệu dài. `contracts/` giữ định dạng trao đổi thống nhất giữa các thành phần.

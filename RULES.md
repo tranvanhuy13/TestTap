@@ -11,3 +11,4 @@
 9. Tài liệu mô tả đúng trạng thái thực tế; phân biệt đề xuất với phần đã triển khai.
 10. Chủ dự án đã cho phép first commit và tạo develop ngày 14/12/2026. Commit khởi đầu trên main là ngoại lệ bootstrap; những thay đổi tiếp theo tuân thủ Git Flow, không tự triển khai.
 11. Tuân thủ Git Flow trong `docs/engineering/git-workflow.md`; main/master là nhánh phát hành, thay đổi đi qua PR. Cấu hình bảo vệ GitHub phải được xác minh thực tế, không coi file local là đã bảo vệ remote.
+12. Khi tạo PR phải kèm ảnh minh chứng cho phần thay đổi. Với giao diện, dùng screenshot từ bản chạy thực tế, ghi màn hình, viewport và trạng thái được kiểm tra; thêm ảnh trước/sau khi sửa lỗi hiển thị nếu có bản trước. Với thay đổi không có UI, dùng ảnh kết quả kiểm tra phù hợp. Không dùng ảnh Figma thay bằng chứng ứng dụng đã chạy, không chụp secret/dữ liệu cá nhân, không bịa ảnh hoặc kết quả kiểm thử. Nếu chưa có ảnh, ghi rõ lý do và đánh dấu PR chưa đủ bằng chứng để review.

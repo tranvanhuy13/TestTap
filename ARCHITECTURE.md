@@ -1,14 +1,16 @@
 # Kiến trúc đề xuất
 
-## Công nghệ chờ duyệt
+## Công nghệ và trạng thái hiện tại
 
-- Web: Next.js + TypeScript, giao diện responsive cho điện thoại và máy tính.
+- Frontend: React + TypeScript + Vite tại `frontend/`, ưu tiên PC 1440/1280 px, có responsive cho màn hình nhỏ. Không dùng Next.js.
 - API: Python + FastAPI, nơi kiểm tra quyền và chấm điểm.
 - Worker: Python, chạy tác vụ crawl và xử lý PDF ngoài request của người làm bài.
 - PostgreSQL: đề, phiên bản đề, câu hỏi, lượt làm, câu trả lời và người dùng.
 - Lưu file: thư mục cục bộ lúc phát triển; object storage khi triển khai.
 - MVP có thể chạy worker bằng lệnh; chỉ thêm hàng đợi khi có nhu cầu chạy nền thực tế.
 - Phương thức đăng nhập và nơi triển khai chưa lựa chọn.
+
+Frontend development có mock API Node.js tại `frontend/mock/` để thử luồng và giữ đáp án ngoài client. Đây là công cụ kiểm tra giao diện, không phải backend sản phẩm. Đáp án chỉ trả sau nộp; chưa có DB, OAuth, worker tự đóng lượt nền hoặc phiên production. Tự động đóng lượt trong mock diễn ra khi có request tiếp theo sau hạn nộp. Lịch sử demo do người dùng chủ động lưu trên trình duyệt, khác lịch sử tài khoản tương lai.
 
 ## Mô hình dữ liệu tối thiểu
 

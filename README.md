@@ -4,9 +4,30 @@ Website luyện thi THPT: vào trang, chọn đề, làm bài và xem kết qu�
 
 ## Trạng thái
 
-Đây là bộ khung và tài liệu thiết kế; chủ dự án đã cho phép first commit và tạo nhánh develop ngày 14/12/2026. Chưa có ứng dụng chạy được hoặc dịch vụ triển khai.
+Đã có frontend React + TypeScript theo thiết kế Figma PC v2: thư viện đề, làm bài, kết quả/lời giải, lịch sử và tiến bộ cục bộ. Backend Python và worker chưa khởi tạo dịch vụ; chưa triển khai production.
 
 Repository dự kiến: https://github.com/tranvanhuy13/TestTap
+
+## Chạy frontend
+
+Yêu cầu Node.js 22.12+ (đã kiểm tra trên 22.19) và npm. Từ `frontend/`:
+
+```powershell
+npm ci
+npm run dev
+```
+
+Mở http://127.0.0.1:5173. `npm run dev` khởi động Vite và API mẫu chỉ bind loopback. Đáp án nằm trong `frontend/mock/`, không được import vào bundle trình duyệt. Dữ liệu phiên API ở RAM, mất khi khởi động lại; bản kết quả bạn chủ động lưu ở trình duyệt vẫn xem lại được.
+
+```powershell
+npm run build
+npm test
+npm run preview
+```
+
+Preview ở http://127.0.0.1:4173 cũng dùng API mẫu. Bản build tĩnh cần backend `/api` khi triển khai thật; không đưa mock server lên production. Chưa có Google OAuth; nút lưu cho phép lưu demo trên thiết bị, không giả tài khoản đăng nhập.
+
+Tham chiếu: [Figma PC v2](https://www.figma.com/design/NbBO6ExwHbxnwh3md32KMW?node-id=17-159), [ghi chú tích hợp FE](docs/engineering/frontend.md).
 
 ## Tài liệu cần duyệt
 
