@@ -2,6 +2,14 @@
 
 <!-- Mô tả vấn đề và hành vi sau thay đổi. -->
 
+## Phân loại PR
+
+<!-- Gán nhãn thực tế theo docs/engineering/pr-labels.md, không chỉ điền tại đây. -->
+- Type (một):
+- Risk (một, kèm căn cứ):
+- Area (một hoặc nhiều):
+- Priority (một, mặc định p2):
+
 ## Kiểm tra
 
 <!-- Ghi lệnh/thao tác, kết quả thực tế và phần chưa kiểm tra. -->
