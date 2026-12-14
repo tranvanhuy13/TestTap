@@ -1,5 +1,7 @@
 # Kế hoạch triển khai
 
+Phạm vi review: PR #1 chứa CI, quy tắc và yêu cầu hệ thống; mã frontend và ảnh chạy thật nằm riêng trong PR #2. Các mô tả FE đã hoạt động bên dưới nói về nhánh PR #2, chưa phải develop.
+
 ## 0. Duyệt bộ khung
 
 Đã first commit, tạo `develop` và mở PR frontend. Đã chốt React + TypeScript + Vite, backend Python và database MySQL; FastAPI là lựa chọn API đề xuất. Nguồn đề được phép và phương thức đăng nhập còn cần xác nhận.

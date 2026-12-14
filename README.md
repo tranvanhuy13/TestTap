@@ -4,7 +4,7 @@ Website luyện thi THPT: vào trang, chọn đề, làm bài và xem kết qu�
 
 ## Trạng thái
 
-Đã có frontend React + TypeScript theo thiết kế Figma PC v2: thư viện đề, làm bài, kết quả/lời giải, lịch sử và tiến bộ cục bộ. Backend Python và worker chưa khởi tạo dịch vụ; chưa triển khai production.
+Frontend được chuẩn bị riêng trong PR #2 theo thiết kế Figma PC v2: thư viện đề, làm bài, kết quả/lời giải, lịch sử và tiến bộ cục bộ. Backend Python và worker chưa khởi tạo dịch vụ; chưa triển khai production.
 
 Repository dự kiến: https://github.com/tranvanhuy13/TestTap
 
@@ -12,26 +12,12 @@ Database đã chọn: **MySQL**. Backend Python và tích hợp MySQL chưa tri�
 
 CI GitHub Actions tại `.github/workflows/ci.yml` chạy cài dependency theo lockfile, build/typecheck và test API mẫu. Mọi PR áp dụng skill CI và gán nhãn theo RULES.md; nhãn do agent xác minh trên GitHub, chưa có auto-labeler.
 
-## Chạy frontend
+## Phân chia Pull Request
 
-Yêu cầu Node.js 22.12+ (đã kiểm tra trên 22.19) và npm. Từ `frontend/`:
+- PR #1: CI chia job, quy tắc PR/nhãn, lựa chọn React + TypeScript, Python, MySQL và cấu trúc thư mục. Chưa chứa mã ứng dụng frontend.
+- PR #2: frontend PC theo Figma, API mẫu cục bộ, hướng dẫn chạy và ảnh minh chứng. Dựa trên nhánh PR #1; merge #1 trước rồi chuyển base #2 về develop.
 
-```powershell
-npm ci
-npm run dev
-```
-
-Mở http://127.0.0.1:5173. `npm run dev` khởi động Vite và API mẫu chỉ bind loopback. Đáp án nằm trong `frontend/mock/`, không được import vào bundle trình duyệt. Dữ liệu phiên API ở RAM, mất khi khởi động lại; bản kết quả bạn chủ động lưu ở trình duyệt vẫn xem lại được.
-
-```powershell
-npm run build
-npm test
-npm run preview
-```
-
-Preview ở http://127.0.0.1:4173 cũng dùng API mẫu. Bản build tĩnh cần backend `/api` khi triển khai thật; không đưa mock server lên production. Chưa có Google OAuth; nút lưu cho phép lưu demo trên thiết bị, không giả tài khoản đăng nhập.
-
-Tham chiếu: [Figma PC v2](https://www.figma.com/design/NbBO6ExwHbxnwh3md32KMW?node-id=17-159), [ghi chú tích hợp FE](docs/engineering/frontend.md).
+Frontend đã được xây và kiểm tra ở nhánh riêng của PR #2. Bản thiết kế mô tả trạng thái sản phẩm tổng thể; không coi các tính năng đó đã nằm trong PR #1 hoặc develop.
 
 ## Tài liệu cần duyệt
 

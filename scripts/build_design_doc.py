@@ -118,6 +118,7 @@ def link(label,url):
     r=OxmlElement('w:r');pr=OxmlElement('w:rPr'); co=OxmlElement('w:color');co.set(qn('w:val'),'245B85');pr.append(co);r.append(pr);tx=OxmlElement('w:t');tx.text=label;r.append(tx);el.append(r);par._p.append(el)
 
 doc.add_heading('TestTap — Thiết kế hệ thống',0)
+p('Phạm vi PR: #1 chứa CI/quy tắc/yêu cầu hệ thống; frontend được chuẩn bị ở PR #2 riêng. Tài liệu mô tả thiết kế tổng thể, chưa đồng nghĩa mã đã vào develop.')
 p('Thiết kế cập nhật theo frontend PC, phiên bản 0.3, ngày 14/12/2026. Đã chọn MySQL; backend và tích hợp DB chưa triển khai.')
 p('TestTap là website luyện thi THPT: người dùng chọn đề, làm bài và xem kết quả ngay mà không cần đăng nhập. Người có tài khoản được lưu lịch sử và xem thống kê cá nhân. Thiết kế tổ chức thư viện đề và trang chi tiết tham khảo Study4, còn nội dung, nhận diện và quy trình dữ liệu được thiết kế riêng cho TestTap.')
 h('1. Mục tiêu và phạm vi')
@@ -212,8 +213,8 @@ table(['Đường dẫn','Nội dung'],[
 h('Thứ tự triển khai')
 p('Frontend khách với dữ liệu tự biên soạn đã chạy được. Tiếp theo: khởi tạo backend Python và MySQL, thống nhất contract và thay mock; song song tìm nguồn được phép và hoàn thiện pipeline PDF có người duyệt. Sau đó thêm tài khoản, lịch sử server, kiểm tra vận hành và chuẩn bị triển khai theo phê duyệt.')
 h('Git và CI')
-p('First commit và develop đã có; PR #1 frontend đang mở về develop. Giữ git-flow.md nguyên bản và áp dụng docs/engineering/git-workflow.md. Mặc định PR mở, sẵn sàng review; chỉ dùng draft khi được yêu cầu. PR phải kèm ảnh minh chứng bản chạy thật và kết quả kiểm tra, không tự merge/deploy.')
-p('Payload bảo vệ main/master đã chuẩn bị nhưng enforcement remote chưa xác minh. Workflow CI chạy npm ci, build/typecheck và test API mẫu trên GitHub Actions, không thay thế test backend/MySQL. Mọi PR phải dùng skill testtap-ci và testtap-pr-labels; agent gán và xác minh nhãn theo diff, kiểm tra CI trên HEAD mới nhất. Chưa có auto-labeler hoặc bot review. Chỉ cấu hình required check sau khi xác minh tên và kết quả thực tế.')
+p('First commit và develop đã có; PR #1 CI/yêu cầu hệ thống đang mở về develop; PR #2 frontend dựa trên nhánh PR #1. Giữ git-flow.md nguyên bản và áp dụng docs/engineering/git-workflow.md. Mặc định PR mở, sẵn sàng review; chỉ dùng draft khi được yêu cầu. PR phải kèm ảnh minh chứng bản chạy thật và kết quả kiểm tra, không tự merge/deploy.')
+p('Payload bảo vệ main/master đã chuẩn bị nhưng enforcement remote chưa xác minh. Workflow CI phát hiện phạm vi, chạy build/typecheck và test API mẫu ở hai job độc lập, rồi xác minh bằng CI summary; khi chưa có package FE thì skip các job ứng dụng rõ ràng, không thay thế test backend/MySQL. Mọi PR phải dùng skill testtap-ci và testtap-pr-labels; agent gán và xác minh nhãn theo diff, kiểm tra CI trên HEAD mới nhất. Chưa có auto-labeler hoặc bot review. Chỉ cấu hình required check sau khi xác minh tên và kết quả thực tế.')
 h('9. Các quyết định cần chốt')
 bullet('Đã chọn React + TypeScript + Vite, backend Python và MySQL, ưu tiên web PC. FastAPI là phương án API đề xuất; chốt phiên bản DB, driver và migration khi khởi tạo backend.')
 bullet('Frontend hiện minh họa Tiếng Anh một đáp án đúng; xác nhận bộ nội dung xuất bản đầu tiên và quyền sử dụng nguồn trước xây crawler thực tế.')

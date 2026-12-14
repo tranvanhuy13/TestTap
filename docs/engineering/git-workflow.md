@@ -4,7 +4,7 @@
 
 ## Quy ước cho dự án web
 
-- Nhánh mặc định là `main`; first commit `80a8fcc` và nhánh `develop` đã có. PR #1 từ `feature/desktop-frontend` về `develop` đang mở. Cấu hình bảo vệ chuẩn bị bao phủ cả `main` và `master`; trạng thái enforcement remote vẫn cần xác minh.
+- Nhánh mặc định là `main`; first commit `80a8fcc` và nhánh `develop` đã có. PR #1 từ `feature/desktop-frontend` về `develop` chứa CI/quy tắc/yêu cầu hệ thống; PR #2 chứa FE và tạm dựa trên nhánh PR #1. Cấu hình bảo vệ chuẩn bị bao phủ cả `main` và `master`; trạng thái enforcement remote vẫn cần xác minh.
 - `main` (hoặc `master` nếu sau này chủ dự án chọn tên đó) là nhánh phát hành. `develop` là nhánh tích hợp.
 - `feature/*` và `bugfix/*` tách từ `develop`, mở PR về `develop` khi hoàn thành. Không cần tạo nhánh release cho từng feature.
 - `release/*` tách từ `develop` khi chốt bản phát hành, sau đó hợp nhất vào nhánh phát hành và đưa thay đổi trở lại `develop`.
@@ -16,7 +16,7 @@
 
 Mặc định tạo PR mở, sẵn sàng review (`draft: false`). Chỉ tạo draft khi chủ dự án yêu cầu rõ. Không tự merge hoặc deploy từ yêu cầu tạo PR.
 
-Mọi PR áp dụng hai skill `testtap-ci` và `testtap-pr-labels`: đọc diff, chọn kiểm tra, theo dõi CI trên HEAD mới nhất, gán nhãn phù hợp và đọc lại nhãn remote. Workflow `CI` hiện kiểm tra frontend bằng lockfile, build/typecheck và test API mẫu; không dùng path filter nên PR tài liệu cũng có check. Chưa có test backend/MySQL. Gán nhãn do agent thực hiện khi tạo/cập nhật PR, chưa có auto-labeler cho PR tạo ngoài luồng agent. Nhãn chuẩn hiện dùng `enhancement`, `bug`, `documentation`; taxonomy chi tiết trong skill vẫn là đề xuất.
+Mọi PR áp dụng hai skill `testtap-ci` và `testtap-pr-labels`: đọc diff, chọn kiểm tra, theo dõi CI trên HEAD mới nhất, gán nhãn phù hợp và đọc lại nhãn remote. Workflow `CI` có Repository scope, hai job độc lập Frontend build and typecheck / Demo API tests, và CI summary luôn chạy. Khi chưa có package frontend (PR #1), hai job ứng dụng được skipped rõ ràng; summary chỉ thành công nếu scope pass và trạng thái skip hợp lệ. Khi có FE (PR #2), cả build và test phải pass. Chưa có test backend/MySQL. Gán nhãn do agent thực hiện khi tạo/cập nhật PR, chưa có auto-labeler cho PR tạo ngoài luồng agent. Nhãn chuẩn hiện dùng `enhancement`, `bug`, `documentation`; taxonomy chi tiết trong skill vẫn là đề xuất.
 
 Mỗi PR phải có mục “Ảnh minh chứng”, ảnh được đính kèm hoặc liên kết tới artifact người review truy cập được. Ghi ngắn gọn thao tác/trạng thái, viewport (với UI), revision và kiểm tra tương ứng. PR UI có screenshot từ ứng dụng chạy thật ở kích thước mục tiêu; bug giao diện có ảnh trước/sau khi khả thi. PR không có UI dùng ảnh kết quả test/build hoặc đầu ra liên quan, che dữ liệu nhạy cảm. Chưa có ảnh phải nêu rõ lý do và trạng thái thiếu bằng chứng; không coi PR đã đủ kiểm chứng. Chỉ cung cấp file ảnh local không tự làm ảnh hiển thị trên GitHub; xác minh attachment/link trong PR sau khi tạo.
 
@@ -27,7 +27,7 @@ Payload ruleset ở [infra/github/release-branch-ruleset.json](../../infra/githu
 - Bắt buộc PR và ít nhất một approval; approval cũ bị hủy khi có commit mới.
 - Hội thoại cần được xử lý trước merge.
 - Chặn xóa nhánh và force-push, không khai báo bypass mặc định.
-- Workflow CI đã được bổ sung, job tên `Frontend build and API tests`. Chưa cấu hình required check trong payload/remote; chỉ thêm sau khi xác minh kết quả chạy thực tế và được giao thay đổi bảo vệ nhánh.
+- Workflow CI đã được bổ sung, check tổng kết tên `CI summary`. Chưa cấu hình required check trong payload/remote; chỉ thêm sau khi xác minh kết quả chạy thực tế và được giao thay đổi bảo vệ nhánh.
 
 Payload local là cấu hình chuẩn bị, không phải bằng chứng GitHub đã thực thi. Trạng thái áp dụng thực tế ghi trong [branch-protection-status.md](branch-protection-status.md).
 

@@ -1,5 +1,7 @@
 # Yêu cầu sản phẩm
 
+Phạm vi review: PR #1 chứa CI, quy tắc và yêu cầu hệ thống; mã frontend và ảnh chạy thật nằm riêng trong PR #2. Các mô tả FE đã hoạt động bên dưới nói về nhánh PR #2, chưa phải develop.
+
 ## Phạm vi đã chốt và trạng thái
 
 Ưu tiên website PC 1440/1280 px, frontend React + TypeScript + Vite, backend Python và database MySQL. Frontend hiện có bài Tiếng Anh tự biên soạn với API mẫu cục bộ; backend, MySQL, tài khoản và pipeline chưa triển khai. Các yêu cầu dưới đây là tiêu chí sản phẩm đích, không phải danh sách tính năng đã hoàn thành. Lịch sử và tiến bộ hiện chỉ là demo lưu trên trình duyệt.
