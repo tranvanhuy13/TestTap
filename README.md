@@ -4,9 +4,20 @@ Website luyện thi THPT: vào trang, chọn đề, làm bài và xem kết qu�
 
 ## Trạng thái
 
-Đây là bộ khung và tài liệu thiết kế; chủ dự án đã cho phép first commit và tạo nhánh develop ngày 14/12/2026. Chưa có ứng dụng chạy được hoặc dịch vụ triển khai.
+Frontend được chuẩn bị riêng trong PR #2 theo thiết kế Figma PC v2: thư viện đề, làm bài, kết quả/lời giải, lịch sử và tiến bộ cục bộ. Backend Python và worker chưa khởi tạo dịch vụ; chưa triển khai production.
 
 Repository dự kiến: https://github.com/tranvanhuy13/TestTap
+
+Database đã chọn: **MySQL**. Backend Python và tích hợp MySQL chưa triển khai; API mẫu frontend hiện giữ dữ liệu phiên ở RAM.
+
+CI GitHub Actions tại `.github/workflows/ci.yml` chạy cài dependency theo lockfile, build/typecheck và test API mẫu. Mọi PR áp dụng skill CI và gán nhãn theo RULES.md; nhãn do agent xác minh trên GitHub, chưa có auto-labeler.
+
+## Phân chia Pull Request
+
+- PR #1: CI chia job, quy tắc PR/nhãn, lựa chọn React + TypeScript, Python, MySQL và cấu trúc thư mục. Chưa chứa mã ứng dụng frontend.
+- PR #2: frontend PC theo Figma, API mẫu cục bộ, hướng dẫn chạy và ảnh minh chứng. Dựa trên nhánh PR #1; merge #1 trước rồi chuyển base #2 về develop.
+
+Frontend đã được xây và kiểm tra ở nhánh riêng của PR #2. Bản thiết kế mô tả trạng thái sản phẩm tổng thể; không coi các tính năng đó đã nằm trong PR #1 hoặc develop.
 
 ## Tài liệu cần duyệt
 

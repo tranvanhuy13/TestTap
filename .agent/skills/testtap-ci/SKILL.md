@@ -5,7 +5,7 @@ description: Thiết kế, mở rộng và điều tra kiểm thử CI TestTap t
 
 # Kiểm thử CI
 
-Đọc workflow, package manifest, lockfile và cấu hình test thực tế. Hiện bộ khung chưa có ứng dụng hoặc workflow; không giả định có npm test/pytest hoặc ghi CI thành công khi chưa có test chạy.
+Áp dụng cho mọi PR cùng skill `testtap-pr-labels`, theo yêu cầu chủ dự án. Đọc workflow, package manifest, lockfile và cấu hình test thực tế. Frontend trong PR #2 có `npm run build` và `npm test` trong `frontend/`. Workflow CI của PR #1 phát hiện có package FE rồi chạy hai job build/typecheck và test độc lập; CI summary luôn xác minh kết quả. Nếu chưa có FE, ghi rõ job ứng dụng skipped, không gọi đó là test FE pass. Backend Python và MySQL chưa triển khai. Không giả định có pytest hoặc ghi CI thành công từ kết quả test local. Sau push, đọc kết quả trên HEAD mới nhất, điều tra lỗi thuộc phạm vi và báo trạng thái thực tế.
 
 ## Chọn kiểm tra
 

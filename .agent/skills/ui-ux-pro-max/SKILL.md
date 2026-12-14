@@ -11,7 +11,7 @@ Bản hướng dẫn gọn được điều chỉnh từ nextlevelbuilder/ui-ux-
 
 Đọc yêu cầu sản phẩm, UI hiện có và dependency thực tế. Công nghệ trong ARCHITECTURE.md còn là đề xuất nếu chưa có mã. Với trang mới, xác định người dùng, tác vụ chính, màu semantic, typography, khoảng cách và trạng thái tương tác trước khi xây. Với lỗi đơn lẻ, tập trung vào thành phần liên quan.
 
-TestTap mở vào trải nghiệm chọn đề. Ưu tiên đọc câu hỏi dài, công thức, hình ảnh và chọn đáp án trên điện thoại. Giữ bộ đếm giờ và điều hướng câu rõ ràng; không để chúng che câu hỏi. Không thêm đăng nhập bắt buộc hoặc màn hình quảng bá cản việc làm bài.
+TestTap mở vào trải nghiệm chọn đề, ưu tiên web PC 1440/1280 px theo quyết định chủ dự án, frontend React + TypeScript và backend Python. Bố trí nội dung dài, đoạn đọc và điều khiển thi trên không gian rộng; màn hình nhỏ là bố cục responsive bổ sung. Giữ bộ đếm giờ và điều hướng câu rõ ràng; không để chúng che câu hỏi. Không thêm đăng nhập bắt buộc hoặc màn hình quảng bá cản việc làm bài.
 
 ## Thứ tự kiểm tra
 

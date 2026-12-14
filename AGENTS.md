@@ -1,8 +1,10 @@
 # Hướng dẫn làm việc trong TestTap
 
+Phạm vi review: PR #1 chứa CI, quy tắc và yêu cầu hệ thống; mã frontend và ảnh chạy thật nằm riêng trong PR #2. Các mô tả FE đã hoạt động bên dưới nói về nhánh PR #2, chưa phải develop.
+
 ## Trạng thái và quyền thao tác
 
-- Dự án đang ở bước duyệt cấu trúc và tài liệu.
+- Dự án đã có frontend React + TypeScript + Vite; backend Python, MySQL và worker chưa triển khai. Thay đổi FE đang được review qua PR về develop.
 - Được tạo, chỉnh sửa tài liệu và bộ khung trong workspace.
 - Chủ dự án đã cho phép first commit trên main và tạo develop ngày 14/12/2026. Ngoại lệ bootstrap này chỉ áp dụng commit khởi đầu; các thay đổi tiếp theo theo Git Flow và chỉ dẫn của chủ dự án. Chưa cho phép triển khai.
 - Đọc `README.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `SKILLS.md` và `RULES.md` trước khi triển khai.
@@ -15,11 +17,15 @@ For browser tasks on this machine, prefer the agent-browser skill at C:/Users/us
 
 ## Nguyên tắc triển khai
 
+- Sau khi PR đã merge, dọn nhánh nguồn theo RULES.md và docs/engineering/git-workflow.md; kiểm tra PR phụ thuộc trước khi xóa, giữ nhánh chung và không tự merge từ quyền dọn nhánh.
+
 - Luồng làm bài khách là yêu cầu cốt lõi; không thêm bước đăng nhập bắt buộc.
 - Giữ đáp án phía server và kiểm tra quyền với từng lượt làm.
 - Crawl và xử lý PDF trong worker; chỉ xuất bản đề đã duyệt.
 - Thống nhất contract giữa web, API và worker.
 - Kiểm tra theo phạm vi thay đổi; báo rõ điều gì chưa chạy hoặc chưa xác minh.
+- Khi tạo PR, đính kèm ảnh minh chứng theo RULES.md: UI dùng screenshot bản chạy thực tế kèm viewport/trạng thái; phần không có UI dùng ảnh kết quả kiểm tra phù hợp. Không thay ảnh chạy thật bằng mockup Figma; nếu chưa có ảnh phải báo thiếu bằng chứng.
+- Mọi PR phải áp dụng cả `.agent/skills/testtap-ci/SKILL.md` và `.agent/skills/testtap-pr-labels/SKILL.md`: kiểm tra CI trên HEAD hiện tại, gán nhãn theo diff và xác minh nhãn thực tế; báo rõ khi check đang chờ hoặc bị chặn.
 - Không sửa dữ liệu người dùng, xóa dữ liệu hoặc thêm dịch vụ trả phí ngoài phạm vi được giao.
 
 ## Skill và prompt trong dự án

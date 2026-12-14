@@ -1,0 +1,102 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [develop, main, master, 'feature/**', 'bugfix/**', 'hotfix/**', 'release/**', 'codex/**']
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+jobs:
+  scope:
+    name: Repository scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      frontend: ${{ steps.scope.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: scope
+        name: Validate repository and detect frontend
+        shell: bash
+        run: |
+          git diff --check HEAD^ HEAD
+          for file in AGENTS.md RULES.md REQUIREMENTS.md ARCHITECTURE.md; do
+            test -s "$file"
+          done
+          if test -f frontend/package.json; then
+            test -f frontend/package-lock.json
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+          else
+            test ! -f frontend/package-lock.json
+            echo "frontend=false" >> "$GITHUB_OUTPUT"
+            echo "Frontend belongs to a separate PR; application checks are not applicable." >> "$GITHUB_STEP_SUMMARY"
+          fi
+  build:
+    name: Frontend build and typecheck
+    needs: scope
+    if: needs.scope.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.19.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+  test:
+    name: Demo API tests
+    needs: scope
+    if: needs.scope.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.19.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+  summary:
+    name: CI summary
+    needs: [scope, build, test]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify required results
+        env:
+          SCOPE: ${{ needs.scope.result }}
+          FRONTEND: ${{ needs.scope.outputs.frontend }}
+          BUILD: ${{ needs.build.result }}
+          TEST: ${{ needs.test.result }}
+        run: |
+          test "$SCOPE" = success
+          if test "$FRONTEND" = true; then
+            test "$BUILD" = success
+            test "$TEST" = success
+          else
+            test "$FRONTEND" = false
+            test "$BUILD" = skipped
+            test "$TEST" = skipped
+          fi
+          printf 'Scope: %s; frontend: %s; build: %s; test: %s\n' "$SCOPE" "$FRONTEND" "$BUILD" "$TEST" >> "$GITHUB_STEP_SUMMARY"
