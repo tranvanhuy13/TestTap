@@ -1,12 +1,16 @@
 import type { Attempt, Exam, Result } from '../types'
 
+export class ApiError extends Error {
+  constructor(message: string, public status: number) { super(message); this.name = 'ApiError' }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api${path}`, {
-    ...init, headers: { 'Content-Type': 'application/json', ...init?.headers },
+    ...init, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', ...init?.headers },
   })
   if (!response.ok) {
     const error = await response.json().catch(() => ({})) as { message?: string }
-    throw new Error(error.message ?? 'Không thể kết nối. Hãy thử lại.')
+    throw new ApiError(error.message ?? 'Không thể kết nối. Hãy thử lại.', response.status)
   }
   return response.json() as Promise<T>
 }

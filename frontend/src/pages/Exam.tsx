@@ -1,24 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Bookmark, CheckCircle2, Clock3 } from 'lucide-react'
-import { api, timeLabel } from '../lib/api'
+import { api, ApiError, timeLabel } from '../lib/api'
 import { useResource } from '../lib/useResource'
 import { ErrorState, Loading, Modal } from '../components/UI'
 import type { Attempt } from '../types'
 
-function Clock({ endsAt, onExpire }: { endsAt: string; onExpire: () => void }) {
-  const [remaining, setRemaining] = useState(() => Math.max(0, Math.ceil((Date.parse(endsAt) - Date.now()) / 1000)))
+function Clock({ endsAt, serverNow, onExpire }: { endsAt: string; serverNow?: string; onExpire: () => void }) {
+  const [baseline] = useState(() => ({ remaining: Date.parse(endsAt) - (serverNow ? Date.parse(serverNow) : Date.now()), tick: performance.now() }))
+  const [remaining, setRemaining] = useState(() => Math.max(0, Math.ceil(baseline.remaining / 1000)))
   const expired = useRef(false)
   useEffect(() => {
     function tick() {
-      const value = Math.max(0, Math.ceil((Date.parse(endsAt) - Date.now()) / 1000))
+      const value = Math.max(0, Math.ceil((baseline.remaining - (performance.now() - baseline.tick)) / 1000))
       setRemaining(value)
       if (value === 0 && !expired.current) { expired.current = true; onExpire() }
     }
     tick()
     const id = window.setInterval(tick, 1000)
     return () => window.clearInterval(id)
-  }, [endsAt, onExpire])
+  }, [baseline, onExpire])
   return <strong className={`timer${remaining <= 60 ? ' timer-warning' : ''}`} aria-label={`${remaining} giây còn lại`}>{timeLabel(remaining)}</strong>
 }
 export function ExamPage({ id }: { id: string }) {
@@ -33,6 +34,7 @@ function ExamWorkspace({ initial }: { initial: Attempt }) {
   const [expired, setExpired] = useState(false)
   const submitLock = useRef(false)
   const requestVersion = useRef(0)
+  const pendingSave = useRef<Promise<unknown> | null>(null)
   const question = initial.questions[index]
   const answered = Object.keys(answers).length
   const blank = initial.questions.length - answered
@@ -40,36 +42,42 @@ function ExamWorkspace({ initial }: { initial: Attempt }) {
   const submit = useCallback(async () => {
     if (submitLock.current) return
     submitLock.current = true; setSubmitting(true); setSubmitError(''); setConfirming(false)
-    try { await api.submit(initial.id); navigate(`/results/${initial.id}`, { replace: true }) }
+    try { await pendingSave.current; await api.submit(initial.id); navigate(`/results/${initial.id}`, { replace: true }) }
     catch (error) { setSubmitError((error as Error).message); submitLock.current = false; setSubmitting(false) }
   }, [initial.id, navigate])
   const expire = useCallback(() => { setExpired(true); void submit() }, [submit])
   async function answer(optionId: string) {
-    if (saving || submitting || expired) return
+    if (pendingSave.current || submitLock.current || expired) return
     const version = ++requestVersion.current
     setSaving(true); setSaveError('')
     try {
-      await api.answer(initial.id, question.id, optionId)
+      const savingRequest = api.answer(initial.id, question.id, optionId)
+      // Submission waits for the in-flight save, including when the timer expires.
+      pendingSave.current = savingRequest.catch(() => undefined)
+      await savingRequest
       if (version === requestVersion.current) setAnswers(current => ({ ...current, [question.id]: optionId }))
-    } catch (error) { setSaveError(`${(error as Error).message} Lựa chọn mới chưa được lưu; hãy kiểm tra kết nối rồi chọn lại.`) }
-    finally { if (version === requestVersion.current) setSaving(false) }
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) navigate(`/results/${initial.id}`, { replace: true })
+      else setSaveError(`${(error as Error).message} Lựa chọn mới chưa được lưu; hãy kiểm tra kết nối rồi chọn lại.`)
+    }
+    finally { pendingSave.current = null; if (version === requestVersion.current) setSaving(false) }
   }
   function toggleMark() { setMarked(current => current.includes(question.id) ? current.filter(id => id !== question.id) : [...current, question.id]) }
   return <>
     <Link className="back-link" to="/"><ArrowLeft size={16} />Thư viện đề</Link>
-    <div className="exam-page-heading"><div><p className="eyebrow">BÀI LUYỆN TẬP TIẾNG ANH</p><h1>{initial.exam.title}</h1></div><span className="tag">Ôn nhanh · {initial.questions.length} câu</span></div>
-    <div className="exam-workspace"><section className="reading-pane" aria-labelledby="passage-heading"><div className="pane-label"><BookLabel />ĐOẠN ĐỌC & NGỮ CẢNH</div><h2 id="passage-heading">{initial.exam.category === 'reading' || initial.exam.category === 'vocabulary' ? initial.exam.title.replace(/^[^:]+: /, '') : 'Hướng dẫn làm bài'}</h2>{initial.passage.split('\n\n').map((part, i) => <p key={i}>{part}</p>)}<p className="source-footnote">Ngữ liệu tự biên soạn để trải nghiệm giao diện.</p></section>
+    <div className="exam-page-heading"><div><p className="eyebrow">BÀI LUYỆN TẬP</p><h1>{initial.exam.title}</h1></div><span className="tag">Ôn nhanh · {initial.questions.length} câu</span></div>
+    <div className="exam-workspace"><section className="reading-pane" aria-labelledby="passage-heading"><div className="pane-label"><BookLabel />ĐOẠN ĐỌC & NGỮ CẢNH</div><h2 id="passage-heading">{initial.exam.category === 'reading' || initial.exam.category === 'vocabulary' ? initial.exam.title.replace(/^[^:]+: /, '') : 'Hướng dẫn làm bài'}</h2>{initial.passage.split('\n\n').map((part, i) => <p key={i}>{part}</p>)}<p className="source-footnote">Nguồn: {initial.exam.source}</p></section>
       <section className="question-pane" aria-labelledby="question-heading"><div className="question-topline"><span>Câu {index + 1} / {initial.questions.length}</span>{marked.includes(question.id) ? <span className="marked-label">Đã đánh dấu</span> : null}</div><h2 id="question-heading">{question.stem}</h2><p className="question-instruction">Chọn một đáp án đúng.</p><fieldset className="answer-options" disabled={saving || submitting || expired}><legend className="sr-only">Lựa chọn câu {index + 1}</legend>{question.options.map(option => <label key={option.id} className={`answer-option${answers[question.id] === option.id ? ' is-selected' : ''}`}><input type="radio" name={question.id} value={option.id} checked={answers[question.id] === option.id} onChange={() => void answer(option.id)} /><span className="option-letter">{option.id}</span><span>{option.text}</span>{answers[question.id] === option.id ? <CheckCircle2 size={18} className="option-check" aria-hidden="true" /> : null}</label>)}</fieldset>
         <button className={`mark-button${marked.includes(question.id) ? ' is-marked' : ''}`} onClick={toggleMark} aria-pressed={marked.includes(question.id)}><Bookmark size={16} />{marked.includes(question.id) ? 'Bỏ đánh dấu' : 'Đánh dấu xem lại'}</button>
         <div className="question-navigation"><button className="button button-secondary" disabled={index === 0 || saving} onClick={() => setIndex(value => value - 1)}><ArrowLeft size={16} />Câu trước</button><button className="button button-primary" disabled={index === initial.questions.length - 1 || saving} onClick={() => setIndex(value => value + 1)}>Câu tiếp<ArrowRight size={16} /></button></div>
-        {saveError ? <p className="inline-error" role="alert">{saveError}</p> : <p className="save-status" role="status"><CheckCircle2 size={14} />{saving ? 'Đang lưu lựa chọn…' : answered ? 'Các lựa chọn đã đồng bộ với API mẫu.' : 'Lựa chọn được lưu khi bạn chọn đáp án.'}</p>}
+        {saveError ? <p className="inline-error" role="alert">{saveError}</p> : <p className="save-status" role="status"><CheckCircle2 size={14} />{saving ? 'Đang lưu lựa chọn…' : answered ? 'Các lựa chọn đã được lưu.' : 'Lựa chọn được lưu khi bạn chọn đáp án.'}</p>}
         {submitError ? <div className="notice notice-error" role="alert"><p>{submitError}</p><button className="button button-secondary" onClick={() => void submit()}>Kiểm tra / nộp lại</button></div> : null}
         <div className="question-help"><h3>Một chút tập trung, một bước tiến.</h3><p>Bạn có thể đổi đáp án trước khi nộp. Dùng bảng số câu để xem lại những câu còn trống.</p></div>
       </section>
-      <aside className="exam-controls" aria-label="Thời gian và điều hướng câu"><div className="timer-label"><Clock3 size={15} />THỜI GIAN CÒN LẠI</div><Clock endsAt={initial.endsAt} onExpire={expire} /><div className="completion-label"><strong>{answered}/{initial.questions.length}</strong> câu đã trả lời</div><progress aria-label="Tiến độ trả lời" value={answered} max={initial.questions.length} />
+      <aside className="exam-controls" aria-label="Thời gian và điều hướng câu"><div className="timer-label"><Clock3 size={15} />THỜI GIAN CÒN LẠI</div><Clock endsAt={initial.endsAt} serverNow={initial.serverNow} onExpire={expire} /><div className="completion-label"><strong>{answered}/{initial.questions.length}</strong> câu đã trả lời</div><progress aria-label="Tiến độ trả lời" value={answered} max={initial.questions.length} />
         <div className="question-grid" aria-label="Chọn câu hỏi">{initial.questions.map((q, i) => <button key={q.id} className={`${answers[q.id] ? 'answered ' : ''}${index === i ? 'current ' : ''}${marked.includes(q.id) ? 'marked' : ''}`} aria-current={index === i ? 'step' : undefined} aria-label={`Câu ${i + 1}, ${answers[q.id] ? 'đã trả lời' : 'chưa làm'}${marked.includes(q.id) ? ', đã đánh dấu' : ''}`} disabled={saving} onClick={() => setIndex(i)}>{String(i + 1).padStart(2, '0')}</button>)}</div>
         <div className="grid-legend"><span><i className="legend-square answered" />Đã trả lời</span><span><i className="legend-square current" />Đang xem</span><span><i className="legend-square marked" />Đánh dấu</span></div>
-        <button className="button button-primary full-width" disabled={saving || submitting} onClick={() => expired ? void submit() : setConfirming(true)}>{submitting ? 'Đang lấy kết quả…' : expired ? 'Xem kết quả hết giờ' : 'Nộp bài'}<ArrowRight size={17} /></button><p className="control-note">Thời gian được kiểm tra tại API mẫu. Khi hết giờ, chỉ các lựa chọn đã lưu được chấm.</p>
+        <button className="button button-primary full-width" disabled={saving || submitting} onClick={() => expired ? void submit() : setConfirming(true)}>{submitting ? 'Đang lấy kết quả…' : expired ? 'Xem kết quả hết giờ' : 'Nộp bài'}<ArrowRight size={17} /></button><p className="control-note">Thời gian được kiểm tra tại máy chủ. Khi hết giờ, chỉ các lựa chọn đã lưu được chấm.</p>
       </aside></div>
     {confirming ? <Modal title={blank ? `Bạn còn ${blank} câu chưa trả lời` : 'Bạn đã sẵn sàng nộp bài?'} onClose={() => setConfirming(false)}><p className="muted">{blank ? 'Câu chưa trả lời sẽ không có điểm. Bạn có thể quay lại làm tiếp hoặc nộp để xem lời giải.' : 'Sau khi nộp, bạn có thể xem điểm và lời giải chi tiết cho từng câu.'}</p><div className="modal-actions"><button className="button button-secondary" onClick={() => setConfirming(false)}>Làm tiếp</button><button className="button button-primary" onClick={() => void submit()}>Nộp bài ngay</button></div></Modal> : null}
   </>

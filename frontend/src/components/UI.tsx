@@ -37,4 +37,4 @@ export function Modal({ title, children, onClose }: { title: string; children: R
     <div className="modal-heading"><h2 id="dialog-title">{title}</h2><button className="icon-button" aria-label="Đóng" onClick={onClose}><X size={21} /></button></div>{children}
   </dialog>
 }
-export function DemoNote() { return <p className="demo-note"><span className="status-dot" />Nội dung mẫu để trải nghiệm giao diện. Chưa phải đề thi chính thức.</p> }
+export function DemoNote() { return <p className="demo-note"><span className="status-dot" />Bạn có thể làm bài không cần đăng nhập. Lịch sử chỉ được giữ trên thiết bị khi bạn chọn lưu kết quả.</p> }
