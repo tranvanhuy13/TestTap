@@ -1,6 +1,18 @@
 # Worker nhập đề THPT
 
-Worker CLI chạy ngoài API, dùng Python 3.12. Hỗ trợ nguồn đề chính thức (`official`), đề thử trường (`school_trial`), đề thử tỉnh (`provincial_trial`) qua cấu hình từng nguồn; chưa có danh mục nguồn thực tế đã xác minh quyền. Không có job định kỳ hay dịch vụ triển khai.
+Worker CLI chạy ngoài API, dùng Python 3.12. Hỗ trợ nguồn đề chính thức (`official`), đề thử trường (`school_trial`), đề thử tỉnh (`provincial_trial`). Đã cấu hình trang nguồn thật của Cục Quản lý chất lượng, Báo Chính phủ, trường thuộc hệ thống giáo dục Hà Nội và nguồn tổng hợp TOANMATH; chưa xác minh quyền số hóa/xuất bản từng tài liệu. Không có job định kỳ hay dịch vụ triển khai.
+
+## Danh mục nguồn đã kiểm tra
+
+| Cấu hình | Nguồn | Vai trò và tình trạng |
+| --- | --- | --- |
+| `source.example.json` | [Cục Quản lý chất lượng — Bộ GDĐT](https://vqa.moet.gov.vn/vi/news/tin-tuc-su-kien/cong-bo-dap-an-cac-mon-thi-cua-ky-thi-tot-nghiep-thpt-2025-208.html) | Ưu tiên đáp án chính thức; liên kết ra thư mục Drive, chưa có adapter Drive |
+| `sources/government-answers-2025.json` | [Báo Chính phủ](https://baochinhphu.vn/dap-an-tat-ca-mon-thi-tot-nghiep-thpt-2025-102250706155659245.htm) | Đối chiếu thông tin Bộ công bố |
+| `sources/hanoi-survey.json` | [THPT Nguyễn Quốc Trinh đăng tài liệu Sở Hà Nội](https://thptnguyenquoctrinh.hanoi.edu.vn/thi-va-tuyen-sinh/de-thi-va-dap-an-ky-thi-khao-sat-chat-luong-khoi-11-12-nam-hoc-2024-2025-cua-so/ct/21706/24134) | Có đáp án PDF/XLSX khảo sát; cần chọn đúng khối 12, môn và mã đề |
+| `sources/socson-survey.json` | [THPT Sóc Sơn](https://thptsocson.hanoi.edu.vn/hoat-dong-chuyen-mon/cmb/980/1) | Nguồn trường; chọn bài khảo sát khối 12, không lấy danh sách học sinh |
+| `sources/toanmath-long-an-2025.json` | [TOANMATH — đề thử Long An](https://toanmath.com/2025/05/de-thi-thu-tot-nghiep-thpt-nam-2025-mon-toan-so-gddt-long-an.html) | Nguồn tổng hợp phụ để đối chiếu, không phải cơ quan chính thức; Toán mới chưa được parser hỗ trợ đầy đủ |
+
+Kiểm tra trang công bố ngày 14/12/2026 bằng công cụ web. Đây là xác minh liên kết/nội dung trang, chưa phải chạy crawler hay kiểm chứng toàn bộ PDF. Không có số liệu so sánh lưu lượng để xếp hạng “nhiều người dùng”. Danh mục TOANMATH có phản hồi xác minh truy cập; không vượt chống bot. Các nguồn vẫn mặc định `download_allowed: false` và không chứa URL PDF/mã đề giả.
 
 ## Cài và chạy
 
@@ -10,13 +22,14 @@ Chạy từ root repository trong môi trường Python riêng:
 python -m pip install -r backend/requirements.lock -r worker/requirements.txt
 Copy-Item worker/source.example.json data/normalized/source.local.json
 python -m worker discover data/normalized/source.local.json --max-pages 10
+# Sau khi thêm cặp PDF đã đối chiếu và metadata đề vào cấu hình:
 python -m worker ingest data/normalized/source.local.json
 # PDF tự tạo/được phép đã nằm local:
 python -m worker ingest data/normalized/source.local.json --local
 python -m unittest discover -s worker/tests -v
 ```
 
-File mẫu cố ý chưa bật tải. Thay host/seed URL, cặp URL PDF đề–đáp án, metadata, số câu dự kiến, mã đề; ghi bằng chứng quyền tải/chuyển đổi và bật `download_allowed` sau xác minh. Tạo cấu hình riêng cho từng mã đề. `path` chỉ dùng với `--local`, vẫn giữ URL gốc trong provenance. Lưu cấu hình thực ở `data/normalized/` để được Git bỏ qua.
+File mẫu là cấu hình discovery có URL thật, cố ý chưa bật tải. Có thể copy một file trong `worker/sources/` thay mẫu mặc định. Ghi bằng chứng quyền tải/chuyển đổi và bật `download_allowed` sau xác minh. Muốn ingest, bổ sung `exam_pdf.url`, `answer_pdf.url`, `expected_count` và `exam` theo contract (id, version, title, subject, exam_code, duration_seconds, scoring_policy); chỉ điền từ cặp tài liệu đã đối chiếu. Tạo cấu hình riêng cho từng mã đề. `path` trong hai mục PDF chỉ dùng với `--local`, vẫn giữ URL gốc trong provenance. Lưu cấu hình thực ở `data/normalized/` để được Git bỏ qua. Discovery không yêu cầu metadata đề; ingest từ cấu hình chỉ có trang nguồn sẽ báo thiếu cặp PDF.
 
 Discovery theo liên kết HTML (`a`, `iframe`, `embed`), có giới hạn trang và hàng đợi; không thực thi JavaScript. Kết quả chỉ là URL ứng viên tại `data/extracted/discovered.json`, chưa tự suy luận môn, năm, mã đề hoặc ghép tài liệu đáp án. Người vận hành chọn cặp tài liệu rồi chạy ingest.
 

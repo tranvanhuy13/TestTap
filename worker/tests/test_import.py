@@ -8,7 +8,7 @@ import httpx
 from pypdf import PdfWriter
 from pypdf.generic import (DecodedStreamObject, DictionaryObject, NameObject)
 
-from worker.__main__ import ingest
+from worker.__main__ import ingest, validate_config
 from worker.crawler import Crawler
 from worker.parser import parse
 
@@ -29,6 +29,18 @@ def pdf(path, lines):
     writer.write(path)
 
 
+def synthetic_config():
+    return {"id": "self-authored", "category": "school_trial",
+            "allowed_hosts": ["school.example.edu.vn"],
+            "download_allowed": True, "rights_evidence": "Self-authored test",
+            "expected_count": 1,
+            "exam": {"id": "synthetic", "version": 1, "title": "Synthetic",
+                     "subject": "english", "exam_code": "101", "duration_seconds": 300,
+                     "scoring_policy": "single-choice-equal-10-v1"},
+            "exam_pdf": {"url": "https://school.example.edu.vn/exam.pdf"},
+            "answer_pdf": {"url": "https://school.example.edu.vn/answers.pdf"}}
+
+
 class ParserTests(unittest.TestCase):
     def test_pdf_to_staging_and_duplicate(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -36,8 +48,7 @@ class ParserTests(unittest.TestCase):
             pdf(root / 'exam.pdf', ['Exam code: 101', 'Question 1. Choose two.',
                                     'A. One B. Two C. Three D. Four'])
             pdf(root / 'answers.pdf', ['Exam code: 101', '1: B'])
-            config = json.loads(Path('worker/source.example.json').read_text(encoding='utf-8'))
-            config.update(download_allowed=True, rights_evidence='Self-authored test', expected_count=1)
+            config = synthetic_config()
             config['exam_pdf']['path'] = str(root / 'exam.pdf')
             config['answer_pdf']['path'] = str(root / 'answers.pdf')
             result = ingest(config, root / 'data', local=True)
@@ -72,13 +83,21 @@ class ParserTests(unittest.TestCase):
 
     def test_failure_persisted(self):
         with tempfile.TemporaryDirectory() as temporary:
-            config = json.loads(Path('worker/source.example.json').read_text(encoding='utf-8'))
-            config.update(download_allowed=True, rights_evidence='Synthetic')
+            config = synthetic_config()
             config['exam_pdf']['path'] = str(Path(temporary) / 'missing.pdf')
             with self.assertRaises(FileNotFoundError):
                 ingest(config, Path(temporary), local=True)
             report = json.loads(next(Path(temporary).glob('normalized/*.job.json')).read_text(encoding='utf-8'))
             self.assertEqual(report['status'], 'failed')
+
+    def test_discovery_config_requires_no_invented_pdf_pair(self):
+        config = json.loads(Path('worker/source.example.json').read_text(encoding='utf-8'))
+        with self.assertRaises(ValueError):
+            validate_config(config, require_documents=False)
+        config.update(download_allowed=True, rights_evidence='Operator verified scope')
+        validate_config(config, require_documents=False)
+        with self.assertRaisesRegex(ValueError, 'PDF'):
+            validate_config(config)
 
 
 class CrawlTests(unittest.TestCase):

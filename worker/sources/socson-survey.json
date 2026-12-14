@@ -1,0 +1,12 @@
+{
+  "id": "socson-school-survey",
+  "name": "Trường THPT Sóc Sơn — hoạt động chuyên môn",
+  "category": "school_trial",
+  "source_role": "primary",
+  "allowed_hosts": ["thptsocson.hanoi.edu.vn"],
+  "seed_urls": ["https://thptsocson.hanoi.edu.vn/hoat-dong-chuyen-mon/cmb/980/1"],
+  "checked_on": "2026-12-14",
+  "download_allowed": false,
+  "rights_evidence": "",
+  "notes": "Danh mục chuyên môn có đáp án khảo sát khối 12, lẫn tài liệu khối khác và thông tin học sinh. Chỉ chọn bài đề/đáp án lớp 12, không crawl rộng toàn trường hoặc nhập danh sách/kết quả học sinh. CDN tài liệu chưa được thêm allowlist; kiểm tra từng URL cuối trước khi tải."
+}

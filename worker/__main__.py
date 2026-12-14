@@ -22,13 +22,19 @@ def write_json(path, value):
     temporary.replace(path)
 
 
-def validate_config(config):
+def validate_config(config, require_documents=True):
     if config.get("download_allowed") is not True or not config.get("rights_evidence", "").strip():
         raise ValueError("Cần xác minh quyền tải/chuyển đổi và ghi bằng chứng nguồn.")
     if config.get("category") not in {"official", "school_trial", "provincial_trial"}:
         raise ValueError("category phải là official/school_trial/provincial_trial.")
     if not config.get("allowed_hosts"):
         raise ValueError("Cần danh sách host được cho phép.")
+    if not require_documents:
+        if not config.get("seed_urls"):
+            raise ValueError("Cần seed_urls cho discovery.")
+        return
+    if not all(config.get(role, {}).get("url") for role in ("exam_pdf", "answer_pdf")):
+        raise ValueError("Cấu hình discovery chưa có cặp URL PDF đề và đáp án đã đối chiếu.")
     if type(config.get("expected_count")) is not int or not 1 <= config["expected_count"] <= 200:
         raise ValueError("expected_count phải là số nguyên 1–200.")
     exam = config["exam"]
@@ -123,7 +129,7 @@ def main():
     parser.add_argument("--max-pages", type=int, default=10)
     args = parser.parse_args()
     config = json.loads(args.config.read_text(encoding="utf-8"))
-    validate_config(config)
+    validate_config(config, require_documents=args.command == "ingest")
     if args.command == "ingest":
         result = ingest(config, local=args.local)
         print(json.dumps({k: v for k, v in result.items() if k != "source"}, ensure_ascii=False, indent=2))
