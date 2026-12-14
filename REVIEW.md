@@ -1,4 +1,4 @@
-# Các điểm cần duyệt trước first commit
+# Các quyết định và hạng mục cần duyệt
 
 Trạng thái: **Chủ dự án đã cho phép first commit và tạo develop ngày 14/12/2026**. Các lựa chọn sản phẩm/công nghệ bên dưới vẫn là đề xuất trừ khi được chốt riêng; cho phép commit không đồng nghĩa cho phép triển khai.
 

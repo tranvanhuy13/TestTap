@@ -5,7 +5,7 @@ description: Thiết kế, mở rộng và điều tra kiểm thử CI TestTap t
 
 # Kiểm thử CI
 
-Đọc workflow, package manifest, lockfile và cấu hình test thực tế. Hiện bộ khung chưa có ứng dụng hoặc workflow; không giả định có npm test/pytest hoặc ghi CI thành công khi chưa có test chạy.
+Đọc workflow, package manifest, lockfile và cấu hình test thực tế. Frontend hiện có `npm run build` và `npm test` trong `frontend/`; backend Python, MySQL và workflow CI chưa triển khai. Không giả định có pytest hoặc ghi CI thành công từ kết quả test local.
 
 ## Chọn kiểm tra
 

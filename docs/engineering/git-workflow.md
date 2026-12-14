@@ -4,7 +4,7 @@
 
 ## Quy ước cho dự án web
 
-- GitHub đang khai báo nhánh mặc định `main`; repo chưa có commit/branch tại lần kiểm tra này. Chủ dự án yêu cầu bảo vệ `master`, vì vậy cấu hình chuẩn bị bao phủ cả `main` và `master`, không tự đổi tên hoặc tạo nhánh.
+- Nhánh mặc định là `main`; first commit `80a8fcc` và nhánh `develop` đã có. PR #1 từ `feature/desktop-frontend` về `develop` đang mở. Cấu hình bảo vệ chuẩn bị bao phủ cả `main` và `master`; trạng thái enforcement remote vẫn cần xác minh.
 - `main` (hoặc `master` nếu sau này chủ dự án chọn tên đó) là nhánh phát hành. `develop` là nhánh tích hợp.
 - `feature/*` và `bugfix/*` tách từ `develop`, mở PR về `develop` khi hoàn thành. Không cần tạo nhánh release cho từng feature.
 - `release/*` tách từ `develop` khi chốt bản phát hành, sau đó hợp nhất vào nhánh phát hành và đưa thay đổi trở lại `develop`.
@@ -13,6 +13,8 @@
 - Khuyến nghị tên `feature/123-exam-list`, `bugfix/145-submit-once`, tránh `#` để dễ dùng trong shell và URL.
 
 ## Bằng chứng trong Pull Request
+
+Mặc định tạo PR mở, sẵn sàng review (`draft: false`). Chỉ tạo draft khi chủ dự án yêu cầu rõ. Không tự merge hoặc deploy từ yêu cầu tạo PR.
 
 Mỗi PR phải có mục “Ảnh minh chứng”, ảnh được đính kèm hoặc liên kết tới artifact người review truy cập được. Ghi ngắn gọn thao tác/trạng thái, viewport (với UI), revision và kiểm tra tương ứng. PR UI có screenshot từ ứng dụng chạy thật ở kích thước mục tiêu; bug giao diện có ảnh trước/sau khi khả thi. PR không có UI dùng ảnh kết quả test/build hoặc đầu ra liên quan, che dữ liệu nhạy cảm. Chưa có ảnh phải nêu rõ lý do và trạng thái thiếu bằng chứng; không coi PR đã đủ kiểm chứng. Chỉ cung cấp file ảnh local không tự làm ảnh hiển thị trên GitHub; xác minh attachment/link trong PR sau khi tạo.
 

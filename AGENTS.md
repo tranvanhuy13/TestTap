@@ -2,7 +2,7 @@
 
 ## Trạng thái và quyền thao tác
 
-- Dự án đang ở bước duyệt cấu trúc và tài liệu.
+- Dự án đã có frontend React + TypeScript + Vite; backend Python, MySQL và worker chưa triển khai. Thay đổi FE đang được review qua PR về develop.
 - Được tạo, chỉnh sửa tài liệu và bộ khung trong workspace.
 - Chủ dự án đã cho phép first commit trên main và tạo develop ngày 14/12/2026. Ngoại lệ bootstrap này chỉ áp dụng commit khởi đầu; các thay đổi tiếp theo theo Git Flow và chỉ dẫn của chủ dự án. Chưa cho phép triển khai.
 - Đọc `README.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `SKILLS.md` và `RULES.md` trước khi triển khai.

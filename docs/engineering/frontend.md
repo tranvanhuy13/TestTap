@@ -2,6 +2,8 @@
 
 React + TypeScript + Vite, CSS theo token, icon lucide-react và React Router. Không có framework/backend Node trong kiến trúc production; mock API Node chỉ phục vụ dev/preview cục bộ. `backend/` dành cho Python, `worker/` dành cho crawl/PDF Python.
 
+Database sản phẩm đã chọn MySQL, chưa khởi tạo hoặc kết nối. Frontend chỉ gọi HTTP API; không kết nối trực tiếp database hay chứa thông tin truy cập MySQL.
+
 ## Các route
 
 | Route | Mục đích |

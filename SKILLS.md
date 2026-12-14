@@ -5,7 +5,7 @@ Tài liệu này mô tả năng lực và checklist làm việc cho dự án. C�
 | Nhóm | Công việc | Điều kiện hoàn thành |
 | --- | --- | --- |
 | Phân tích sản phẩm | Chuyển yêu cầu thành luồng khách và tài khoản | Có tiêu chí nghiệm thu và phạm vi rõ |
-| Web | Danh sách đề, màn hình thi, kết quả, lịch sử | Dùng được trên điện thoại; xử lý tải/lỗi/hết giờ |
+| Web | Danh sách đề, màn hình thi, kết quả, lịch sử | Ưu tiên PC 1440/1280 px, responsive màn hình nhỏ; xử lý tải/lỗi/hết giờ |
 | API và dữ liệu | Contract, DB, phiên, chấm điểm, thống kê | Kiểm tra quyền; nộp lặp an toàn; không lộ đáp án |
 | Crawl dữ liệu | Thu thập nguồn được phép, tải PDF, chống trùng | Có nguồn gốc, timeout, retry giới hạn và giới hạn tốc độ |
 | PDF và chuẩn hóa | Text extraction, OCR khi cần, JSON | Giữ mã đề, công thức, hình ảnh; báo lỗi thay vì đoán |
@@ -18,4 +18,4 @@ Tài liệu này mô tả năng lực và checklist làm việc cho dự án. C�
 2. Xác định đầu vào, đầu ra và tiêu chí hoàn thành.
 3. Thay đổi tối thiểu đủ đáp ứng yêu cầu; cập nhật contract khi định dạng đổi.
 4. Chạy kiểm tra phù hợp và ghi rõ kết quả, giới hạn còn lại.
-5. Trình chủ dự án duyệt trước first commit; không commit hoặc push khi chưa được cho phép.
+5. First commit đã hoàn tất. Các thay đổi tiếp theo tuân thủ Git Flow và phạm vi được giao; mặc định PR mở, sẵn sàng review, có ảnh minh chứng theo RULES.md. Không tự merge hoặc triển khai.
