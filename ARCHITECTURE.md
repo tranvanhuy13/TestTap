@@ -1,5 +1,7 @@
 # Kiến trúc đề xuất
 
+Quyết định ngày 15/12/2026: chỉ dùng MySQL 8.0 cho database ứng dụng; QA tích hợp trên dịch vụ MySQL80 8.0.46 với database/tài khoản riêng. Giữ stack hiện có, không thêm database dịch vụ khác hoặc SQLite fallback. MVP Tiếng Anh một đáp án đúng; Google OIDC và phiên tài khoản 7 ngày nằm ở PR #6/#7, chưa merge. Trước mắt chạy local, chưa triển khai dịch vụ ngoài/trả phí. Chính sách đích giữ lượt khách 7 ngày sau kết thúc chưa có tác vụ TTL; không xóa dữ liệu trong thay đổi tài liệu này. Chi tiết tại REVIEW.md.
+
 Cập nhật worker trong workspace: `worker/` đã có CLI discovery theo host được khai báo, tải PDF có robots/timeout/retry/giới hạn tốc độ, chống trùng checksum, trích text theo trang và chuẩn hóa trắc nghiệm A–D thành JSON staging. Không tự xuất bản; chưa có OCR, parser đa dạng thức hoặc nguồn THPT thực tế được xác minh. Xem [hướng dẫn worker](worker/README.md). Các mô tả worker chưa triển khai bên dưới là bối cảnh ban đầu.
 
 Cập nhật backend trong workspace: `backend/app/` triển khai FastAPI và SQLAlchemy với bảng phiên bản đề bất biến, lượt làm và kết quả JSON trong giao dịch. Nội dung câu/lựa chọn/đáp án hiện lưu trong package JSON nội bộ của phiên bản, chưa tách các bảng Question/AnswerKey bên dưới. Worker CLI đóng lượt hết hạn, CLI nhập JSON kiểm tra điều kiện xuất bản. Có MySQL driver và CI test MySQL; kiểm chứng MySQL local chưa thực hiện. Xem `backend/README.md` để biết phạm vi và hạn chế hiện tại. Các mô tả “chưa triển khai backend” bên dưới là trạng thái ban đầu trước thay đổi này.
