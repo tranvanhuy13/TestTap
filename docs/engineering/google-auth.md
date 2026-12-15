@@ -36,6 +36,7 @@ Tắt access log hoặc lọc toàn bộ query callback tại proxy/APM để kh
 | Endpoint | Kết quả |
 | --- | --- |
 | GET `/api/auth/google/start?returnTo=/history` | Redirect Google; returnTo chỉ chấp nhận `/`, `/history`, `/progress` |
+| GET `/api/auth/google/start?redirect=false&returnTo=/history` | Cùng giao dịch/cookie, trả `{url}` cho frontend điều hướng; lỗi cấu hình trả JSON 503 |
 | GET `/api/auth/google/callback` | Tiêu thụ state, đổi code, xác minh ID token; cấp cookie rồi redirect |
 | GET `/api/auth/me` | `{user: {id, name, email} \| null}` |
 | POST `/api/auth/logout` | `{signedOut: true}`; bắt buộc Origin đúng APP_ORIGIN |

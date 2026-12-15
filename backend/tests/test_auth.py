@@ -133,6 +133,14 @@ class AuthTests(test_api.ApiTests):
             self.assertIsNone(session.get(AuthSession, digest(old)))
         self.assertEqual(self.client.get("/api/me/attempts?limit=101").status_code, 422)
 
+    def test_json_start_and_missing_configuration(self):
+        response = self.client.get("/api/auth/google/start?redirect=false")
+        self.assertEqual(response.status_code, 200)
+        self.states.append(digest(parse_qs(urlparse(response.json()["url"]).query)["state"][0]))
+        self.assertTrue(response.json()["url"].startswith("https://accounts.google.com/"))
+        with patch.dict(os.environ, GOOGLE_CLIENT_ID=""):
+            self.assertEqual(self.client.get("/api/auth/google/start?redirect=false").status_code, 503)
+
 
 class TokenTests(unittest.TestCase):
     def test_signed_tokens_and_invalid_claims(self):

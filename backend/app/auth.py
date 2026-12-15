@@ -9,7 +9,7 @@ from uuid import uuid4
 import httpx
 import jwt
 from fastapi import HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 
@@ -81,8 +81,8 @@ def register_auth(app, sessions, clock, secure_cookie):
             return {"user": profile(user) if user else None}
 
     @app.get("/api/auth/google/start")
-    def start(returnTo: str = "/"):
-        client_id, _, redirect = settings()
+    def start(returnTo: str = "/", redirect: bool = True):
+        client_id, _, redirect_uri = settings()
         # Only known application routes; never accept arbitrary redirect destinations.
         if returnTo not in {"/", "/history", "/progress"}:
             returnTo = "/"
@@ -92,10 +92,11 @@ def register_auth(app, sessions, clock, secure_cookie):
             session.execute(delete(OAuthTransaction).where(OAuthTransaction.expires_at <= clock()))
             session.add(OAuthTransaction(state_hash=digest(state), browser_hash=digest(browser),
                         nonce=nonce, verifier=verifier, return_to=returnTo, expires_at=clock() + 600))
-        response = RedirectResponse("https://accounts.google.com/o/oauth2/v2/auth?" + urlencode({
-            "client_id": client_id, "redirect_uri": redirect, "response_type": "code",
+        url = "https://accounts.google.com/o/oauth2/v2/auth?" + urlencode({
+            "client_id": client_id, "redirect_uri": redirect_uri, "response_type": "code",
             "scope": "openid email profile", "state": state, "nonce": nonce,
-            "code_challenge": challenge, "code_challenge_method": "S256"}), status_code=302)
+            "code_challenge": challenge, "code_challenge_method": "S256"})
+        response = RedirectResponse(url, status_code=302) if redirect else JSONResponse({"url": url})
         response.set_cookie(FLOW_COOKIE, browser, max_age=600, httponly=True,
                             secure=secure_cookie, samesite="lax", path="/api/auth")
         return response
@@ -156,7 +157,6 @@ def register_auth(app, sessions, clock, secure_cookie):
         with sessions().begin() as session:
             session.execute(delete(AuthSession).where(
                 AuthSession.token_hash == digest(request.cookies.get(SESSION_COOKIE, ""))))
-        from fastapi.responses import JSONResponse
         response = JSONResponse({"signedOut": True})
         response.delete_cookie(SESSION_COOKIE, path="/")
         return response
