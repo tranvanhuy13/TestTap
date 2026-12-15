@@ -68,6 +68,9 @@ class AuthTests(test_api.ApiTests):
         self.client.post(f"/api/attempts/{aid}/submit")
         self.assertEqual(self.client.get("/api/me/attempts").json()["total"], 1)
         self.assertEqual(self.client.get("/api/me/statistics").json()["submittedCount"], 1)
+        stats = self.client.get("/api/me/statistics").json()
+        self.assertEqual(stats["recentAttempts"][0]["id"], aid)
+        self.assertEqual(stats["bySubject"][0]["submittedCount"], 1)
         with TestClient(self.app) as other:
             self.login(other, self.subject + "-other")
             for method, suffix in [("GET", ""), ("GET", "/result"), ("POST", "/submit")]:
@@ -75,6 +78,7 @@ class AuthTests(test_api.ApiTests):
             self.assertEqual(other.put(f"/api/attempts/{aid}/answers", json={
                 "questionId": "q1", "optionId": "B"}).status_code, 404)
             self.assertEqual(other.get("/api/me/attempts").json()["total"], 0)
+            self.assertEqual(other.get("/api/me/statistics").json()["recentAttempts"], [])
         with TestClient(self.app) as guest:
             guest.cookies.set("testtap_session", self.client.cookies.get("testtap_session"))
             self.assertEqual(guest.get(f"/api/attempts/{aid}").status_code, 404)

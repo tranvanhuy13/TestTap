@@ -169,11 +169,20 @@ def create_app(factory=None, clock=time.time, secure_cookie=True):
             user = require_user(session, request, clock())
             scores = session.scalars(select(Attempt.result).where(
                 Attempt.user_id == user.id, Attempt.result.is_not(None))).all()
+            subjects = {}
+            for result in scores:
+                subjects.setdefault(result["exam"]["subject"], []).append(result["score"])
+            recent = sorted(scores, key=lambda result: (result["submittedAt"], result["id"]))[-8:]
             return {"submittedCount": len(scores),
                     "averageScore": round(sum(r["score"] for r in scores) / len(scores), 2) if scores else None,
                     "totalSeconds": sum(r["elapsedSeconds"] for r in scores),
                     "totalQuestions": sum(len(r["questions"]) for r in scores),
-                    "correctCount": sum(r["correct"] for r in scores)}
+                    "correctCount": sum(r["correct"] for r in scores),
+                    "bySubject": [{"subject": subject, "submittedCount": len(values),
+                                   "averageScore": round(sum(values) / len(values), 2)}
+                                  for subject, values in sorted(subjects.items())],
+                    "recentAttempts": [{"id": r["id"], "title": r["exam"]["title"],
+                                        "score": r["score"], "submittedAt": r["submittedAt"]} for r in recent]}
 
     return app
 
