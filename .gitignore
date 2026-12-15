@@ -40,3 +40,4 @@ Thumbs.db
 /docs/design/_build/
 *.tsbuildinfo
 /artifacts/
+.uv-cache/

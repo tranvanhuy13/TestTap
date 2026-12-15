@@ -37,6 +37,10 @@ Frontend đã được xây và kiểm tra ở nhánh riêng của PR #2. Bản 
 - [Khảo sát nguồn đề và học liệu](docs/data/source-research.md)
 - [Pipeline nhập đề và lời giải](docs/data/import-pipeline.md)
 
+## Dependency Python
+
+Backend và worker dùng chung `pyproject.toml` và `uv.lock` ở root, Python 3.12. Cài [uv](https://docs.astral.sh/uv/getting-started/installation/), chạy `uv sync --locked` rồi dùng `uv run --locked` để chạy lệnh Python. Thêm dependency bằng `uv add <package>` và cập nhật cả manifest/lockfile; CI dùng cùng lockfile.
+
 ## Luồng chính
 
 1. Khách chọn đề đã được duyệt và xuất bản.
