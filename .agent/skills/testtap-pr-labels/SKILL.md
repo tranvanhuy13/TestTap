@@ -24,7 +24,9 @@ Kiểm tra nhãn tồn tại trước khi gán; cấu hình thêm/sửa danh m�
 
 Khi bàn giao hoặc xử lý PR đã merge, áp dụng quy tắc dọn nhánh trong RULES.md: kiểm tra merged, chuyển base PR phụ thuộc, xóa nhánh nguồn remote riêng của PR rồi xác minh; giữ nhánh chung và không tự merge. Local chỉ dọn khi an toàn, không force-delete.
 
-Mặc định tạo PR mở, sẵn sàng review (`draft: false`), theo yêu cầu chủ dự án. Chỉ dùng draft khi được yêu cầu rõ; không tự merge/deploy.
+Tạo và giữ PR mở, sẵn sàng review (`draft: false`), theo yêu cầu chủ dự án ngày 15/12/2026. Không tự chuyển draft do thiếu bằng chứng; ghi phần thiếu bằng checkbox chưa tick. Chỉ dùng draft/đóng PR khi được yêu cầu rõ; không mở lại PR đã merge/đóng hoặc tự merge/deploy.
+
+Mỗi lượt tạo/cập nhật PR phải cập nhật DOCX bàn giao `docs/design/TestTap-Thiet-ke-he-thong.docx` theo `docs/engineering/pr-handoff.md`: phần đã làm/còn thiếu, kiểm thử/bằng chứng/revision, trạng thái tích hợp và bước tiếp theo. Mô tả PR có checklist đã tick/chưa tick theo bằng chứng và link DOCX. Khi hồi tố PR cũ, giữ nội dung lịch sử có nhãn thời điểm, không gán tính năng mới cho revision cũ.
 
 Khi nhiệm vụ gồm tạo PR, thêm mục “Ảnh minh chứng” theo RULES.md. Ảnh UI phải chụp từ ứng dụng chạy thật, có viewport/trạng thái và revision được kiểm tra. Với thay đổi không có UI, đính kèm ảnh đầu ra test/build phù hợp. Không dùng ảnh thiết kế thay bằng chứng chạy thật, không đưa dữ liệu nhạy cảm vào ảnh. Kiểm tra ảnh/link artifact hiển thị và người review có thể truy cập; thiếu ảnh phải nêu rõ và đánh dấu chưa đủ bằng chứng, không tự tuyên bố đã kiểm chứng.
 

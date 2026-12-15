@@ -4,7 +4,9 @@ Sau khi PR đã merge, xóa nhánh nguồn remote riêng của PR và xác minh 
 
 Nhãn PR bắt buộc: đúng một `type: ...`, một `risk: ...`, một `priority: ...` và ít nhất một `area: ...`, theo `docs/engineering/pr-labels.md` và `.github/pr-labels.json`. Chọn theo diff cuối, không suy ưu tiên từ rủi ro; mặc định priority: p2 khi chưa có chỉ dẫn khác.
 
-Quy ước PR: mặc định tạo PR ở trạng thái mở, sẵn sàng review (`draft: false`). Chỉ tạo draft khi chủ dự án yêu cầu rõ. Trạng thái mở không thay thế kiểm thử, ảnh minh chứng hoặc approval và không cho phép tự merge/deploy.
+Quy ước PR: tạo và giữ PR ở trạng thái mở, sẵn sàng review (`draft: false`), theo yêu cầu chủ dự án ngày 15/12/2026. Không tự chuyển về draft khi còn việc thiếu; ghi việc thiếu bằng checkbox chưa tick. Chỉ dùng draft/đóng PR khi có yêu cầu rõ; quy tắc này không mở lại PR đã merge/đóng và không cho phép tự merge/deploy. Trạng thái mở không thay thế kiểm thử, ảnh minh chứng hoặc approval.
+
+Mỗi lượt tạo/cập nhật PR (mã, tài liệu, phạm vi, mô tả hoặc trạng thái) phải cập nhật `docs/design/TestTap-Thiet-ke-he-thong.docx` để bàn giao phần đã làm, phần còn thiếu/chưa xác minh, kiểm thử và bằng chứng, revision nguồn, trạng thái tích hợp và bước tiếp theo. Mô tả PR dùng `- [x]` cho việc đã có bằng chứng và `- [ ]` cho việc chưa xong/bị chặn; không tick chỉ vì đã có mã. Gắn link DOCX và ghi rõ phụ thuộc. Áp dụng hồi tố cho PR cũ bằng mô tả/snapshot mới, giữ lịch sử và trạng thái đã merge. Chi tiết tại `docs/engineering/pr-handoff.md`.
 
 Mọi PR phải dùng skill `testtap-ci` và `testtap-pr-labels`: chọn kiểm tra phù hợp, xác minh CI trên HEAD mới nhất và gán nhãn theo diff bằng nhãn có thật trong repo. Không coi test local là CI; nếu CI pending/failed/blocked phải báo đúng trạng thái. Đọc lại nhãn và kết quả check sau khi tạo/cập nhật PR.
 

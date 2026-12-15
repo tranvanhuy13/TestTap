@@ -14,6 +14,8 @@ Tài liệu này mô tả năng lực và checklist làm việc cho dự án. C�
 
 ## Cách áp dụng
 
+Sau mỗi lượt tạo/cập nhật PR, cập nhật DOCX bàn giao và checklist mô tả theo `docs/engineering/pr-handoff.md`; giữ PR mở/non-draft và ghi rõ việc chưa xong.
+
 1. Đọc `AGENTS.md`, `RULES.md` và yêu cầu liên quan trước khi sửa.
 2. Xác định đầu vào, đầu ra và tiêu chí hoàn thành.
 3. Thay đổi tối thiểu đủ đáp ứng yêu cầu; cập nhật contract khi định dạng đổi.
