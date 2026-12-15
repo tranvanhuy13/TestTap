@@ -1,4 +1,6 @@
 import hashlib
+import json
+import logging
 import os
 import secrets
 import time
@@ -8,13 +10,16 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select, and_, or_, func
+from sqlalchemy import select, and_, or_, func, text
 
 from .auth import register_auth, current_user, require_user
 
 from .database import Attempt, ExamVersion, database
 from .service import grade, public_attempt, public_exam
 from .admin import admin_router
+from .operations import RequestLimiter
+
+LOG = logging.getLogger('uvicorn.error.testtap')
 
 
 class StartBody(BaseModel):
@@ -28,8 +33,9 @@ class AnswerBody(BaseModel):
     optionId: str = Field(min_length=1, max_length=128)
 
 
-def create_app(factory=None, clock=time.time, secure_cookie=True):
+def create_app(factory=None, clock=time.time, secure_cookie=True, limiter=None):
     app = FastAPI(title="TestTap API")
+    limiter = limiter or RequestLimiter()
     app.include_router(admin_router())
 
     def sessions():
@@ -58,9 +64,33 @@ def create_app(factory=None, clock=time.time, secure_cookie=True):
                 return JSONResponse({"message": "Nguồn yêu cầu không hợp lệ."}, status_code=403)
             if request.headers.get("sec-fetch-site") == "cross-site":
                 return JSONResponse({"message": "Nguồn yêu cầu không hợp lệ."}, status_code=403)
+        retry = limiter.retry_after(request.method, request.url.path,
+                                    request.client.host if request.client else 'unknown')
+        if retry:
+            LOG.warning(json.dumps({'event': 'rate_limited', 'method': request.method, 'status': 429}))
+            return JSONResponse({'message': 'Quá nhiều yêu cầu. Vui lòng thử lại sau.'}, status_code=429,
+                                headers={'Retry-After': str(retry), 'Cache-Control': 'no-store'})
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
+        # Log only the declared route template, method and status, never URL/query/headers/body.
+        route = getattr(request.scope.get('route'), 'path', 'unmatched')
+        LOG.info(json.dumps({'event': 'request', 'method': request.method,
+                             'route': route, 'status': response.status_code}))
         return response
+
+    @app.get('/api/health/live')
+    def live():
+        return {'status': 'alive'}
+
+    @app.get('/api/health/ready')
+    def ready():
+        try:
+            with sessions()() as session:
+                session.execute(text('SELECT 1'))
+        except Exception:
+            LOG.warning('readiness_unavailable')
+            return JSONResponse({'status': 'unavailable'}, status_code=503)
+        return {'status': 'ready'}
 
     def owner(request):
         token = request.cookies.get("testtap_session", "")

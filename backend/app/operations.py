@@ -1,0 +1,44 @@
+"""Bounded per-process request limits for the current single-process deployment."""
+import hashlib
+import math
+from threading import Lock
+import time
+
+
+class RequestLimiter:
+    def __init__(self, *, limits=None, window_seconds=60, max_keys=10_000, clock=time.monotonic):
+        self.limits = limits or {'attempts': 20, 'oauth': 10, 'admin': 60}
+        if window_seconds <= 0 or max_keys <= 0 or any(v <= 0 for v in self.limits.values()):
+            raise ValueError('Rate limits must be positive.')
+        self.window = window_seconds
+        self.max_keys = max_keys
+        self.clock = clock
+        self.entries = {}
+        self.lock = Lock()
+
+    def retry_after(self, method, path, peer):
+        if method == 'POST' and path == '/api/attempts':
+            group = 'attempts'
+        elif method == 'GET' and path == '/api/auth/google/start':
+            group = 'oauth'
+        elif path.startswith('/api/admin/crawl'):
+            group = 'admin'
+        else:
+            # Saving/submitting an existing attempt is never throttled by this gate.
+            return 0
+        key = (group, hashlib.sha256(peer.encode()).digest())
+        with self.lock:
+            now = self.clock()
+            entry = self.entries.get(key)
+            if entry is not None and entry[0] + self.window > now:
+                start, count = entry
+                if count >= self.limits[group]:
+                    return max(1, math.ceil(start + self.window - now))
+                self.entries[key] = (start, count+1)
+                return 0
+            if len(self.entries) >= self.max_keys:
+                self.entries = {k:v for k,v in self.entries.items() if v[0] + self.window > now}
+                if len(self.entries) >= self.max_keys:
+                    return max(1, math.ceil(min(v[0] for v in self.entries.values()) + self.window - now))
+            self.entries[key] = (now, 1)
+            return 0

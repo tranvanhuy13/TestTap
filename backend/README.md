@@ -14,7 +14,7 @@ $env:DATABASE_URL='mysql+pymysql://testtap:local-password@127.0.0.1:3306/testtap
 $env:APP_ORIGIN='http://127.0.0.1:5173'
 $env:COOKIE_SECURE='false'
 uv run --locked python -m backend.app.cli init-db
-uv run --locked python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+uv run --locked python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
 Tạo database MySQL 8 và tài khoản local trước bằng công cụ quản trị. `init-db` chỉ tạo bảng còn thiếu, không phải migration nâng cấp schema. `.env.example` là mẫu; ứng dụng đọc biến môi trường, không tự nạp file `.env`. Không đưa thông tin kết nối thật vào Git.
@@ -22,6 +22,10 @@ Tạo database MySQL 8 và tài khoản local trước bằng công cụ quản 
 Terminal thứ hai cùng môi trường: `uv run --locked python -m backend.app.cli worker`. Worker chấm các lượt hết hạn mỗi 5 giây cả khi tab đóng. Cần giám sát/restart process khi triển khai sau này; không có worker thì API chỉ chốt hết hạn khi có request tiếp theo.
 
 Từ `frontend/`, chạy `npm run dev` để dùng FastAPI mặc định tại `http://127.0.0.1:8000`. Có thể đổi địa chỉ bằng `TESTTAP_API_URL`. Chỉ dùng API mẫu khi đặt `$env:TESTTAP_API_MODE='mock'`; không tự fallback mock khi backend lỗi. Preview cổng 4173 cần đổi `APP_ORIGIN` tương ứng. Cookie mặc định Secure/HttpOnly/SameSite=Strict, chỉ tắt Secure cho HTTP loopback. Không bật CORS; dùng cùng origin qua proxy.
+
+## Kiểm tra vận hành
+
+Kiểm tra API: `/api/health/live` chỉ xác nhận process; `/api/health/ready` chạy SELECT 1 trên MySQL và trả 503 khi không sẵn sàng. Hai endpoint không chứng minh worker đang chạy. API có rate limit theo peer socket cho tạo lượt/OAuth/admin trong một process; không áp gate này lên lưu/nộp bài. Chạy với `--no-access-log` để tránh log query callback Google; log ứng dụng chỉ ghi route template, method/status. Giới hạn và runbook tại [api-operations.md](../docs/engineering/api-operations.md).
 
 ## Đề đã duyệt
 
