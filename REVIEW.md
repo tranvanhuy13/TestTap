@@ -27,10 +27,10 @@ Cập nhật ngày 15/12/2026 theo chỉ dẫn chủ dự án: database chỉ d�
 - [x] #1–#5 đã merge: nền tảng, frontend khách, backend/MySQL, worker PDF text và uv.
 - [x] #8 đã merge: quy tắc PR mở/non-draft, checklist và DOCX bàn giao sau mỗi lượt cập nhật.
 - [x] #6/#7 có mã BE/FE auth đã nối với nhau; CI nguồn xanh và test MySQL80 đã qua.
-- [ ] Review/merge #6 trước #7, chuyển base #7 về develop; chưa coi auth đã vào develop.
+- [x] Backend #6 và frontend #7 đã tích hợp vào develop qua #12 tại f5ba6fd. #7 từng merge vào nhánh backend; không ghi nhận bước chuyển base đã không diễn ra.
 - [ ] Cấp Google OAuth client và xác minh Google thật/UI tài khoản sau đăng nhập.
 - [ ] Triển khai/kiểm tra tác vụ TTL lượt khách theo chính sách 7 ngày; chưa xóa dữ liệu.
 - [ ] Duyệt quyền/nội dung bộ đề xuất bản đầu tiên; hoàn thiện rate limit, backup, log và giám sát worker trước vận hành.
-- [ ] #5 còn thiếu ảnh kiểm thử đúng revision; kết quả CI mới không thay bằng chứng ảnh lịch sử.
+- [x] #5 có screenshot CI thật đúng 84fe7e9 trong docs/engineering/evidence/pr-task-audit/pr5-ci-84fe7e9.png.
 
 Chi tiết tiến độ và revision nguồn nằm trong [DOCX bàn giao](docs/design/TestTap-Thiet-ke-he-thong.docx). Thao tác Git theo RULES.md; không tự merge/deploy.

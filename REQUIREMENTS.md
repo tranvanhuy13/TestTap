@@ -1,10 +1,10 @@
 # Yêu cầu sản phẩm
 
-Phạm vi review: PR #1 chứa CI, quy tắc và yêu cầu hệ thống; mã frontend và ảnh chạy thật nằm riêng trong PR #2. Các mô tả FE đã hoạt động bên dưới nói về nhánh PR #2, chưa phải develop.
+Trạng thái tích hợp ngày 15/12/2026: PR #1–#12 đã vào develop. Việc merge không thay bằng chứng nghiệm thu từng tiêu chí.
 
 ## Phạm vi đã chốt và trạng thái
 
-Ưu tiên website PC 1440/1280 px, frontend React + TypeScript + Vite, backend Python và database MySQL. Frontend hiện có bài Tiếng Anh tự biên soạn với API mẫu cục bộ; backend, MySQL, tài khoản và pipeline chưa triển khai. Các yêu cầu dưới đây là tiêu chí sản phẩm đích, không phải danh sách tính năng đã hoàn thành. Lịch sử và tiến bộ hiện chỉ là demo lưu trên trình duyệt.
+Ưu tiên PC 1440/1280 px và responsive bổ sung ở 390 px. React + TypeScript + Vite dùng FastAPI/MySQL; worker PDF text và admin crawl đã có mã/test. Lịch sử/tiến bộ dùng tài khoản server. Google client thật, PDF thật có quyền và vận hành production còn cần nghiệm thu. MVP Tiếng Anh trắc nghiệm một đáp án đúng, điểm bằng nhau trên thang 10.
 
 ## Khách chưa đăng nhập
 
