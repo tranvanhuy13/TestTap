@@ -1,0 +1,12 @@
+{
+  "id": "hanoi-survey-2025",
+  "name": "Sở GDĐT Hà Nội — tài liệu trên website THPT Nguyễn Quốc Trinh",
+  "category": "provincial_trial",
+  "source_role": "primary_republication",
+  "allowed_hosts": ["thptnguyenquoctrinh.hanoi.edu.vn"],
+  "seed_urls": ["https://thptnguyenquoctrinh.hanoi.edu.vn/thi-va-tuyen-sinh/de-thi-va-dap-an-ky-thi-khao-sat-chat-luong-khoi-11-12-nam-hoc-2024-2025-cua-so/ct/21706/24134"],
+  "checked_on": "2026-12-14",
+  "download_allowed": false,
+  "rights_evidence": "",
+  "notes": "Trang ghi nguồn Sở GDĐT Hà Nội, có tệp đáp án PDF/XLSX nhiều môn và cả khối 11. Chỉ chọn tài liệu lớp 12 sau đối chiếu; chưa xác minh cặp đề–đáp án. URL tải đính kèm có thể đổi, lấy lại từ trang nguồn."
+}

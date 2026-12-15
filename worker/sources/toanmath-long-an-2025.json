@@ -1,0 +1,12 @@
+{
+  "id": "toanmath-long-an-2025",
+  "name": "TOANMATH — đề thi thử Toán Sở GDĐT Long An 2025",
+  "category": "provincial_trial",
+  "source_role": "secondary_aggregator",
+  "allowed_hosts": ["toanmath.com"],
+  "seed_urls": ["https://toanmath.com/2025/05/de-thi-thu-tot-nghiep-thpt-nam-2025-mon-toan-so-gddt-long-an.html"],
+  "checked_on": "2026-12-14",
+  "download_allowed": false,
+  "rights_evidence": "",
+  "notes": "Nguồn tổng hợp tham khảo, không phải website Sở/Bộ. Bài giới thiệu đề và đáp án mã 0101–0104. Chưa xác minh quyền tái sử dụng; Toán 2025 có dạng câu ngoài parser A–D. Trang danh mục có thể yêu cầu xác minh truy cập: dừng khi bị chặn. CDN PDF chưa được cho phép tự động."
+}

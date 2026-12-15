@@ -1,0 +1,12 @@
+{
+  "id": "government-official-answers-2025",
+  "name": "Báo Điện tử Chính phủ — đáp án THPT 2025",
+  "category": "official",
+  "source_role": "official_news",
+  "allowed_hosts": ["baochinhphu.vn"],
+  "seed_urls": ["https://baochinhphu.vn/dap-an-tat-ca-mon-thi-tot-nghiep-thpt-2025-102250706155659245.htm"],
+  "checked_on": "2026-12-14",
+  "download_allowed": false,
+  "rights_evidence": "",
+  "notes": "Nguồn báo chí chính thức đăng thông tin đáp án Bộ công bố; đối chiếu với Cục Quản lý chất lượng. Không mặc định ảnh/nhúng là PDF text hoặc đã có quyền chuyển thành ngân hàng câu hỏi."
+}

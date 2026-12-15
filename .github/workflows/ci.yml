@@ -108,6 +108,10 @@ jobs:
           .venv/bin/python -m pip install -r requirements.lock
           .venv/bin/python -m unittest discover -s tests -v
           TEST_DATABASE_URL="$TEST_MYSQL_URL" .venv/bin/python -m unittest discover -s tests -v
+      - name: Worker PDF and crawler tests
+        run: |
+          backend/.venv/bin/python -m pip install -r worker/requirements.txt
+          backend/.venv/bin/python -m unittest discover -s worker/tests -v
   summary:
     name: CI summary
     needs: [scope, build, test, backend]

@@ -1,6 +1,21 @@
-# Nguồn nội dung Tiếng Anh cho TestTap
+# Nguồn đề THPT và nội dung Tiếng Anh cho TestTap
 
 Ngày kiểm tra công khai: 14/12/2026. Đây là danh sách ứng viên, không phải danh sách đề đã được duyệt xuất bản. Chưa crawl hàng loạt, chưa xin phép thay chủ dự án, chưa gửi tài liệu cho dịch vụ AI.
+
+## Nguồn THPT ưu tiên trong worker
+
+Đã thay domain minh họa trong `worker/source.example.json` bằng [trang công bố đáp án 2025 của Cục Quản lý chất lượng — Bộ GDĐT](https://vqa.moet.gov.vn/vi/news/tin-tuc-su-kien/cong-bo-dap-an-cac-mon-thi-cua-ky-thi-tot-nghiep-thpt-2025-208.html). Trang dẫn thư mục Drive theo chương trình 2006 và 2018; không coi thư mục là URL PDF. Crawler hiện không có adapter Drive và không tự theo redirect.
+
+Các cấu hình discovery bổ sung trong `worker/sources/`:
+
+- [Báo Chính phủ: đáp án tốt nghiệp THPT 2025](https://baochinhphu.vn/dap-an-tat-ca-mon-thi-tot-nghiep-thpt-2025-102250706155659245.htm): nguồn báo chí chính thức, đối chiếu thông tin Bộ công bố.
+- [Tài liệu khảo sát Hà Nội trên THPT Nguyễn Quốc Trinh](https://thptnguyenquoctrinh.hanoi.edu.vn/thi-va-tuyen-sinh/de-thi-va-dap-an-ky-thi-khao-sat-chat-luong-khoi-11-12-nam-hoc-2024-2025-cua-so/ct/21706/24134): trang ghi nguồn Sở GDĐT Hà Nội, có tệp PDF/XLSX đáp án nhiều môn; chưa xác minh cặp PDF đề–đáp án.
+- [Mục chuyên môn THPT Sóc Sơn](https://thptsocson.hanoi.edu.vn/hoat-dong-chuyen-mon/cmb/980/1): website trường, có thông báo khảo sát/đáp án khối 12; danh mục lẫn khối khác và dữ liệu học sinh, cần chọn bài phù hợp trước khi tải.
+- [TOANMATH: đề thi thử Toán Long An 2025](https://toanmath.com/2025/05/de-thi-thu-tot-nghiep-thpt-nam-2025-mon-toan-so-gddt-long-an.html): nguồn tổng hợp phụ, không gắn nhãn cơ quan giáo dục chính thức. Trang bài viết có liên kết PDF; danh mục trả trang xác minh truy cập, không vượt chống bot. Đề Toán định dạng mới ngoài phạm vi parser A–D hiện tại.
+
+Ưu tiên nguồn đơn vị phát hành và tài liệu có đáp án chính thức. Các liên kết đã được đọc bằng công cụ web, không phải bằng chứng crawler tải thành công hay quyền xuất bản đã được duyệt. Chưa có số liệu lưu lượng độc lập để khẳng định thứ hạng mức độ phổ biến. Không thêm CDN vào allowlist chỉ vì xuất hiện trong trang. Tất cả cấu hình mặc định tắt tải, chờ ghi bằng chứng quyền theo từng phạm vi; không tạo cặp đề–đáp án hoặc mã đề giả.
+
+Các nguồn ngôn ngữ bên dưới là khảo sát học liệu bổ sung trước đó, không phải nguồn chính cho đề THPT trong worker.
 
 ## Kết quả và ưu tiên
 

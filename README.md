@@ -4,7 +4,7 @@ Website luyện thi THPT: vào trang, chọn đề, làm bài và xem kết qu�
 
 ## Trạng thái
 
-Backend FastAPI cho luồng khách đã được bổ sung trong workspace: phiên khách, lưu đáp án, chấm điểm, đóng lượt hết hạn và công cụ nhập JSON đã duyệt. Xem [hướng dẫn backend](backend/README.md). MySQL là database đích; tài khoản, lịch sử tài khoản và crawl/PDF chưa triển khai. Những mô tả PR bên dưới là bối cảnh trước thay đổi backend này.
+Backend FastAPI cho luồng khách đã được bổ sung trong workspace: phiên khách, lưu đáp án, chấm điểm, đóng lượt hết hạn và công cụ nhập JSON đã duyệt. Xem [hướng dẫn backend](backend/README.md). Worker crawl/PDF → JSON staging đã có bản đầu, kiểm tra bằng PDF tự tạo; xem [hướng dẫn worker](worker/README.md). MySQL là database đích; tài khoản và lịch sử tài khoản chưa triển khai. Những mô tả PR bên dưới là bối cảnh trước thay đổi này.
 
 Frontend được chuẩn bị riêng trong PR #2 theo thiết kế Figma PC v2: thư viện đề, làm bài, kết quả/lời giải, lịch sử và tiến bộ cục bộ. Backend Python và worker chưa khởi tạo dịch vụ; chưa triển khai production.
 
