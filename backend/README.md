@@ -1,25 +1,25 @@
 # Backend TestTap
 
-Google OAuth và phiên tài khoản: xem [cấu hình, migration và contract](../docs/engineering/google-auth.md). Database cũ phải chạy `python -m app.cli migrate` trước khi chạy phiên bản này. Chưa có Google OAuth client trong workspace; đăng nhập Google thật chưa được xác minh. Khách vẫn làm bài/xem kết quả; lịch sử và thống kê bắt buộc đăng nhập.
+Google OAuth và phiên tài khoản: xem [cấu hình, migration và contract](../docs/engineering/google-auth.md). Từ root, database cũ phải chạy `python -m backend.app.cli migrate` trước khi chạy phiên bản này. Chưa có Google OAuth client trong workspace; đăng nhập Google thật chưa được xác minh. Khách vẫn làm bài/xem kết quả; lịch sử và thống kê bắt buộc đăng nhập.
 
 FastAPI + SQLAlchemy; MySQL là database duy nhất khi chạy ứng dụng. Đã có luồng khách, Google OAuth, phiên tài khoản, lịch sử và thống kê theo tài khoản. Google client chưa được cấu hình để xác minh đăng nhập thật. Worker crawl/PDF được quản lý riêng tại `worker/`. Không triển khai production trong thay đổi này.
 
 ## Chạy local (PowerShell)
 
-Cài uv trước; từ `backend/`, dùng Python 3.12 và môi trường `.venv` ở root:
+Cài uv trước; từ root repository, dùng Python 3.12 và môi trường `.venv` ở root:
 
 ```powershell
 uv sync --locked
 $env:DATABASE_URL='mysql+pymysql://testtap:local-password@127.0.0.1:3306/testtap?charset=utf8mb4'
 $env:APP_ORIGIN='http://127.0.0.1:5173'
 $env:COOKIE_SECURE='false'
-uv run --locked python -m app.cli init-db
-uv run --locked python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+uv run --locked python -m backend.app.cli init-db
+uv run --locked python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 ```
 
 Tạo database MySQL 8 và tài khoản local trước bằng công cụ quản trị. `init-db` chỉ tạo bảng còn thiếu, không phải migration nâng cấp schema. `.env.example` là mẫu; ứng dụng đọc biến môi trường, không tự nạp file `.env`. Không đưa thông tin kết nối thật vào Git.
 
-Terminal thứ hai cùng môi trường: `uv run --locked python -m app.cli worker`. Worker chấm các lượt hết hạn mỗi 5 giây cả khi tab đóng. Cần giám sát/restart process khi triển khai sau này; không có worker thì API chỉ chốt hết hạn khi có request tiếp theo.
+Terminal thứ hai cùng môi trường: `uv run --locked python -m backend.app.cli worker`. Worker chấm các lượt hết hạn mỗi 5 giây cả khi tab đóng. Cần giám sát/restart process khi triển khai sau này; không có worker thì API chỉ chốt hết hạn khi có request tiếp theo.
 
 Từ `frontend/`, chạy `npm run dev` để dùng FastAPI mặc định tại `http://127.0.0.1:8000`. Có thể đổi địa chỉ bằng `TESTTAP_API_URL`. Chỉ dùng API mẫu khi đặt `$env:TESTTAP_API_MODE='mock'`; không tự fallback mock khi backend lỗi. Preview cổng 4173 cần đổi `APP_ORIGIN` tương ứng. Cookie mặc định Secure/HttpOnly/SameSite=Strict, chỉ tắt Secure cho HTTP loopback. Không bật CORS; dùng cùng origin qua proxy.
 
@@ -28,8 +28,8 @@ Từ `frontend/`, chạy `npm run dev` để dùng FastAPI mặc định tại `
 Database mới trống; không tự xuất bản fixture. Dùng package theo `contracts/schemas/exam-import.schema.json`, một đoạn đọc tối đa và toàn bộ câu `single_choice`. Công cụ nội bộ chỉ dành cho người có quyền truy cập database, không có endpoint duyệt công khai.
 
 ```powershell
-uv run --locked python -m app.cli hash path/to/package.json
-uv run --locked python -m app.cli publish path/to/package.json
+uv run --locked python -m backend.app.cli hash path/to/package.json
+uv run --locked python -m backend.app.cli publish path/to/package.json
 ```
 
 Người duyệt xác minh nguồn, đáp án, lời giải rồi ghi reviewer, trạng thái approved và hash vào `review.reviewed_content_sha256`. Hash SHA-256 tính trên toàn package trừ `review`, JSON UTF-8, sort_keys, ensure_ascii=False, separators `(',', ':')`. Sửa nội dung làm mất hiệu lực hash. CLI không tự duyệt. Hash ghi nhận bản nội dung, không thay thế chữ ký hay kiểm tra quyền người duyệt.

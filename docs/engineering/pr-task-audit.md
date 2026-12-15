@@ -1,3 +1,9 @@
+# Cập nhật resolve conflict và merge #12 — 15/12/2026
+
+Chủ dự án đã cấp quyền tự merge. Develop `72105ac` đã chứa #11; #12 đang hợp nhất nền mới. Xung đột duy nhất ở DOCX được ghép giữ nguyên bàn giao #11 và audit #12. Kết quả CI mới, SHA merge và dọn nhánh được ghi sau khi xác minh trong mô tả PR. Không suy approval từ merge. Các phần chưa tick bên dưới tiếp tục thiếu bằng chứng; chỉ tích hợp/dọn nhánh có thể hoàn tất sau merge.
+
+## Snapshot trước merge — giữ để đối chiếu
+
 # Rà soát checklist PR #1–#11 — 15/12/2026
 
 Nguồn: GitHub API PR, danh sách branch và CI theo HEAD nguồn; develop `219539b`, #11 `5545d4e`. Không chạy lại revision lịch sử nếu không ghi riêng bên dưới. Nhãn #1–#11 đã đọc lại, đủ type/risk/area/priority và phù hợp phạm vi.

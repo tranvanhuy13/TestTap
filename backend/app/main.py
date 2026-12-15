@@ -14,6 +14,7 @@ from .auth import register_auth, current_user, require_user
 
 from .database import Attempt, ExamVersion, database
 from .service import grade, public_attempt, public_exam
+from .admin import admin_router
 
 
 class StartBody(BaseModel):
@@ -29,6 +30,7 @@ class AnswerBody(BaseModel):
 
 def create_app(factory=None, clock=time.time, secure_cookie=True):
     app = FastAPI(title="TestTap API")
+    app.include_router(admin_router())
 
     def sessions():
         # Lazy connection: importing the app does not connect or modify schema.
