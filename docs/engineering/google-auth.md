@@ -20,7 +20,7 @@ Nguồn: [Google OIDC](https://developers.google.com/identity/openid-connect/ope
 
 ## Nâng cấp database và chạy
 
-Ứng dụng chỉ chấp nhận `DATABASE_URL` dạng `mysql+pymysql://`; không có fallback SQLite. SQLite trong unit test là môi trường kiểm tra cô lập qua factory truyền tường minh, không phải lựa chọn database của ứng dụng. QA tích hợp dùng MySQL Docker riêng; không dùng dịch vụ MySQL của người dùng.
+Ứng dụng chỉ chấp nhận `DATABASE_URL` dạng `mysql+pymysql://`; không có fallback SQLite. SQLite trong unit test là môi trường kiểm tra cô lập qua factory truyền tường minh, không phải lựa chọn database của ứng dụng. QA tích hợp đã chạy trên dịch vụ MySQL80 8.0.46 của máy bằng database/tài khoản thử nghiệm riêng có quyền giới hạn, theo chỉ định chủ dự án. CI dùng image MySQL 8.0.46.
 
 Sao lưu DB bằng quy trình vận hành của môi trường, dừng API/worker khi nâng cấp. Cài dependency bằng `uv sync --locked`. Từ `backend/`, chạy:
 

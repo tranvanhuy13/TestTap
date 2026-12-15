@@ -14,7 +14,7 @@ Phạm vi review: PR #1 chứa CI, quy tắc và yêu cầu hệ thống; mã fr
 - MySQL: database chính cho đề, phiên bản đề, câu hỏi, lượt làm, câu trả lời và người dùng; chủ dự án chọn ngày 14/12/2026. Chưa khởi tạo database hoặc tích hợp backend.
 - Lưu file: thư mục cục bộ lúc phát triển; object storage khi triển khai.
 - MVP có thể chạy worker bằng lệnh; chỉ thêm hàng đợi khi có nhu cầu chạy nền thực tế.
-- Phương thức đăng nhập và nơi triển khai chưa lựa chọn.
+- Đăng nhập Google OIDC qua backend FastAPI, cookie phiên HttpOnly; xem `docs/engineering/google-auth.md`. Nơi triển khai chưa lựa chọn. Backend auth đã có mã/test; chưa xác minh với Google client thật.
 
 Frontend development có mock API Node.js tại `frontend/mock/` để thử luồng và giữ đáp án ngoài client. Đây là công cụ kiểm tra giao diện, không phải backend sản phẩm. Đáp án chỉ trả sau nộp; chưa có DB, OAuth, worker tự đóng lượt nền hoặc phiên production. Tự động đóng lượt trong mock diễn ra khi có request tiếp theo sau hạn nộp. Lịch sử demo do người dùng chủ động lưu trên trình duyệt, khác lịch sử tài khoản tương lai.
 
