@@ -1,0 +1,54 @@
+{
+  "source_revision": "d32dd30ee10009917bc88b1f8ddd7ebf43af0a4e",
+  "e2e": {
+    "passed": [
+      "guest-start-and-no-answer-leak",
+      "save-and-reload",
+      "submit-score-and-idempotency",
+      "account-route-redirects-guest",
+      "mobile-login-no-horizontal-overflow",
+      "timer-expiry-opens-server-result",
+      "three-desktop-lighthouse-reports"
+    ],
+    "database": "dedicated MySQL QA",
+    "google_real_login": "not tested; no synthetic Google session",
+    "base_revision": "d32dd30ee10009917bc88b1f8ddd7ebf43af0a4e",
+    "working_tree_dirty": false
+  },
+  "lighthouse_desktop_runs": [
+    {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    {
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    },
+    {
+      "performance": 99,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100
+    }
+  ],
+  "python_coverage_totals": {
+    "covered_lines": 769,
+    "num_statements": 896,
+    "percent_covered": 82.56802721088435,
+    "percent_covered_display": "83",
+    "missing_lines": 127,
+    "excluded_lines": 0,
+    "percent_statements_covered": 85.82589285714286,
+    "percent_statements_covered_display": "86",
+    "num_branches": 280,
+    "num_partial_branches": 38,
+    "covered_branches": 202,
+    "missing_branches": 78,
+    "percent_branches_covered": 72.14285714285714,
+    "percent_branches_covered_display": "72"
+  }
+}
