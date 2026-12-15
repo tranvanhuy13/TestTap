@@ -9,6 +9,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     ...init, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', ...init?.headers },
   })
   if (!response.ok) {
+    if (response.status === 401) window.dispatchEvent(new Event('testtap:unauthorized'))
     const error = await response.json().catch(() => ({})) as { message?: string }
     throw new ApiError(error.message ?? 'Không thể kết nối. Hãy thử lại.', response.status)
   }
@@ -16,6 +17,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  me: (signal?: AbortSignal) => request<{ user: User | null }>('/auth/me', { signal }),
+  google: (returnTo: string) => request<{ url: string }>(`/auth/google/start?redirect=false&returnTo=${encodeURIComponent(returnTo)}`),
+  logout: () => request<{ signedOut: boolean }>('/auth/logout', { method: 'POST' }),
+  history: (offset = 0, signal?: AbortSignal) => request<{ items: Result[]; total: number }>(`/me/attempts?offset=${offset}&limit=20`, { signal }),
+  statistics: (signal?: AbortSignal) => request<Statistics>('/me/statistics', { signal }),
   exams: (signal?: AbortSignal) => request<Exam[]>('/exams', { signal }),
   exam: (id: string, signal?: AbortSignal) => request<Exam>(`/exams/${id}`, { signal }),
   start: (id: string) => request<Attempt>('/attempts', { method: 'POST', body: JSON.stringify({ examId: id }) }),
@@ -23,6 +29,13 @@ export const api = {
   answer: (id: string, questionId: string, optionId: string) => request<{ saved: boolean }>(`/attempts/${id}/answers`, { method: 'PUT', body: JSON.stringify({ questionId, optionId }) }),
   submit: (id: string) => request<Result>(`/attempts/${id}/submit`, { method: 'POST' }),
   result: (id: string, signal?: AbortSignal) => request<Result>(`/attempts/${id}/result`, { signal }),
+}
+
+export interface User { id: string; name: string; email: string }
+export interface Statistics {
+  submittedCount: number; averageScore: number | null; totalSeconds: number; totalQuestions: number; correctCount: number
+  bySubject: { subject: string; submittedCount: number; averageScore: number }[]
+  recentAttempts: { id: string; title: string; score: number; submittedAt: string }[]
 }
 
 export function timeLabel(seconds: number) {
