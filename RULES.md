@@ -1,6 +1,6 @@
 # Quy tắc đơn giản
 
-Sau khi PR đã merge, xóa nhánh nguồn remote riêng của PR và xác minh đã xóa. Không xóa `main`, `master`, `develop`, nhánh mặc định hoặc nhánh dùng chung. Trước khi xóa, chuyển base các PR đang phụ thuộc sang nhánh đích phù hợp; release/hotfix phải hoàn tất các lần merge theo Git Flow. Nhánh local chỉ xóa khi không còn thay đổi/commit cần giữ hoặc worktree đang dùng; không force-delete. Quy tắc này không cấp quyền tự merge PR.
+Người thực hiện merge chịu trách nhiệm dọn nhánh nguồn remote riêng ngay trong lượt merge. Nếu merge ngoài phiên agent, agent rà soát PR đã merge ở đầu lượt Git/PR tiếp theo. Xác minh trạng thái merged, SHA hiện tại và commit phát sinh sau merge, PR mở dùng nhánh làm head/base; chỉ xóa khi đã tích hợp đầy đủ và không còn phụ thuộc. Đọc lại remote sau khi xóa. Không xóa `main`, `master`, `develop`, nhánh mặc định hoặc nhánh dùng chung; release/hotfix phải hoàn tất các lần merge theo Git Flow. Nếu phải giữ nhánh, ghi lý do, SHA và bước xử lý trong checklist sau merge. Nhánh local chỉ xóa khi không còn thay đổi/commit cần giữ, không được worktree sử dụng và đã chuyển khỏi nhánh; không force-delete. Giữ local không ngăn dọn remote. Chi tiết tại `docs/engineering/git-workflow.md`; quy tắc này không cấp quyền tự merge PR hoặc sửa bảo vệ nhánh.
 
 Nhãn PR bắt buộc: đúng một `type: ...`, một `risk: ...`, một `priority: ...` và ít nhất một `area: ...`, theo `docs/engineering/pr-labels.md` và `.github/pr-labels.json`. Chọn theo diff cuối, không suy ưu tiên từ rủi ro; mặc định priority: p2 khi chưa có chỉ dẫn khác.
 
