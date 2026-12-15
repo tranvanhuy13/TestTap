@@ -5,7 +5,7 @@ description: Thiết kế, mở rộng và điều tra kiểm thử CI TestTap t
 
 # Kiểm thử CI
 
-Áp dụng cho mọi PR cùng skill `testtap-pr-labels`, theo yêu cầu chủ dự án. Đọc workflow, package manifest, lockfile và cấu hình test thực tế. Frontend trong PR #2 có `npm run build` và `npm test` trong `frontend/`. Workflow CI của PR #1 phát hiện có package FE rồi chạy hai job build/typecheck và test độc lập; CI summary luôn xác minh kết quả. Nếu chưa có FE, ghi rõ job ứng dụng skipped, không gọi đó là test FE pass. Backend Python và MySQL chưa triển khai. Không giả định có pytest hoặc ghi CI thành công từ kết quả test local. Sau push, đọc kết quả trên HEAD mới nhất, điều tra lỗi thuộc phạm vi và báo trạng thái thực tế.
+Áp dụng cho mọi PR cùng skill `testtap-pr-labels`, theo yêu cầu chủ dự án. Đọc workflow, package manifest, lockfile và cấu hình test thực tế. Frontend có `npm run build` và `npm test` trong `frontend/`; backend và worker dùng Python 3.12, uv.lock và unittest. Workflow có scope, build/typecheck, demo API, backend/MySQL, worker trong job backend và CI summary. Với revision lịch sử chưa có FE, ghi rõ job ứng dụng skipped, không gọi đó là test FE pass. Không giả định có pytest hoặc ghi CI thành công từ kết quả local. Sau push, đọc kết quả trên HEAD mới nhất, điều tra lỗi thuộc phạm vi và báo trạng thái thực tế.
 
 ## Chọn kiểm tra
 
@@ -27,5 +27,7 @@ Tách job kiểm thử quyền đọc với job cần ghi metadata. Dùng pull_r
 DB và tài khoản test phải cô lập; không crawl website thật trong CI mặc định. Cache dựa trên runtime và lockfile, artifact không chứa secret/PDF riêng tư. Nếu dùng path filter với required check, thiết kế check tổng kết chạy cho mọi PR để tránh trạng thái chờ vô hạn khi job bị bỏ qua.
 
 ## Điều tra và báo cáo
+
+Sau mỗi lượt cập nhật PR, ghi kết quả CI đúng revision và phần chưa kiểm chứng vào DOCX bàn giao cùng checklist mô tả theo `docs/engineering/pr-handoff.md`. Giữ PR mở, sẵn sàng review; CI pending/failed hoặc thiếu bằng chứng là checkbox chưa tick, không tự chuyển draft.
 
 Gắn kết quả với commit SHA hiện tại; phân biệt failed, cancelled, skipped, pending. Đọc log job lỗi và tái hiện bằng cùng lệnh khi khả thi. Retry hữu hạn khi có bằng chứng lỗi hạ tầng, không lặp vô hạn. Báo lệnh/check đã chạy, kết quả, lỗi còn lại và môi trường thiếu. Chỉ chạy lại CI từ xa khi nhiệm vụ hiện tại cho phép; tạo skill không tự kích hoạt workflow, push hoặc thay branch protection.

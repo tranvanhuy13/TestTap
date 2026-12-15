@@ -1,10 +1,10 @@
 # Hướng dẫn làm việc trong TestTap
 
-Phạm vi review: PR #1 chứa CI, quy tắc và yêu cầu hệ thống; mã frontend và ảnh chạy thật nằm riêng trong PR #2. Các mô tả FE đã hoạt động bên dưới nói về nhánh PR #2, chưa phải develop.
+Trạng thái ngày 15/12/2026: PR #1–#5 đã merge vào develop. PR #6 backend Google OAuth và #7 frontend tài khoản đang mở, non-draft; chưa coi phần auth đã vào develop hoặc đã xác minh với Google thật.
 
 ## Trạng thái và quyền thao tác
 
-- Dự án đã có frontend React + TypeScript + Vite; backend Python, MySQL và worker chưa triển khai. Thay đổi FE đang được review qua PR về develop.
+- Dự án có frontend React + TypeScript + Vite, backend FastAPI/SQLAlchemy/MySQL và worker PDF text. Auth nằm riêng trong #6/#7, đã có test MySQL80 8.0.46 nhưng chưa có OAuth client thật; chưa triển khai production.
 - Được tạo, chỉnh sửa tài liệu và bộ khung trong workspace.
 - Chủ dự án đã cho phép first commit trên main và tạo develop ngày 14/12/2026. Ngoại lệ bootstrap này chỉ áp dụng commit khởi đầu; các thay đổi tiếp theo theo Git Flow và chỉ dẫn của chủ dự án. Chưa cho phép triển khai.
 - Đọc `README.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `SKILLS.md` và `RULES.md` trước khi triển khai.
@@ -16,6 +16,8 @@ Phạm vi review: PR #1 chứa CI, quy tắc và yêu cầu hệ thống; mã fr
 For browser tasks on this machine, prefer the agent-browser skill at C:/Users/user/.codex/skills/agent-browser/SKILL.md and its Rust CLI over direct Chrome/computer-use automation, as requested by the user. If unavailable or unsuitable, explain the limitation before choosing another browser tool. This preference does not override higher-priority instructions or permission and safety restrictions.
 
 ## Nguyên tắc triển khai
+
+- Tạo/giữ PR mở, sẵn sàng review (`draft: false`); việc chưa hoàn tất ghi bằng checkbox chưa tick, không tự đổi sang draft. Sau mỗi lượt thay đổi PR, cập nhật DOCX bàn giao phần đã làm/còn thiếu và checklist mô tả theo `docs/engineering/pr-handoff.md`. PR đã merge/đóng giữ nguyên trạng thái khi cập nhật hồi tố.
 
 - Sau khi PR đã merge, dọn nhánh nguồn theo RULES.md và docs/engineering/git-workflow.md; kiểm tra PR phụ thuộc trước khi xóa, giữ nhánh chung và không tự merge từ quyền dọn nhánh.
 

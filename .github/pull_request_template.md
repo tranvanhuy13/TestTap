@@ -2,6 +2,22 @@
 
 <!-- Mô tả vấn đề và hành vi sau thay đổi. -->
 
+### Đã làm
+
+- [ ] <!-- Hạng mục thực tế đã hoàn thành; chỉ tick khi có bằng chứng. -->
+
+### Còn thiếu / chưa xác minh
+
+- [ ] <!-- Việc còn thiếu, lý do/bị chặn và bước tiếp theo. Nếu không còn, ghi rõ không áp dụng. -->
+
+## Bàn giao DOCX và phụ thuộc
+
+- DOCX: <!-- Link docs/design/TestTap-Thiet-ke-he-thong.docx tại revision/nhánh truy cập được. -->
+- Ngày / revision nguồn được bàn giao:
+- Trạng thái tích hợp và PR phụ thuộc / thứ tự merge:
+- [ ] Đã cập nhật DOCX trong lượt thay đổi PR này: phần đã làm, còn thiếu, kiểm chứng và bước tiếp theo.
+- [ ] Đã render và kiểm tra trình bày DOCX; nếu chưa, ghi lý do tại phần còn thiếu.
+
 ## Phân loại PR
 
 <!-- Gán nhãn thực tế theo docs/engineering/pr-labels.md, không chỉ điền tại đây. -->
@@ -21,7 +37,7 @@ UI: chụp ứng dụng chạy thật, ghi màn hình/trạng thái và viewport
 Không có UI: chụp kết quả test/build hoặc đầu ra phù hợp.
 Ghi revision được kiểm tra. Không dùng ảnh Figma thay bằng chứng chạy thật.
 Che secret/dữ liệu cá nhân. Đường dẫn ảnh local không hiển thị cho reviewer trên GitHub.
-Nếu chưa có ảnh, nêu lý do và đánh dấu thiếu bằng chứng; chưa sẵn sàng review. -->
+Nếu chưa có ảnh, nêu lý do và đánh dấu thiếu bằng chứng; PR vẫn open/non-draft nhưng chưa đủ bằng chứng nghiệm thu. -->
 
 - Revision được kiểm tra:
 - Màn hình/trạng thái hoặc kiểm tra:
@@ -30,10 +46,15 @@ Nếu chưa có ảnh, nêu lý do và đánh dấu thiếu bằng chứng; chư
 
 ## Checklist
 
-- [ ] Sau merge: chuyển base PR phụ thuộc nếu có, xóa và xác minh nhánh nguồn riêng của PR theo Git workflow (giữ nhánh chung).
+- [ ] PR đang mở, sẵn sàng review (`draft: false`); không tự merge/deploy.
 
 - [ ] Đã áp dụng skill testtap-ci và ghi kết quả CI trên HEAD mới nhất.
 - [ ] Đã áp dụng skill testtap-pr-labels, gán và xác minh nhãn trên PR.
 - [ ] Đã đính kèm ảnh minh chứng phù hợp và kiểm tra reviewer truy cập được.
 - [ ] Ảnh không chứa secret hoặc dữ liệu cá nhân.
 - [ ] Đã ghi kết quả kiểm tra thực tế và giới hạn còn lại.
+
+## Sau merge
+
+<!-- Chỉ tick sau khi xác minh thao tác đã hoàn thành; giữ nhánh dùng chung. -->
+- [ ] Chuyển base PR phụ thuộc nếu có, xóa và xác minh nhánh nguồn riêng theo Git workflow.

@@ -14,7 +14,9 @@
 
 ## Bằng chứng trong Pull Request
 
-Mặc định tạo PR mở, sẵn sàng review (`draft: false`). Chỉ tạo draft khi chủ dự án yêu cầu rõ. Không tự merge hoặc deploy từ yêu cầu tạo PR.
+Tạo và giữ PR mở, sẵn sàng review (`draft: false`), theo chỉ dẫn ngày 15/12/2026. Không tự đổi draft do thiếu bằng chứng hoặc check đang chờ; dùng checkbox chưa tick để báo. Chỉ dùng draft/đóng PR khi chủ dự án yêu cầu rõ. Không mở lại PR đã merge/đóng, không tự merge hoặc deploy từ yêu cầu cập nhật PR.
+
+Mỗi lượt tạo/cập nhật PR phải cập nhật DOCX bàn giao và checklist phần đã làm/còn thiếu; áp dụng hồi tố theo [quy trình bàn giao](pr-handoff.md). Giữ các kết quả lịch sử đúng revision, phân biệt phần đã vào develop với mã còn ở PR.
 
 Mọi PR áp dụng hai skill `testtap-ci` và `testtap-pr-labels`: đọc diff, chọn kiểm tra, theo dõi CI trên HEAD mới nhất, gán nhãn phù hợp và đọc lại nhãn remote. Workflow `CI` có Repository scope, hai job độc lập Frontend build and typecheck / Demo API tests, và CI summary luôn chạy. Khi chưa có package frontend (PR #1), hai job ứng dụng được skipped rõ ràng; summary chỉ thành công nếu scope pass và trạng thái skip hợp lệ. Khi có FE (PR #2), cả build và test phải pass. Chưa có test backend/MySQL. Gán nhãn do agent thực hiện khi tạo/cập nhật PR, chưa có auto-labeler cho PR tạo ngoài luồng agent. Bộ nhãn bắt buộc có type, risk, area và priority theo docs/engineering/pr-labels.md; danh mục tại .github/pr-labels.json. Mỗi PR có một type/risk/priority và ít nhất một area.
 
