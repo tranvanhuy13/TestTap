@@ -1,0 +1,64 @@
+from datetime import datetime, timezone
+
+from sqlalchemy import select
+
+from .database import Attempt, ExamVersion
+
+
+def iso(value):
+    return datetime.fromtimestamp(value, timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def public_exam(version):
+    content = version.content
+    exam = content["exam"]
+    return {"id": version.exam_id, "title": exam["title"], "category": "reading",
+            "description": exam["title"], "questionCount": len(content["questions"]),
+            "durationSeconds": exam["duration_seconds"], "source": content["source"]["reference"],
+            "subject": version.subject, "version": version.version}
+
+
+def questions(content):
+    return [{key: q[key] for key in ("id", "stem", "options")} for q in content["questions"]]
+
+
+def public_attempt(attempt, version, now):
+    return {"id": attempt.id, "exam": public_exam(version),
+            "passage": "\n\n".join(p["text"] for p in version.content["passages"]),
+            "questions": questions(version.content), "answers": attempt.answers,
+            "startedAt": iso(attempt.started_at), "endsAt": iso(attempt.ends_at), "serverNow": iso(now),
+            "submitted": attempt.result is not None}
+
+
+def grade(attempt, version, now):
+    if attempt.result is not None:
+        return attempt.result
+    reviewed = []
+    for q in version.content["questions"]:
+        explanation = q["explanation"]
+        reviewed.append({"id": q["id"], "stem": q["stem"], "options": q["options"],
+                         "correctOption": q["answer"], "chosenOption": attempt.answers.get(q["id"]),
+                         "explanation": explanation["why_correct"],
+                         "alternatives": explanation["alternatives"], "evidence": explanation["evidence"]})
+    correct = sum(q["chosenOption"] == q["correctOption"] for q in reviewed)
+    unanswered = sum(q["chosenOption"] is None for q in reviewed)
+    end = min(now, attempt.ends_at)
+    attempt.result = {"id": attempt.id, "exam": public_exam(version), "questions": reviewed,
+                      "passage": "\n\n".join(p["text"] for p in version.content["passages"]),
+                      "correct": correct, "incorrect": len(reviewed) - correct - unanswered,
+                      "unanswered": unanswered, "score": round(10 * correct / len(reviewed), 2),
+                      "elapsedSeconds": max(0, int(end - attempt.started_at)), "submittedAt": iso(end)}
+    return attempt.result
+
+
+def expire_attempts(factory, now):
+    # Same row lock as answer/submit; safe to run from multiple MySQL workers.
+    count = 0
+    with factory.begin() as session:
+        attempts = session.scalars(select(Attempt).where(
+            Attempt.ends_at <= now, Attempt.result.is_(None)).order_by(
+                Attempt.ends_at, Attempt.id).limit(100).with_for_update()).all()
+        for attempt in attempts:
+            grade(attempt, session.get(ExamVersion, attempt.version_id), now)
+            count += 1
+    return count

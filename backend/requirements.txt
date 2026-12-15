@@ -1,0 +1,6 @@
+fastapi==0.141.1
+SQLAlchemy==2.0.55
+PyMySQL[rsa]==1.2.3
+uvicorn==0.52.4
+jsonschema==4.26.0
+httpx==0.28.1

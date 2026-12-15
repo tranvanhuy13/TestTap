@@ -1,5 +1,7 @@
 # Kiến trúc đề xuất
 
+Cập nhật backend trong workspace: `backend/app/` triển khai FastAPI và SQLAlchemy với bảng phiên bản đề bất biến, lượt làm và kết quả JSON trong giao dịch. Nội dung câu/lựa chọn/đáp án hiện lưu trong package JSON nội bộ của phiên bản, chưa tách các bảng Question/AnswerKey bên dưới. Worker CLI đóng lượt hết hạn, CLI nhập JSON kiểm tra điều kiện xuất bản. Có MySQL driver và CI test MySQL; kiểm chứng MySQL local chưa thực hiện. Xem `backend/README.md` để biết phạm vi và hạn chế hiện tại. Các mô tả “chưa triển khai backend” bên dưới là trạng thái ban đầu trước thay đổi này.
+
 Phạm vi review: PR #1 chứa CI, quy tắc và yêu cầu hệ thống; mã frontend và ảnh chạy thật nằm riêng trong PR #2. Các mô tả FE đã hoạt động bên dưới nói về nhánh PR #2, chưa phải develop.
 
 ## Công nghệ và trạng thái hiện tại

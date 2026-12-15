@@ -1,0 +1,148 @@
+import hashlib
+import os
+import secrets
+import time
+from uuid import uuid4
+
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
+
+from .database import Attempt, ExamVersion, database
+from .service import grade, public_attempt, public_exam
+
+
+class StartBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    examId: str = Field(min_length=1, max_length=128)
+
+
+class AnswerBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    questionId: str = Field(min_length=1, max_length=128)
+    optionId: str = Field(min_length=1, max_length=128)
+
+
+def create_app(factory=None, clock=time.time, secure_cookie=True):
+    app = FastAPI(title="TestTap API")
+
+    def sessions():
+        # Lazy connection: importing the app does not connect or modify schema.
+        nonlocal factory
+        if factory is None:
+            _, factory = database()
+        return factory
+
+    @app.exception_handler(HTTPException)
+    async def http_error(request, error):
+        return JSONResponse({"message": error.detail}, status_code=error.status_code)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request, error):
+        return JSONResponse({"message": "Dữ liệu không hợp lệ."}, status_code=422)
+
+    @app.middleware("http")
+    async def protect(request: Request, call_next):
+        if request.method in {"POST", "PUT", "DELETE", "PATCH"}:
+            origin = request.headers.get("origin")
+            allowed = os.environ.get("APP_ORIGIN", "http://127.0.0.1:5173")
+            if origin and origin != allowed:
+                return JSONResponse({"message": "Nguồn yêu cầu không hợp lệ."}, status_code=403)
+            if request.headers.get("sec-fetch-site") == "cross-site":
+                return JSONResponse({"message": "Nguồn yêu cầu không hợp lệ."}, status_code=403)
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    def owner(request):
+        token = request.cookies.get("testtap_session", "")
+        return hashlib.sha256(token.encode()).hexdigest() if token else None
+
+    def owned(session, attempt_id, request):
+        attempt = session.scalar(select(Attempt).where(
+            Attempt.id == attempt_id, Attempt.owner_hash == owner(request)).with_for_update())
+        if attempt is None:
+            raise HTTPException(404, "Không tìm thấy lượt làm bài.")
+        version = session.get(ExamVersion, attempt.version_id)
+        if clock() >= attempt.ends_at:
+            grade(attempt, version, clock())
+        return attempt, version
+
+    @app.get("/api/exams")
+    def exams(subject: str | None = None):
+        with sessions()() as session:
+            query = select(ExamVersion).order_by(ExamVersion.version.desc())
+            if subject:
+                query = query.where(ExamVersion.subject == subject)
+            latest = {}
+            for version in session.scalars(query):
+                latest.setdefault(version.exam_id, public_exam(version))
+            return list(latest.values())
+
+    @app.get("/api/exams/{exam_id}")
+    def exam(exam_id: str):
+        with sessions()() as session:
+            version = session.scalar(select(ExamVersion).where(
+                ExamVersion.exam_id == exam_id).order_by(ExamVersion.version.desc()))
+            if not version:
+                raise HTTPException(404, "Không tìm thấy đề.")
+            return public_exam(version)
+
+    @app.post("/api/attempts", status_code=201)
+    def start(body: StartBody, request: Request, response: Response):
+        token = request.cookies.get("testtap_session")
+        if not token or len(token) != 64:
+            token = secrets.token_hex(32)
+            response.set_cookie("testtap_session", token, httponly=True,
+                                secure=secure_cookie, samesite="strict", path="/")
+        with sessions().begin() as session:
+            version = session.scalar(select(ExamVersion).where(
+                ExamVersion.exam_id == body.examId).order_by(ExamVersion.version.desc()))
+            if version is None:
+                raise HTTPException(404, "Không tìm thấy đề.")
+            now = clock()
+            attempt = Attempt(id=str(uuid4()), owner_hash=hashlib.sha256(token.encode()).hexdigest(),
+                              version_id=version.id, started_at=now,
+                              ends_at=now + version.content["exam"]["duration_seconds"], answers={})
+            session.add(attempt)
+            return public_attempt(attempt, version, clock())
+
+    @app.get("/api/attempts/{attempt_id}")
+    def attempt(attempt_id: str, request: Request):
+        with sessions().begin() as session:
+            item, version = owned(session, attempt_id, request)
+            return public_attempt(item, version, clock())
+
+    @app.put("/api/attempts/{attempt_id}/answers")
+    def answer(attempt_id: str, body: AnswerBody, request: Request):
+        with sessions().begin() as session:
+            item, version = owned(session, attempt_id, request)
+            if item.result is not None:
+                # Commit expiry before returning the conflict response.
+                return JSONResponse({"message": "Lượt làm đã kết thúc."}, status_code=409)
+            question = next((q for q in version.content["questions"] if q["id"] == body.questionId), None)
+            if not question or body.optionId not in {o["id"] for o in question["options"]}:
+                raise HTTPException(400, "Câu hỏi hoặc lựa chọn không hợp lệ.")
+            item.answers = {**item.answers, body.questionId: body.optionId}
+            return {"saved": True}
+
+    @app.post("/api/attempts/{attempt_id}/submit")
+    def submit(attempt_id: str, request: Request):
+        with sessions().begin() as session:
+            item, version = owned(session, attempt_id, request)
+            return grade(item, version, clock())
+
+    @app.get("/api/attempts/{attempt_id}/result")
+    def result(attempt_id: str, request: Request):
+        with sessions().begin() as session:
+            item, _ = owned(session, attempt_id, request)
+            if item.result is None:
+                raise HTTPException(409, "Bài chưa nộp. Đáp án chưa được mở.")
+            return item.result
+
+    return app
+
+
+app = create_app(secure_cookie=os.environ.get("COOKIE_SECURE", "true").lower() != "false")

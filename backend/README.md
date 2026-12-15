@@ -1,0 +1,64 @@
+# Backend TestTap
+
+FastAPI + SQLAlchemy; MySQL là database đích. Hiện triển khai luồng khách, chưa có tài khoản, lịch sử theo tài khoản, crawler hoặc parser PDF. Không triển khai production trong thay đổi này.
+
+## Chạy local (PowerShell)
+
+Từ `backend/`, dùng Python 3.12:
+
+```powershell
+python -m venv .venv
+.venv/Scripts/Activate.ps1
+python -m pip install -r requirements.lock
+$env:DATABASE_URL='mysql+pymysql://testtap:local-password@127.0.0.1:3306/testtap?charset=utf8mb4'
+$env:APP_ORIGIN='http://127.0.0.1:5173'
+$env:COOKIE_SECURE='false'
+python -m app.cli init-db
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Tạo database MySQL 8 và tài khoản local trước bằng công cụ quản trị. `init-db` chỉ tạo bảng còn thiếu, không phải migration nâng cấp schema. `.env.example` là mẫu; ứng dụng đọc biến môi trường, không tự nạp file `.env`. Không đưa thông tin kết nối thật vào Git.
+
+Terminal thứ hai cùng môi trường: `python -m app.cli worker`. Worker chấm các lượt hết hạn mỗi 5 giây cả khi tab đóng. Cần giám sát/restart process khi triển khai sau này; không có worker thì API chỉ chốt hết hạn khi có request tiếp theo.
+
+Từ `frontend/`, chạy `npm run dev` để dùng FastAPI mặc định tại `http://127.0.0.1:8000`. Có thể đổi địa chỉ bằng `TESTTAP_API_URL`. Chỉ dùng API mẫu khi đặt `$env:TESTTAP_API_MODE='mock'`; không tự fallback mock khi backend lỗi. Preview cổng 4173 cần đổi `APP_ORIGIN` tương ứng. Cookie mặc định Secure/HttpOnly/SameSite=Strict, chỉ tắt Secure cho HTTP loopback. Không bật CORS; dùng cùng origin qua proxy.
+
+## Đề đã duyệt
+
+Database mới trống; không tự xuất bản fixture. Dùng package theo `contracts/schemas/exam-import.schema.json`, một đoạn đọc tối đa và toàn bộ câu `single_choice`. Công cụ nội bộ chỉ dành cho người có quyền truy cập database, không có endpoint duyệt công khai.
+
+```powershell
+python -m app.cli hash path/to/package.json
+python -m app.cli publish path/to/package.json
+```
+
+Người duyệt xác minh nguồn, đáp án, lời giải rồi ghi reviewer, trạng thái approved và hash vào `review.reviewed_content_sha256`. Hash SHA-256 tính trên toàn package trừ `review`, JSON UTF-8, sort_keys, ensure_ascii=False, separators `(',', ':')`. Sửa nội dung làm mất hiệu lực hash. CLI không tự duyệt. Hash ghi nhận bản nội dung, không thay thế chữ ký hay kiểm tra quyền người duyệt.
+
+Chỉ hỗ trợ `single-choice-equal-10-v1`: mỗi câu trọng số bằng nhau, điểm = 10 × đúng / tổng, làm tròn hai chữ số. Không tuyên bố đây là thang điểm cho mọi đề THPT. Nguồn chưa duyệt, thiếu đáp án, ID trùng, tham chiếu sai, lời giải draft, policy/dạng câu chưa hỗ trợ đều bị chặn. Không sửa phiên bản đã xuất bản; tăng version để nhập bản mới. Lượt cũ giữ version cũ. Mẫu JSON sẵn có vẫn chưa đủ điều kiện xuất bản.
+
+## Contract
+
+Giữ endpoint/payload frontend hiện tại:
+
+| Endpoint | Hành vi |
+| --- | --- |
+| GET `/api/exams?subject=english` | Bản mới nhất mỗi đề, lọc môn tùy chọn |
+| GET `/api/exams/{id}` | Thông tin đề |
+| POST `/api/attempts` | `{examId}`, tạo lượt và cookie khách |
+| GET `/api/attempts/{id}` | Đề công khai, lựa chọn đã lưu, thời hạn UTC và serverNow |
+| PUT `/api/attempts/{id}/answers` | `{questionId, optionId}`, lưu trước hạn |
+| POST `/api/attempts/{id}/submit` | Chấm trong giao dịch; nộp lặp trả kết quả cũ |
+| GET `/api/attempts/{id}/result` | Chỉ mở đáp án/lời giải sau nộp/hết hạn |
+
+Kết quả thêm `score`; thông tin đề thêm `subject`, `version`. `category=reading` là mapping tạm cho UI hiện tại; chưa phân loại môn/năm đầy đủ. API lỗi trả `{message}`, 400 lựa chọn sai, 404 tài nguyên không tồn tại/không thuộc phiên, 409 đã kết thúc/chưa nộp, 422 body sai, 403 origin sai. Phiên khách dùng token ngẫu nhiên 256 bit trong cookie phiên; DB chỉ lưu hash token. Mất cookie sẽ mất quyền xem lượt; chưa cam kết lịch sử lâu dài. Chưa có chính sách dọn dữ liệu khách, rate limit hay giới hạn số lượt; cần bổ sung trước production.
+
+## Kiểm thử
+
+```powershell
+python -m unittest discover -s tests -v
+# Database riêng chỉ dùng cho test:
+$env:TEST_DATABASE_URL='mysql+pymysql://testtap:test-password@127.0.0.1:3306/testtap_test'
+python -m unittest discover -s tests -v
+```
+
+Mặc định dùng SQLite tạm để kiểm tra contract/quyền/chấm điểm và lưu dữ liệu qua session mới; không thay thế kiểm chứng lock MySQL. Test nộp đồng thời chỉ chạy với MySQL. Test tạo đề ID ngẫu nhiên và chỉ xóa dữ liệu của test đó. CI có MySQL riêng; kết quả local không phải CI remote.
