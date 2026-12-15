@@ -27,7 +27,7 @@ def public_attempt(attempt, version, now):
             "passage": "\n\n".join(p["text"] for p in version.content["passages"]),
             "questions": questions(version.content), "answers": attempt.answers,
             "startedAt": iso(attempt.started_at), "endsAt": iso(attempt.ends_at), "serverNow": iso(now),
-            "submitted": attempt.result is not None}
+            "submitted": attempt.result is not None, "accountOwned": attempt.user_id is not None}
 
 
 def grade(attempt, version, now):
@@ -47,7 +47,8 @@ def grade(attempt, version, now):
                       "passage": "\n\n".join(p["text"] for p in version.content["passages"]),
                       "correct": correct, "incorrect": len(reviewed) - correct - unanswered,
                       "unanswered": unanswered, "score": round(10 * correct / len(reviewed), 2),
-                      "elapsedSeconds": max(0, int(end - attempt.started_at)), "submittedAt": iso(end)}
+                      "elapsedSeconds": max(0, int(end - attempt.started_at)), "submittedAt": iso(end),
+                      "accountOwned": attempt.user_id is not None}
     return attempt.result
 
 

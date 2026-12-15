@@ -8,6 +8,31 @@ class Base(DeclarativeBase):
     pass
 
 
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    google_sub: Mapped[str] = mapped_column(String(255), unique=True)
+    name: Mapped[str] = mapped_column(String(255))
+    email: Mapped[str] = mapped_column(String(320))
+
+
+class AuthSession(Base):
+    __tablename__ = "auth_sessions"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    expires_at: Mapped[float] = mapped_column(Float(53), index=True)
+
+
+class OAuthTransaction(Base):
+    __tablename__ = "oauth_transactions"
+    state_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    browser_hash: Mapped[str] = mapped_column(String(64))
+    nonce: Mapped[str] = mapped_column(String(64))
+    verifier: Mapped[str] = mapped_column(String(128))
+    return_to: Mapped[str] = mapped_column(String(1024))
+    expires_at: Mapped[float] = mapped_column(Float(53), index=True)
+
+
 class ExamVersion(Base):
     __tablename__ = "exam_versions"
     __table_args__ = (UniqueConstraint("exam_id", "version"),)
@@ -22,6 +47,7 @@ class Attempt(Base):
     __tablename__ = "attempts"
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     owner_hash: Mapped[str] = mapped_column(String(64), index=True)
+    user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
     version_id: Mapped[str] = mapped_column(ForeignKey("exam_versions.id"))
     started_at: Mapped[float] = mapped_column(Float(53))
     ends_at: Mapped[float] = mapped_column(Float(53), index=True)

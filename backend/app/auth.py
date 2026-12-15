@@ -1,0 +1,162 @@
+"""Google OIDC and opaque, revocable TestTap sessions."""
+import base64
+import hashlib
+import os
+import secrets
+from urllib.parse import urlencode
+from uuid import uuid4
+
+import httpx
+import jwt
+from fastapi import HTTPException, Request
+from fastapi.responses import RedirectResponse
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
+
+from .database import AuthSession, OAuthTransaction, User
+
+SESSION_COOKIE = "testtap_auth"
+FLOW_COOKIE = "testtap_oauth"
+SESSION_TTL = 7 * 86400
+KEYS = jwt.PyJWKClient("https://www.googleapis.com/oauth2/v3/certs", timeout=10)
+
+
+def digest(value):
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def current_user(session, request, now):
+    token = request.cookies.get(SESSION_COOKIE, "")
+    if not token:
+        return None
+    auth = session.get(AuthSession, digest(token))
+    return session.get(User, auth.user_id) if auth and auth.expires_at > now else None
+
+
+def require_user(session, request, now):
+    user = current_user(session, request, now)
+    if user is None:
+        raise HTTPException(401, "Vui lòng đăng nhập để sử dụng chức năng này.")
+    return user
+
+
+def profile(user):
+    return {"id": user.id, "name": user.name, "email": user.email}
+
+
+def settings():
+    values = [os.environ.get(key, "") for key in
+              ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REDIRECT_URI")]
+    if not all(values):
+        raise HTTPException(503, "Đăng nhập Google chưa được cấu hình.")
+    return values
+
+
+def verify_google(code, nonce, verifier):
+    client_id, secret, redirect = settings()
+    with httpx.Client(timeout=10) as client:
+        response = client.post("https://oauth2.googleapis.com/token", data={
+            "code": code, "client_id": client_id, "client_secret": secret,
+            "redirect_uri": redirect, "grant_type": "authorization_code", "code_verifier": verifier})
+        response.raise_for_status()
+        encoded = response.json()["id_token"]
+    key = KEYS.get_signing_key_from_jwt(encoded)
+    claims = jwt.decode(encoded, key.key, algorithms=["RS256"], audience=client_id,
+                        issuer=["https://accounts.google.com", "accounts.google.com"],
+                        options={"require": ["exp", "iat", "iss", "aud", "sub", "nonce"]})
+    if not secrets.compare_digest(str(claims["nonce"]), nonce):
+        raise ValueError("Invalid nonce")
+    if not isinstance(claims["sub"], str) or not 0 < len(claims["sub"]) <= 255:
+        raise ValueError("Invalid subject")
+    if claims.get("email_verified") is not True or not isinstance(claims.get("email"), str):
+        raise ValueError("Unverified email")
+    return claims
+
+
+def register_auth(app, sessions, clock, secure_cookie):
+    @app.get("/api/auth/me")
+    def me(request: Request):
+        with sessions()() as session:
+            user = current_user(session, request, clock())
+            return {"user": profile(user) if user else None}
+
+    @app.get("/api/auth/google/start")
+    def start(returnTo: str = "/"):
+        client_id, _, redirect = settings()
+        # Only known application routes; never accept arbitrary redirect destinations.
+        if returnTo not in {"/", "/history", "/progress"}:
+            returnTo = "/"
+        state, browser, nonce, verifier = [secrets.token_urlsafe(32) for _ in range(4)]
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+        with sessions().begin() as session:
+            session.execute(delete(OAuthTransaction).where(OAuthTransaction.expires_at <= clock()))
+            session.add(OAuthTransaction(state_hash=digest(state), browser_hash=digest(browser),
+                        nonce=nonce, verifier=verifier, return_to=returnTo, expires_at=clock() + 600))
+        response = RedirectResponse("https://accounts.google.com/o/oauth2/v2/auth?" + urlencode({
+            "client_id": client_id, "redirect_uri": redirect, "response_type": "code",
+            "scope": "openid email profile", "state": state, "nonce": nonce,
+            "code_challenge": challenge, "code_challenge_method": "S256"}), status_code=302)
+        response.set_cookie(FLOW_COOKIE, browser, max_age=600, httponly=True,
+                            secure=secure_cookie, samesite="lax", path="/api/auth")
+        return response
+
+    @app.get("/api/auth/google/callback")
+    def callback(request: Request, state: str = "", code: str = "", error: str = ""):
+        def failed():
+            response = RedirectResponse("/?auth=failed", status_code=303)
+            response.delete_cookie(FLOW_COOKIE, path="/api/auth")
+            return response
+
+        # Consume before network I/O, including cancellation/failure. Replays cannot retry exchange.
+        with sessions().begin() as session:
+            tx = session.scalar(select(OAuthTransaction).where(
+                OAuthTransaction.state_hash == digest(state)).with_for_update())
+            if not tx or tx.expires_at <= clock() or not secrets.compare_digest(
+                    tx.browser_hash, digest(request.cookies.get(FLOW_COOKIE, ""))):
+                return failed()
+            nonce, verifier, return_to = tx.nonce, tx.verifier, tx.return_to
+            session.delete(tx)
+        if error or not code:
+            return failed()
+        try:
+            claims = verify_google(code, nonce, verifier)
+        except (httpx.HTTPError, jwt.PyJWTError, ValueError, KeyError, TypeError):
+            return failed()
+        token = secrets.token_urlsafe(32)
+        # Unique subject plus retry handles simultaneous first sign-ins without linking by email.
+        for retry in range(2):
+            try:
+                with sessions().begin() as session:
+                    user = session.scalar(select(User).where(User.google_sub == claims["sub"]))
+                    if user is None:
+                        user = User(id=str(uuid4()), google_sub=claims["sub"],
+                                    name=str(claims.get("name") or "Người học")[:255], email=claims["email"][:320])
+                        session.add(user)
+                        session.flush()
+                    old = request.cookies.get(SESSION_COOKIE)
+                    if old:
+                        session.execute(delete(AuthSession).where(AuthSession.token_hash == digest(old)))
+                    session.add(AuthSession(token_hash=digest(token), user_id=user.id,
+                                            expires_at=clock() + SESSION_TTL))
+                break
+            except IntegrityError:
+                if retry:
+                    return failed()
+        response = RedirectResponse(return_to, status_code=303)
+        response.delete_cookie(FLOW_COOKIE, path="/api/auth")
+        response.set_cookie(SESSION_COOKIE, token, max_age=SESSION_TTL, httponly=True,
+                            secure=secure_cookie, samesite="lax", path="/")
+        return response
+
+    @app.post("/api/auth/logout")
+    def logout(request: Request):
+        # Require Origin on this browser-only mutation, including when Fetch Metadata is absent.
+        if request.headers.get("origin") != os.environ.get("APP_ORIGIN", "http://127.0.0.1:5173"):
+            raise HTTPException(403, "Nguồn yêu cầu không hợp lệ.")
+        with sessions().begin() as session:
+            session.execute(delete(AuthSession).where(
+                AuthSession.token_hash == digest(request.cookies.get(SESSION_COOKIE, ""))))
+        from fastapi.responses import JSONResponse
+        response = JSONResponse({"signedOut": True})
+        response.delete_cookie(SESSION_COOKIE, path="/")
+        return response

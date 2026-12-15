@@ -1,5 +1,7 @@
 # Backend TestTap
 
+Google OAuth và phiên tài khoản: xem [cấu hình, migration và contract](../docs/engineering/google-auth.md). Database cũ phải chạy `python -m app.cli migrate` trước khi chạy phiên bản này. Chưa có Google OAuth client trong workspace; đăng nhập Google thật chưa được xác minh. Khách vẫn làm bài/xem kết quả; lịch sử và thống kê bắt buộc đăng nhập.
+
 FastAPI + SQLAlchemy; MySQL là database đích. Hiện triển khai luồng khách, chưa có tài khoản, lịch sử theo tài khoản, crawler hoặc parser PDF. Không triển khai production trong thay đổi này.
 
 ## Chạy local (PowerShell)

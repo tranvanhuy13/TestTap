@@ -1,0 +1,174 @@
+import os
+import time
+import unittest
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlparse
+from uuid import uuid4
+
+import jwt
+from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
+from sqlalchemy import delete, select, text
+
+from app.auth import digest, verify_google
+from app.database import Attempt, AuthSession, OAuthTransaction, User
+from app.migrations import migrate
+import test_api
+
+
+class AuthTests(test_api.ApiTests):
+    def setUp(self):
+        super().setUp()
+        self.subject = str(uuid4())
+        self.states = []
+        self.env = patch.dict(os.environ, GOOGLE_CLIENT_ID="test-client", GOOGLE_CLIENT_SECRET="synthetic",
+                              GOOGLE_REDIRECT_URI="http://127.0.0.1:5173/api/auth/google/callback")
+        self.env.start()
+        self.addCleanup(self.env.stop)
+
+    def tearDown(self):
+        with self.factory.begin() as session:
+            session.execute(delete(Attempt).where(Attempt.version_id == self.version_id))
+            users = list(session.scalars(select(User.id).where(User.google_sub.in_(
+                [self.subject, self.subject + "-other"]))))
+            session.execute(delete(AuthSession).where(AuthSession.user_id.in_(users)))
+            session.execute(delete(User).where(User.id.in_(users)))
+            session.execute(delete(OAuthTransaction).where(OAuthTransaction.state_hash.in_(self.states)))
+        super().tearDown()
+
+    def flow(self, client=None, return_to="/history"):
+        client = client or self.client
+        response = client.get("/api/auth/google/start", params={"returnTo": return_to}, follow_redirects=False)
+        self.assertEqual(response.status_code, 302)
+        params = parse_qs(urlparse(response.headers["location"]).query)
+        self.states.append(digest(params["state"][0]))
+        self.assertEqual(params["code_challenge_method"], ["S256"])
+        return params
+
+    def login(self, client=None, subject=None):
+        client = client or self.client
+        params = self.flow(client)
+        with patch("app.auth.verify_google", return_value={"sub": subject or self.subject,
+                   "email": "synthetic@example.test", "name": "Test learner"}):
+            response = client.get("/api/auth/google/callback", params={
+                "state": params["state"][0], "code": "synthetic"}, follow_redirects=False)
+        self.assertEqual(response.headers["location"], "/history")
+        return response
+
+    def test_account_history_and_guest_not_claimed(self):
+        guest_id = self.start()
+        self.client.post(f"/api/attempts/{guest_id}/submit")
+        self.assertEqual(self.client.get("/api/me/attempts").status_code, 401)
+        self.assertEqual(self.client.get("/api/me/statistics").status_code, 401)
+        response = self.login()
+        self.assertIn("httponly", response.headers.get_list("set-cookie")[-1].lower())
+        self.assertEqual(self.client.get("/api/me/attempts").json()["total"], 0)
+        aid = self.start()
+        self.assertTrue(self.client.get(f"/api/attempts/{aid}").json()["accountOwned"])
+        self.client.post(f"/api/attempts/{aid}/submit")
+        self.assertEqual(self.client.get("/api/me/attempts").json()["total"], 1)
+        self.assertEqual(self.client.get("/api/me/statistics").json()["submittedCount"], 1)
+        with TestClient(self.app) as other:
+            self.login(other, self.subject + "-other")
+            for method, suffix in [("GET", ""), ("GET", "/result"), ("POST", "/submit")]:
+                self.assertEqual(other.request(method, f"/api/attempts/{aid}{suffix}").status_code, 404)
+            self.assertEqual(other.put(f"/api/attempts/{aid}/answers", json={
+                "questionId": "q1", "optionId": "B"}).status_code, 404)
+            self.assertEqual(other.get("/api/me/attempts").json()["total"], 0)
+        with TestClient(self.app) as guest:
+            guest.cookies.set("testtap_session", self.client.cookies.get("testtap_session"))
+            self.assertEqual(guest.get(f"/api/attempts/{aid}").status_code, 404)
+            self.assertEqual(guest.get(f"/api/attempts/{guest_id}/result").status_code, 200)
+
+    def test_logout_expiry_and_csrf(self):
+        self.login()
+        token = self.client.cookies.get("testtap_auth")
+        aid = self.start()
+        self.assertEqual(self.client.post("/api/auth/logout").status_code, 403)
+        self.assertEqual(self.client.post("/api/auth/logout", headers={"Origin": "https://evil.test"}).status_code, 403)
+        self.assertEqual(self.client.post("/api/auth/logout", headers={
+            "Origin": "http://127.0.0.1:5173"}).status_code, 200)
+        self.client.cookies.set("testtap_auth", token)
+        self.assertIsNone(self.client.get("/api/auth/me").json()["user"])
+        self.assertEqual(self.client.get(f"/api/attempts/{aid}").status_code, 404)
+        self.assertEqual(self.client.post("/api/attempts", json={
+            "examId": self.package["exam"]["id"]}).status_code, 401)
+        self.client.cookies.clear()
+        self.login()
+        self.now += 7 * 86400
+        self.assertEqual(self.client.get("/api/me/attempts").status_code, 401)
+
+    def test_state_browser_binding_replay_cancel_and_expiry(self):
+        params = self.flow(return_to="//evil.test")
+        query = {"state": params["state"][0], "code": "synthetic"}
+        with TestClient(self.app) as other, patch("app.auth.verify_google") as verify:
+            self.assertEqual(other.get("/api/auth/google/callback", params=query,
+                follow_redirects=False).headers["location"], "/?auth=failed")
+            verify.assert_not_called()
+        with self.factory() as session:
+            self.assertEqual(session.get(OAuthTransaction, digest(query["state"])).return_to, "/")
+        with patch("app.auth.verify_google", side_effect=ValueError("invalid")) as verify:
+            for _ in range(2):
+                self.client.get("/api/auth/google/callback", params=query, follow_redirects=False)
+            self.assertEqual(verify.call_count, 1)
+        params = self.flow()
+        with patch("app.auth.verify_google") as verify:
+            self.client.get("/api/auth/google/callback", params={
+                "state": params["state"][0], "error": "access_denied"}, follow_redirects=False)
+            verify.assert_not_called()
+        params = self.flow()
+        self.now += 601
+        with patch("app.auth.verify_google") as verify:
+            self.client.get("/api/auth/google/callback", params={
+                "state": params["state"][0], "code": "x"}, follow_redirects=False)
+            verify.assert_not_called()
+
+    def test_repeat_identity_and_rotation(self):
+        self.login()
+        first = self.client.get("/api/auth/me").json()
+        old = self.client.cookies.get("testtap_auth")
+        self.login()
+        self.assertEqual(first, self.client.get("/api/auth/me").json())
+        with self.factory() as session:
+            self.assertIsNone(session.get(AuthSession, digest(old)))
+        self.assertEqual(self.client.get("/api/me/attempts?limit=101").status_code, 422)
+
+
+class TokenTests(unittest.TestCase):
+    def test_signed_tokens_and_invalid_claims(self):
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        now = int(time.time())
+        claims = {"sub": "123", "aud": "client", "iss": "https://accounts.google.com", "exp": now+600,
+                  "iat": now, "nonce": "expected", "email_verified": True, "email": "test@example.test"}
+        with patch.dict(os.environ, GOOGLE_CLIENT_ID="client", GOOGLE_CLIENT_SECRET="test",
+                        GOOGLE_REDIRECT_URI="http://localhost/callback"), patch("app.auth.httpx.Client") as http, \
+                patch("app.auth.KEYS.get_signing_key_from_jwt") as jwks:
+            jwks.return_value.key = key.public_key()
+            response = http.return_value.__enter__.return_value.post.return_value
+            def verify(payload, signing_key=key):
+                response.json.return_value = {"id_token": jwt.encode(payload, signing_key, algorithm="RS256")}
+                return verify_google("test-code", "expected", "verifier")
+            self.assertEqual(verify(claims)["sub"], "123")
+            for field, value in [("aud", "evil"), ("iss", "evil"), ("exp", now-1),
+                                 ("nonce", "wrong"), ("email_verified", False)]:
+                with self.subTest(field=field), self.assertRaises((jwt.PyJWTError, ValueError)):
+                    verify({**claims, field: value})
+            with self.assertRaises(jwt.PyJWTError):
+                verify(claims, rsa.generate_private_key(public_exponent=65537, key_size=2048))
+
+    def test_upgrade_preserves_guest_rows(self):
+        from app.database import database
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as temp:
+            engine, _ = database(f"sqlite:///{temp}/upgrade.sqlite")
+            try:
+                with engine.begin() as connection:
+                    connection.execute(text("CREATE TABLE attempts (id VARCHAR(36) PRIMARY KEY, owner_hash VARCHAR(64))"))
+                    connection.execute(text("INSERT INTO attempts VALUES ('old', 'guest-hash')"))
+                migrate(engine)
+                migrate(engine)
+                with engine.connect() as connection:
+                    self.assertEqual(connection.execute(text("SELECT owner_hash, user_id FROM attempts")).one(),
+                                     ("guest-hash", None))
+            finally:
+                engine.dispose()

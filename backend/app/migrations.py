@@ -1,0 +1,22 @@
+"""Additive, repeatable upgrade for the pre-auth schema; run with application stopped."""
+from sqlalchemy import inspect, text
+
+from .database import Base
+
+
+def migrate(engine):
+    Base.metadata.create_all(engine)
+    columns = {column["name"] for column in inspect(engine).get_columns("attempts")}
+    if "user_id" not in columns:
+        # MySQL DDL commits implicitly. Separate steps can be safely resumed after interruption.
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE attempts ADD COLUMN user_id VARCHAR(36) NULL REFERENCES users(id)"))
+    indexes = {index["name"] for index in inspect(engine).get_indexes("attempts")}
+    if "ix_attempts_user_id" not in indexes:
+        with engine.begin() as connection:
+            connection.execute(text("CREATE INDEX ix_attempts_user_id ON attempts (user_id)"))
+    if engine.dialect.name == "mysql":
+        foreign_keys = inspect(engine).get_foreign_keys("attempts")
+        if not any(key["constrained_columns"] == ["user_id"] for key in foreign_keys):
+            with engine.begin() as connection:
+                connection.execute(text("ALTER TABLE attempts ADD CONSTRAINT fk_attempts_user FOREIGN KEY (user_id) REFERENCES users(id)"))
