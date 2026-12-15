@@ -8,6 +8,8 @@ Phạm vi review: PR #1 chứa CI, quy tắc và yêu cầu hệ thống; mã fr
 
 ## Khách chưa đăng nhập
 
+- Chỉ sử dụng luồng chọn đề → làm bài → xem kết quả thử. Khi chọn lịch sử, thống kê hoặc chức năng tài khoản, yêu cầu đăng ký/đăng nhập Google rồi quay lại chức năng đó; không cung cấp lịch sử cục bộ như một chức năng khách.
+
 - Xem danh sách đề đã xuất bản, lọc theo môn và năm khi dữ liệu có sẵn.
 - Chọn đề và bắt đầu làm ngay, không gặp bước bắt buộc đăng nhập.
 - Xem câu hỏi, chọn và đổi đáp án trước khi nộp; có đồng hồ theo thời lượng đề.

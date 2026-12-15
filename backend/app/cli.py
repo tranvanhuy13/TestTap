@@ -10,7 +10,7 @@ from .service import expire_attempts
 
 def main():
     parser = argparse.ArgumentParser(description="Công cụ nội bộ TestTap")
-    parser.add_argument("command", choices=["init-db", "hash", "publish", "expire", "worker"])
+    parser.add_argument("command", choices=["init-db", "migrate", "hash", "publish", "expire", "worker"])
     parser.add_argument("file", nargs="?")
     args = parser.parse_args()
     if args.command in {"hash", "publish"}:
@@ -24,6 +24,9 @@ def main():
     try:
         if args.command == "init-db":
             Base.metadata.create_all(engine)
+        elif args.command == "migrate":
+            from .migrations import migrate
+            migrate(engine)
         elif args.command == "publish":
             print(publish(factory, package))
         elif args.command == "expire":

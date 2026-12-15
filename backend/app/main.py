@@ -8,7 +8,9 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import select, and_, or_, func
+
+from .auth import register_auth, current_user, require_user
 
 from .database import Attempt, ExamVersion, database
 from .service import grade, public_attempt, public_exam
@@ -34,6 +36,8 @@ def create_app(factory=None, clock=time.time, secure_cookie=True):
         if factory is None:
             _, factory = database()
         return factory
+
+    register_auth(app, sessions, clock, secure_cookie)
 
     @app.exception_handler(HTTPException)
     async def http_error(request, error):
@@ -61,8 +65,11 @@ def create_app(factory=None, clock=time.time, secure_cookie=True):
         return hashlib.sha256(token.encode()).hexdigest() if token else None
 
     def owned(session, attempt_id, request):
+        user = current_user(session, request, clock())
+        guest = and_(Attempt.user_id.is_(None), Attempt.owner_hash == owner(request))
+        permission = or_(guest, Attempt.user_id == user.id) if user else guest
         attempt = session.scalar(select(Attempt).where(
-            Attempt.id == attempt_id, Attempt.owner_hash == owner(request)).with_for_update())
+            Attempt.id == attempt_id, permission).with_for_update())
         if attempt is None:
             raise HTTPException(404, "Không tìm thấy lượt làm bài.")
         version = session.get(ExamVersion, attempt.version_id)
@@ -102,9 +109,12 @@ def create_app(factory=None, clock=time.time, secure_cookie=True):
                 ExamVersion.exam_id == body.examId).order_by(ExamVersion.version.desc()))
             if version is None:
                 raise HTTPException(404, "Không tìm thấy đề.")
+            user = current_user(session, request, clock())
+            if request.cookies.get("testtap_auth") and user is None:
+                raise HTTPException(401, "Phiên đã hết hạn. Vui lòng đăng nhập lại.")
             now = clock()
             attempt = Attempt(id=str(uuid4()), owner_hash=hashlib.sha256(token.encode()).hexdigest(),
-                              version_id=version.id, started_at=now,
+                              user_id=user.id if user else None, version_id=version.id, started_at=now,
                               ends_at=now + version.content["exam"]["duration_seconds"], answers={})
             session.add(attempt)
             return public_attempt(attempt, version, clock())
@@ -141,6 +151,38 @@ def create_app(factory=None, clock=time.time, secure_cookie=True):
             if item.result is None:
                 raise HTTPException(409, "Bài chưa nộp. Đáp án chưa được mở.")
             return item.result
+
+    @app.get("/api/me/attempts")
+    def history(request: Request, offset: int = 0, limit: int = 20):
+        if offset < 0 or not 1 <= limit <= 100:
+            raise HTTPException(422, "Phân trang không hợp lệ.")
+        with sessions()() as session:
+            user = require_user(session, request, clock())
+            query = select(Attempt).where(Attempt.user_id == user.id, Attempt.result.is_not(None))
+            total = session.scalar(select(func.count()).select_from(query.subquery()))
+            rows = session.scalars(query.order_by(Attempt.started_at.desc(), Attempt.id).offset(offset).limit(limit))
+            return {"items": [row.result for row in rows], "total": total}
+
+    @app.get("/api/me/statistics")
+    def statistics(request: Request):
+        with sessions()() as session:
+            user = require_user(session, request, clock())
+            scores = session.scalars(select(Attempt.result).where(
+                Attempt.user_id == user.id, Attempt.result.is_not(None))).all()
+            subjects = {}
+            for result in scores:
+                subjects.setdefault(result["exam"]["subject"], []).append(result["score"])
+            recent = sorted(scores, key=lambda result: (result["submittedAt"], result["id"]))[-8:]
+            return {"submittedCount": len(scores),
+                    "averageScore": round(sum(r["score"] for r in scores) / len(scores), 2) if scores else None,
+                    "totalSeconds": sum(r["elapsedSeconds"] for r in scores),
+                    "totalQuestions": sum(len(r["questions"]) for r in scores),
+                    "correctCount": sum(r["correct"] for r in scores),
+                    "bySubject": [{"subject": subject, "submittedCount": len(values),
+                                   "averageScore": round(sum(values) / len(values), 2)}
+                                  for subject, values in sorted(subjects.items())],
+                    "recentAttempts": [{"id": r["id"], "title": r["exam"]["title"],
+                                        "score": r["score"], "submittedAt": r["submittedAt"]} for r in recent]}
 
     return app
 
