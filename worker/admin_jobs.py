@@ -1,0 +1,141 @@
+"""Local durable admin queue. Run separately from the HTTP server."""
+
+import argparse
+import copy
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlsplit
+from uuid import UUID, uuid4
+
+from jsonschema import Draft202012Validator
+
+from .__main__ import ingest, validate_config, write_json
+from .crawler import Crawler
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def sources():
+    paths = [REPO / "worker/source.example.json", *sorted((REPO / "worker/sources").glob("*.json"))]
+    return {item["id"]: item for item in
+            (json.loads(path.read_text(encoding="utf-8")) for path in paths)}
+
+
+def prepare(body):
+    registry = sources()
+    if body["source_id"] not in registry:
+        raise ValueError("Nguồn không nằm trong danh mục quản trị.")
+    config = copy.deepcopy(registry[body["source_id"]])
+    config.update(download_allowed=True, rights_evidence=body["rights_evidence"].strip())
+    if body["command"] == "ingest":
+        for role in ("exam_pdf", "answer_pdf"):
+            url = body.get(role) or ""
+            parsed = urlsplit(url)
+            if (parsed.scheme != "https" or parsed.hostname not in config["allowed_hosts"]
+                    or parsed.username or parsed.password or parsed.port not in {None, 443}):
+                raise ValueError("PDF phải dùng HTTPS và host trong danh mục nguồn.")
+            config[role] = {"url": url}
+        config.update(exam=body.get("exam") or {}, expected_count=body.get("expected_count"))
+        schema = json.loads((REPO / "contracts/schemas/exam-import.schema.json").read_text(encoding="utf-8"))
+        if not Draft202012Validator(schema["properties"]["exam"]).is_valid(config["exam"]):
+            raise ValueError("Metadata đề không đúng contract.")
+    validate_config(config, require_documents=body["command"] == "ingest")
+    return config
+
+
+class JobQueue:
+    def __init__(self, root):
+        self.root = Path(root)
+        self.jobs = self.root / "admin-jobs"
+
+    def list(self):
+        if not self.jobs.exists():
+            return []
+        return sorted((json.loads(path.read_text(encoding="utf-8"))
+                       for path in self.jobs.glob("*.json")),
+                      key=lambda item: item["created_at"], reverse=True)
+
+    def get(self, job_id):
+        try:
+            if str(UUID(job_id)) != job_id:
+                return None
+        except ValueError:
+            return None
+        path = self.jobs / f"{job_id}.json"
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+    def enqueue(self, body):
+        config = prepare(body)
+        self.jobs.mkdir(parents=True, exist_ok=True)
+        lock = self.jobs / ".enqueue-lock"
+        try:
+            lock.mkdir()
+        except FileExistsError:
+            raise ValueError("Hàng đợi đang bận; thử lại sau.") from None
+        try:
+            active = [job for job in self.list() if job["status"] in {"queued", "running"}]
+            for job in active:
+                if job["request"] == body:
+                    return job
+            if len(active) >= 20:
+                raise ValueError("Đã có 20 tác vụ đang chờ/chạy.")
+            job = {"id": str(uuid4()), "created_at": datetime.now(timezone.utc).isoformat(),
+                   "status": "queued", "request": body, "config": config}
+            write_json(self.jobs / f"{job['id']}.json", job)
+            return job
+        finally:
+            lock.rmdir()
+
+    def run_one(self):
+        self.jobs.mkdir(parents=True, exist_ok=True)
+        # Only one worker may crawl at a time on this local queue.
+        lock = self.jobs / ".worker-lock"
+        try:
+            lock.mkdir()
+        except FileExistsError:
+            raise ValueError("Worker khác đang chạy hoặc cần khôi phục lock sau sự cố.") from None
+        try:
+            pending = [job for job in reversed(self.list()) if job["status"] == "queued"]
+            if not pending:
+                return None
+            job = pending[0]
+            path = self.jobs / f"{job['id']}.json"
+            job["status"] = "running"
+            write_json(path, job)
+            try:
+                if job["request"]["command"] == "discover":
+                    crawler = Crawler(job["config"]["allowed_hosts"])
+                    try:
+                        job["result"] = {"pdf_urls": crawler.discover(
+                            job["config"]["seed_urls"], job["request"]["max_pages"])}
+                    finally:
+                        crawler.close()
+                    job["status"] = "discovered"
+                else:
+                    job["result"] = ingest(job["config"], self.root)
+                    job["status"] = "needs_review"
+            except Exception as error:
+                job.update(status="failed", error=f"{type(error).__name__}: {error}")
+            job["finished_at"] = datetime.now(timezone.utc).isoformat()
+            write_json(path, job)
+            return job
+        finally:
+            lock.rmdir()
+
+
+def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(description="Xử lý một tác vụ admin; không xuất bản đề")
+    parser.add_argument("--data-root", type=Path, default=REPO / "data")
+    args = parser.parse_args()
+    job = JobQueue(args.data_root).run_one()
+    print(json.dumps({"id": job["id"], "status": job["status"]} if job else {"status": "idle"}))
+
+
+if __name__ == "__main__":
+    main()

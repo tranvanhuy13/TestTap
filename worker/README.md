@@ -1,5 +1,7 @@
 # Worker nhập đề THPT
 
+Admin có thể tạo tác vụ discovery/nhập PDF và xem trạng thái qua `/admin/crawl`. API chỉ ghi hàng đợi, chạy `uv run --locked python -m worker.admin_jobs` từ root để xử lý một tác vụ. Xem [hướng dẫn quản trị](../docs/data/admin-crawl.md); không tự duyệt hoặc xuất bản.
+
 Worker CLI chạy ngoài API, dùng Python 3.12. Hỗ trợ nguồn đề chính thức (`official`), đề thử trường (`school_trial`), đề thử tỉnh (`provincial_trial`). Đã cấu hình trang nguồn thật của Cục Quản lý chất lượng, Báo Chính phủ, trường thuộc hệ thống giáo dục Hà Nội và nguồn tổng hợp TOANMATH; chưa xác minh quyền số hóa/xuất bản từng tài liệu. Không có job định kỳ hay dịch vụ triển khai.
 
 ## Danh mục nguồn đã kiểm tra

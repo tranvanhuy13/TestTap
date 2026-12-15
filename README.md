@@ -43,6 +43,8 @@ Backend và worker dùng chung `pyproject.toml` và `uv.lock` ở root, Python 3
 
 ## Luồng chính
 
+Công cụ admin nhập đề có tại `/admin/crawl` trên FastAPI: chọn nguồn trong danh mục, tạo tác vụ discovery/nhập cặp PDF và xem kết quả kiểm duyệt. Worker chạy riêng, không tự xuất bản. Xem [hướng dẫn admin crawl](docs/data/admin-crawl.md) để cấu hình khóa và chạy hàng đợi.
+
 1. Khách chọn đề đã được duyệt và xuất bản.
 2. Bắt đầu lượt làm bài, chọn đáp án và nộp bài.
 3. Server chấm điểm và trả kết quả.

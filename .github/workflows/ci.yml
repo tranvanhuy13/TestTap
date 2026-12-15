@@ -108,6 +108,7 @@ jobs:
       - name: Run SQLite and MySQL tests
         working-directory: backend
         env:
+          PYTHONPATH: ..
           TEST_MYSQL_URL: mysql+pymysql://testtap:isolated-test-password@127.0.0.1:3306/testtap_test
         run: |
           uv run --locked python -m unittest discover -s tests -v
