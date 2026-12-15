@@ -64,6 +64,8 @@ def verify_google(code, nonce, verifier):
     claims = jwt.decode(encoded, key.key, algorithms=["RS256"], audience=client_id,
                         issuer=["https://accounts.google.com", "accounts.google.com"],
                         options={"require": ["exp", "iat", "iss", "aud", "sub", "nonce"]})
+    if claims.get("azp", client_id) != client_id:
+        raise ValueError("Invalid authorized party")
     if not secrets.compare_digest(str(claims["nonce"]), nonce):
         raise ValueError("Invalid nonce")
     if not isinstance(claims["sub"], str) or not 0 < len(claims["sub"]) <= 255:

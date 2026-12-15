@@ -141,6 +141,24 @@ class AuthTests(test_api.ApiTests):
         with patch.dict(os.environ, GOOGLE_CLIENT_ID=""):
             self.assertEqual(self.client.get("/api/auth/google/start?redirect=false").status_code, 503)
 
+    @unittest.skipUnless(os.environ.get("TEST_DATABASE_URL", "").startswith("mysql"), "Cần MySQL để kiểm tra đăng nhập đồng thời")
+    def test_concurrent_first_login_mysql(self):
+        from concurrent.futures import ThreadPoolExecutor
+        clients = [TestClient(self.app) for _ in range(2)]
+        try:
+            flows = [self.flow(client) for client in clients]
+            def callback(index):
+                return clients[index].get("/api/auth/google/callback", params={
+                    "state": flows[index]["state"][0], "code": "synthetic"}, follow_redirects=False)
+            with patch("app.auth.verify_google", return_value={"sub": self.subject,
+                       "email": "test@example.test", "name": "Test"}), ThreadPoolExecutor(max_workers=2) as pool:
+                responses = list(pool.map(callback, range(2)))
+            self.assertTrue(all(response.headers["location"] == "/history" for response in responses))
+            self.assertEqual(clients[0].get("/api/auth/me").json(), clients[1].get("/api/auth/me").json())
+        finally:
+            for client in clients:
+                client.close()
+
 
 class TokenTests(unittest.TestCase):
     def test_signed_tokens_and_invalid_claims(self):
@@ -158,7 +176,7 @@ class TokenTests(unittest.TestCase):
                 return verify_google("test-code", "expected", "verifier")
             self.assertEqual(verify(claims)["sub"], "123")
             for field, value in [("aud", "evil"), ("iss", "evil"), ("exp", now-1),
-                                 ("nonce", "wrong"), ("email_verified", False)]:
+                                 ("nonce", "wrong"), ("email_verified", False), ("azp", "evil")]:
                 with self.subTest(field=field), self.assertRaises((jwt.PyJWTError, ValueError)):
                     verify({**claims, field: value})
             with self.assertRaises(jwt.PyJWTError):

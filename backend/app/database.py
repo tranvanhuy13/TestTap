@@ -56,8 +56,11 @@ class Attempt(Base):
 
 
 def database(url=None):
+    runtime = url is None
     url = url or os.environ.get("DATABASE_URL")
     if not url:
         raise RuntimeError("Cần cấu hình DATABASE_URL; xem backend/README.md.")
+    if runtime and not url.startswith("mysql+pymysql://"):
+        raise RuntimeError("Ứng dụng TestTap chỉ sử dụng MySQL (mysql+pymysql://).")
     engine = create_engine(url, pool_pre_ping=True)
     return engine, sessionmaker(engine, expire_on_commit=False)
