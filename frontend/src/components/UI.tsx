@@ -5,11 +5,11 @@ import { Link, NavLink } from 'react-router-dom'
 import type { Exam } from '../types'
 import { categoryLabel } from '../lib/api'
 
-export function Header({ onAccount }: { onAccount: () => void }) {
+export function Header({ onAccount, accountName }: { onAccount: () => void; accountName?: string }) {
   return <><a className="skip-link" href="#main">Đến nội dung chính</a><header className="site-header"><div className="header-inner">
     <Link className="brand" to="/" aria-label="TestTap — Thư viện đề"><BookOpen size={27} strokeWidth={2.2} aria-hidden="true" />TestTap<span className="brand-dot" /></Link>
     <nav className="main-nav" aria-label="Điều hướng chính"><NavLink to="/" end>Thư viện đề</NavLink><NavLink to="/history">Lịch sử</NavLink><NavLink to="/progress">Tiến bộ</NavLink></nav>
-    <div className="header-actions"><span className="demo-badge">Bản thử nghiệm</span><button className="button button-secondary" onClick={onAccount}>Đăng nhập</button></div>
+    <div className="header-actions"><span className="demo-badge">Bản thử nghiệm</span><button className="button button-secondary" onClick={onAccount}>{accountName || 'Đăng nhập'}</button></div>
   </div></header></>
 }
 export function PageHeading({ eyebrow, title, description, action }: { eyebrow?: string; title: string; description?: string; action?: ReactNode }) {
@@ -37,4 +37,4 @@ export function Modal({ title, children, onClose }: { title: string; children: R
     <div className="modal-heading"><h2 id="dialog-title">{title}</h2><button className="icon-button" aria-label="Đóng" onClick={onClose}><X size={21} /></button></div>{children}
   </dialog>
 }
-export function DemoNote() { return <p className="demo-note"><span className="status-dot" />Bạn có thể làm bài không cần đăng nhập. Lịch sử chỉ được giữ trên thiết bị khi bạn chọn lưu kết quả.</p> }
+export function DemoNote() { return <p className="demo-note"><span className="status-dot" />Bạn có thể làm bài không cần đăng nhập. Đăng nhập để sử dụng lịch sử và thống kê cá nhân.</p> }
