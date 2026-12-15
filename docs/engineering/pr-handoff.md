@@ -18,6 +18,10 @@ Mô tả dùng `- [x]` cho kết quả đã xác minh, `- [ ]` cho việc chưa 
 
 Một lượt có thể gồm nhiều thao tác push, cập nhật mô tả/nhãn và đọc CI. Chốt một snapshot DOCX cho cả lượt; không tạo vòng lặp commit DOCX chỉ để tự nhúng SHA của chính file đó. Ghi revision nguồn và thời điểm kiểm tra trong DOCX; SHA cuối chứa tài liệu và CI sau push ghi ở mô tả PR. Khi phạm vi hoặc kết quả nghiệm thu thay đổi ở lượt tiếp theo, cập nhật DOCX lại.
 
+## Bàn giao sau merge
+
+Người merge dọn nhánh trong cùng lượt; nếu merge ngoài phiên agent, agent rà soát PR đã merge ở đầu lượt Git/PR tiếp theo theo [Git workflow](git-workflow.md#dọn-nhánh-sau-merge). Checklist ghi riêng: merged; SHA và phụ thuộc đã kiểm tra; remote đã xóa và đọc lại; local giữ/xóa cùng lý do. Nếu bị chặn, ghi tên nhánh, SHA, lý do và bước tiếp theo, giữ checkbox chưa tick. Cập nhật hồi tố dưới mục có ngày, giữ mô tả và trạng thái lịch sử. Có thể dùng một snapshot DOCX và báo cáo chung cho nhiều PR; không tạo commit trên nhánh đã merge chỉ để cập nhật bàn giao.
+
 ## Nội dung bàn giao tối thiểu
 
 | Mục | Nội dung |

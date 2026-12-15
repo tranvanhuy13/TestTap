@@ -57,4 +57,7 @@ Nếu chưa có ảnh, nêu lý do và đánh dấu thiếu bằng chứng; PR v
 ## Sau merge
 
 <!-- Chỉ tick sau khi xác minh thao tác đã hoàn thành; giữ nhánh dùng chung. -->
-- [ ] Chuyển base PR phụ thuộc nếu có, xóa và xác minh nhánh nguồn riêng theo Git workflow.
+- Người phụ trách dọn: người thực hiện merge; agent rà soát ở lượt Git/PR kế tiếp nếu merge ngoài phiên.
+- [ ] Xác minh merged, SHA nguồn hiện tại, commit sau merge và PR mở dùng nhánh làm head/base; hoàn tất tích hợp/chuyển base trước khi dọn.
+- [ ] Xóa nhánh nguồn remote riêng và đọc lại remote xác nhận không còn; giữ nhánh chung.
+- Nếu giữ/chưa dọn: ghi tên nhánh, SHA, lý do, bước xử lý tiếp theo; phân biệt remote với local.

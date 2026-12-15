@@ -4,7 +4,7 @@
 
 ## Quy ước cho dự án web
 
-- Nhánh mặc định là `main`; first commit `80a8fcc` và nhánh `develop` đã có. PR #1 từ `feature/desktop-frontend` về `develop` chứa CI/quy tắc/yêu cầu hệ thống; PR #2 chứa FE và tạm dựa trên nhánh PR #1. Cấu hình bảo vệ chuẩn bị bao phủ cả `main` và `master`; trạng thái enforcement remote vẫn cần xác minh.
+- Nhánh mặc định remote được xác minh ngày 15/12/2026 là `develop`; `main` vẫn là nhánh phát hành. First commit `80a8fcc` là bootstrap. PR #1/#2 đã merge và nhánh nguồn đã dọn; quan hệ phụ thuộc ban đầu chỉ là lịch sử. Cấu hình bảo vệ chuẩn bị bao phủ cả `main` và `master`; trạng thái enforcement remote vẫn cần xác minh.
 - `main` (hoặc `master` nếu sau này chủ dự án chọn tên đó) là nhánh phát hành. `develop` là nhánh tích hợp.
 - `feature/*` và `bugfix/*` tách từ `develop`, mở PR về `develop` khi hoàn thành. Không cần tạo nhánh release cho từng feature.
 - `release/*` tách từ `develop` khi chốt bản phát hành, sau đó hợp nhất vào nhánh phát hành và đưa thay đổi trở lại `develop`.
@@ -26,11 +26,21 @@ Mỗi PR phải có mục “Ảnh minh chứng”, ảnh được đính kèm h
 
 Sau khi xác minh PR có trạng thái merged, xóa nhánh nguồn remote riêng của PR và đọc lại remote để xác minh. Không xóa nhánh mặc định, `main`, `master`, `develop` hoặc nhánh còn dùng chung. Không xóa nhánh chỉ vì PR đóng mà chưa merge.
 
-Trước khi xóa, kiểm tra PR đang lấy nhánh đó làm base và chuyển sang nhánh đích thích hợp sau khi tích hợp đầy đủ. Với hai PR hiện tại: merge #1, chuyển base #2 về `develop`, rồi xóa nhánh nguồn #1. Release/hotfix cần hoàn tất merge về các nhánh theo Git Flow trước khi dọn.
+Người thực hiện merge chịu trách nhiệm dọn ngay trong lượt merge. Nếu chủ dự án hoặc công cụ khác merge ngoài phiên agent, agent rà soát các PR đã merge ở đầu lượt làm việc Git/PR tiếp theo; không chờ được nhắc riêng. Checklist sau merge phải ghi kết quả hoặc lý do giữ nhánh. Đây không phải quyền tự merge.
+
+Trước mỗi lần dọn:
+
+1. Đọc trạng thái merged, tên nhánh và SHA nguồn của PR; đọc lại nhánh remote hiện tại. Kiểm tra mọi PR mở dùng nhánh đó làm head hoặc base, kể cả PR khác cùng head.
+2. Đối chiếu SHA với thời điểm merge và xác minh toàn bộ commit cần giữ đã tích hợp vào nhánh đích. Nếu có commit mới sau merge hoặc nhánh dùng lại, giữ nhánh để đánh giá riêng. Với squash/rebase, không suy kết luận chỉ từ kiểm tra ancestor; cần đối chiếu nội dung tích hợp và ghi bằng chứng.
+3. Với PR phụ thuộc, chỉ chuyển base khi phần nền đã tích hợp đầy đủ và đã kiểm tra diff sau chuyển. Hiện #7 dựa trên #6: giữ cả hai khi còn mở; sau khi #6 merge, chuyển base #7 về `develop`, kiểm tra lại diff rồi mới dọn nguồn #6. Release/hotfix phải hoàn tất merge về các nhánh theo Git Flow.
+4. Xóa đúng nhánh nguồn remote riêng, đọc lại danh sách remote xác nhận không còn. Nếu SHA đã đổi kể từ lần kiểm tra, dừng để kiểm tra lại. Không đổi bảo vệ nhánh để xóa.
+5. Ghi ngày kiểm tra, PR, tên nhánh, SHA, kết quả remote và quyết định local vào mục sau merge. Nếu bị chặn, để checkbox chưa tick và ghi lý do/bước tiếp theo. Báo cáo tổng hợp có thể được liên kết từ nhiều PR, giữ nguyên mô tả và trạng thái lịch sử.
 
 Nhánh local chỉ dọn khi không còn thay đổi/commit cần giữ, không được worktree sử dụng và đã chuyển khỏi nhánh đó. Không dùng force-delete; nếu squash merge khiến Git không xác nhận đã merge, báo rõ và giữ nhánh local để xử lý riêng. Có thể prune remote-tracking ref sau khi xác minh remote đã xóa.
 
 Đây là quy tắc thao tác sau merge; chưa bật cài đặt GitHub “Automatically delete head branches”. Không tự merge PR hoặc đổi bảo vệ nhánh để thực hiện việc dọn.
+
+GitHub được đọc lại ngày 15/12/2026: `delete_branch_on_merge: false`. Dọn thủ công là luồng đang áp dụng; không coi rule Markdown hoặc CI kiểm thử là cơ chế tự xóa. Giữ nhánh local không ngăn dọn remote đã đủ điều kiện. Kết quả rà soát #1–#9 tại [branch-cleanup-audit.md](branch-cleanup-audit.md).
 
 ## Cấu hình bảo vệ nhánh phát hành
 
