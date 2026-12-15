@@ -1,6 +1,6 @@
 # Hướng dẫn làm việc trong TestTap
 
-Trạng thái ngày 15/12/2026: PR #1–#5 đã merge vào develop. PR #6 backend Google OAuth và #7 frontend tài khoản đang mở, non-draft; chưa coi phần auth đã vào develop hoặc đã xác minh với Google thật.
+Trạng thái ngày 15/12/2026: PR #1–#5 và #8 đã merge vào develop. PR #6 backend Google OAuth và #7 frontend tài khoản đang mở, non-draft; chưa coi phần auth đã vào develop hoặc đã xác minh với Google thật. Database chỉ dùng MySQL; quyết định MVP tại REVIEW.md.
 
 ## Trạng thái và quyền thao tác
 

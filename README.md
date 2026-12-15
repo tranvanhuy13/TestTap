@@ -31,7 +31,7 @@ Frontend đã được xây và kiểm tra ở nhánh riêng của PR #2. Bản 
 - [Git Flow gốc](git-flow.md) và [quy ước áp dụng cho TestTap](docs/engineering/git-workflow.md)
 - [Hướng dẫn cho coding agent](AGENTS.md)
 - [Kế hoạch triển khai](ROADMAP.md)
-- [Các quyết định chờ duyệt](REVIEW.md)
+- [Quyết định đã chốt và điều kiện nghiệm thu](REVIEW.md)
 - [Skill nội bộ và nguồn prompt](.agent/README.md)
 - [Prompt tác vụ cho Codex](.codex/README.md)
 - [Khảo sát nguồn đề và học liệu](docs/data/source-research.md)
