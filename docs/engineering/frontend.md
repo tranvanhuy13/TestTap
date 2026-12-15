@@ -34,3 +34,10 @@ Font Inter tải qua Google Fonts với system-font fallback; nếu dùng trong 
 ## Kiểm tra
 
 `npm run build` chạy strict TypeScript và Vite production build. `npm test` kiểm tra mock API: response không lộ đáp án, cô lập phiên khách, đáp án không hợp lệ, nộp lặp, không sửa sau nộp, hết giờ. Browser QA theo agent-browser và lưu ảnh trong `artifacts/` (không đưa dữ liệu runtime vào Git). PR UI phải có ảnh minh chứng từ bản chạy thật theo RULES.md.
+## Tích hợp Google OAuth
+
+Frontend dùng phiên cookie từ FastAPI qua proxy cùng origin. `/history` và `/progress` yêu cầu tài khoản; khách được chuyển tới `/login?next=...`, sau đăng nhập quay lại chức năng đã chọn. Khách vẫn làm bài và xem kết quả. Không còn lưu/đọc lịch sử trong localStorage; dữ liệu cũ trên thiết bị không bị tự xóa hoặc nhập vào tài khoản.
+
+Lượt bắt đầu khi đã đăng nhập được server lưu tự động sau nộp; lượt khách không đổi chủ sở hữu khi đăng nhập. Trang lịch sử có phân trang, trang tiến bộ dùng thống kê server. Logout thu hồi phiên và tải lại ứng dụng để xóa dữ liệu tài khoản trong bộ nhớ; kiểm tra lại phiên khi focus/quay lại tab. API 401 mở đăng nhập, API lỗi khác có trạng thái lỗi/thử lại.
+
+Xem [cấu hình backend và Google client](google-auth.md). Thiếu client, form hiển thị lỗi cấu hình khi bấm Google. Bản API mẫu chỉ phục vụ kiểm tra luồng thi cũ, không mô phỏng OAuth; QA auth phải chạy cùng FastAPI và MySQL. Đã QA luồng khách và yêu cầu đăng nhập trên MySQL80 8.0.46 bằng database thử nghiệm riêng; chi tiết bằng chứng trong [README QA](evidence/google-auth-frontend/README.md).
