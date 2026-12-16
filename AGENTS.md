@@ -1,10 +1,10 @@
 # Hướng dẫn làm việc trong TestTap
 
-Trạng thái ngày 15/12/2026: PR #1–#5, #8 và #9 đã merge vào develop; nhánh nguồn remote của các PR này đã được xác minh không còn. PR #6 backend Google OAuth và #7 frontend tài khoản đang mở, non-draft; chưa coi phần auth đã vào develop hoặc đã xác minh với Google thật. Database chỉ dùng MySQL; quyết định MVP tại REVIEW.md.
+Trạng thái ngày 15/12/2026: PR #1–#12 đã merge vào develop tại f5ba6fd. #7 từng merge vào nhánh backend; frontend tài khoản đã tích hợp qua #12. Nguồn remote #6/#7/#11/#12 đã dọn và xác minh sau merge. Google thật và PDF thật có quyền vẫn chưa nghiệm thu. Database chỉ dùng MySQL; quyết định MVP tại REVIEW.md.
 
 ## Trạng thái và quyền thao tác
 
-- Dự án có frontend React + TypeScript + Vite, backend FastAPI/SQLAlchemy/MySQL và worker PDF text. Auth nằm riêng trong #6/#7, đã có test MySQL80 8.0.46 nhưng chưa có OAuth client thật; chưa triển khai production.
+- Dự án có frontend React + TypeScript + Vite, backend FastAPI/SQLAlchemy/MySQL, worker PDF text và admin crawl. Auth đã tích hợp, có test MySQL80 8.0.46 nhưng chưa có OAuth client thật; chưa triển khai production.
 - Được tạo, chỉnh sửa tài liệu và bộ khung trong workspace.
 - Chủ dự án đã cho phép first commit trên main và tạo develop ngày 14/12/2026. Ngoại lệ bootstrap này chỉ áp dụng commit khởi đầu; các thay đổi tiếp theo theo Git Flow và chỉ dẫn của chủ dự án. Chưa cho phép triển khai.
 - Đọc `README.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `SKILLS.md` và `RULES.md` trước khi triển khai.
