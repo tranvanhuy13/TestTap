@@ -75,11 +75,11 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      - run: npm test
+      - run: npm run test:coverage
   backend:
     name: Backend API and MySQL tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     services:
       mysql:
         image: mysql:8.0.46
@@ -116,6 +116,40 @@ jobs:
       - name: Worker PDF and crawler tests
         run: |
           uv run --locked python -m unittest discover -s worker/tests -v
+      - name: Coverage on MySQL and worker
+        env:
+          PYTHONPATH: backend:.
+          TEST_DATABASE_URL: mysql+pymysql://testtap:isolated-test-password@127.0.0.1:3306/testtap_test
+        run: |
+          uv run --locked coverage run -m unittest discover -s backend/tests -v
+          uv run --locked coverage run --append -m unittest discover -s worker/tests -v
+          uv run --locked coverage report
+          uv run --locked coverage xml
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.19.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Prepare browser acceptance
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          npx agent-browser install --with-deps
+      - name: Guest E2E against real MySQL
+        env:
+          TEST_DATABASE_URL: mysql+pymysql://testtap:isolated-test-password@127.0.0.1:3306/testtap_test
+        run: uv run --locked python scripts/acceptance.py --lighthouse
+      - name: Upload acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4, verified GitHub ref
+        with:
+          name: acceptance-evidence
+          retention-days: 14
+          path: |
+            artifacts/coverage.xml
+            artifacts/acceptance/*.json
+            artifacts/acceptance/*.png
   summary:
     name: CI summary
     needs: [scope, build, test, backend]

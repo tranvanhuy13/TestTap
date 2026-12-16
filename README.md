@@ -6,20 +6,20 @@ Website luyện thi THPT: vào trang, chọn đề, làm bài và xem kết qu�
 
 Backend FastAPI có phiên khách, lưu đáp án, chấm điểm, đóng lượt hết hạn và công cụ nhập JSON đã duyệt. Google OIDC, phiên tài khoản, lịch sử/thống kê đã có mã và test trên MySQL80 8.0.46; chưa có OAuth client để xác minh đăng nhập Google thật. Xem [hướng dẫn backend](backend/README.md) và [cấu hình OAuth](docs/engineering/google-auth.md). Worker crawl/PDF → JSON staging đã có bản đầu, kiểm tra bằng PDF tự tạo; xem [hướng dẫn worker](worker/README.md). MySQL là database duy nhất khi chạy ứng dụng. Những mô tả PR bên dưới là bối cảnh trước thay đổi này.
 
-Frontend được chuẩn bị riêng trong PR #2 theo thiết kế Figma PC v2: thư viện đề, làm bài, kết quả/lời giải, lịch sử và tiến bộ cục bộ. Backend Python và worker chưa khởi tạo dịch vụ; chưa triển khai production.
+PR #1–#12 đã merge vào develop ngày 15/12/2026; #12 tích hợp frontend tài khoản. Thư viện, làm bài và kết quả dùng FastAPI/MySQL; lịch sử và tiến bộ dùng tài khoản server. Khách vẫn làm bài không cần đăng nhập. Chưa triển khai production.
 
-Repository dự kiến: https://github.com/tranvanhuy13/TestTap
+Repository: https://github.com/tranvanhuy13/TestTap
 
-Database đã chọn: **MySQL**. Backend Python và tích hợp MySQL chưa triển khai; API mẫu frontend hiện giữ dữ liệu phiên ở RAM.
+Database ứng dụng: **MySQL 8.0**. QA tích hợp dùng MySQL80 8.0.46 với database riêng. API mẫu giữ RAM chỉ chạy khi bật TESTTAP_API_MODE=mock, không thay backend sản phẩm.
 
-CI GitHub Actions tại `.github/workflows/ci.yml` chạy cài dependency theo lockfile, build/typecheck và test API mẫu. Mọi PR áp dụng skill CI và gán nhãn theo RULES.md; nhãn do agent xác minh trên GitHub, chưa có auto-labeler.
+CI GitHub Actions tại `.github/workflows/ci.yml` chạy dependency theo lockfile, frontend build/typecheck, API mẫu, backend/MySQL và worker, với CI summary tổng hợp. Mọi PR áp dụng skill CI và gán nhãn theo RULES.md; nhãn do agent xác minh trên GitHub, chưa có auto-labeler.
 
-## Phân chia Pull Request
+## Lịch sử tách PR ban đầu
 
 - PR #1: CI chia job, quy tắc PR/nhãn, lựa chọn React + TypeScript, Python, MySQL và cấu trúc thư mục. Chưa chứa mã ứng dụng frontend.
 - PR #2: frontend PC theo Figma, API mẫu cục bộ, hướng dẫn chạy và ảnh minh chứng. Dựa trên nhánh PR #1; merge #1 trước rồi chuyển base #2 về develop.
 
-Frontend đã được xây và kiểm tra ở nhánh riêng của PR #2. Bản thiết kế mô tả trạng thái sản phẩm tổng thể; không coi các tính năng đó đã nằm trong PR #1 hoặc develop.
+Quan hệ phụ thuộc #1/#2 đã hoàn tất. Backend, worker, auth và admin đã tích hợp; xem docs/engineering/acceptance.md để chạy kiểm thử và theo dõi phần chưa nghiệm thu.
 
 ## Tài liệu cần duyệt
 

@@ -19,4 +19,10 @@
 .login-panel .button, .modal > .button { margin-top: 12px; }
 .google-signin { min-height: 48px; background: #fff; color: #1f1f1f; border: 1px solid #747775; }
 .google-signin > span { font-family: Arial, sans-serif; font-size: 22px; font-weight: 700; color: #4285f4; }
+
+/* Keep secondary copy readable on the existing white and canvas surfaces. */
+.demo-badge { color: #6d6637; }
+.sidebar-help, .card-level, .card-description, .source-label, .demo-note,
+.site-footer > p, .site-footer > span { color: var(--muted); }
+.footer-brand { color: var(--brand); }
 @media (max-width: 600px) { .login-card { margin: 24px auto; padding: 24px 18px; } }
