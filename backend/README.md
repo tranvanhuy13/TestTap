@@ -56,7 +56,11 @@ Giữ endpoint/payload frontend hiện tại:
 
 Kết quả thêm `score`; thông tin đề thêm `subject`, `version`. `category=reading` là mapping tạm cho UI hiện tại; chưa phân loại môn/năm đầy đủ. API lỗi trả `{message}`, 400 lựa chọn sai, 404 tài nguyên không tồn tại/không thuộc phiên, 409 đã kết thúc/chưa nộp, 422 body sai, 403 origin sai. Phiên khách dùng token ngẫu nhiên 256 bit trong cookie phiên; DB chỉ lưu hash token. Mất cookie sẽ mất quyền xem lượt; chưa cam kết lịch sử lâu dài. Chưa có chính sách dọn dữ liệu khách, rate limit hay giới hạn số lượt; cần bổ sung trước production.
 
-## Kiểm thử
+## Dọn lượt khách sau 7 ngày
+
+CLI `python -m backend.app.cli cleanup-guests` từ root mặc định dry-run, xử lý theo lô; chỉ có `--apply` mới xóa. Chỉ xét lượt khách đã chấm và kết thúc đủ 7 ngày, giữ bài tài khoản/đang làm hoặc mốc lỗi. Chưa tự cài lịch chạy và chưa áp dụng lên dữ liệu người dùng. Xem [quy trình và kiểm thử retention](../docs/engineering/guest-retention.md). Chạy worker `expire` để đóng bài hết hạn trước khi rà retention nếu cần.
+
+## Kiểm thử backend
 
 ```powershell
 uv run --locked python -m unittest discover -s tests -v

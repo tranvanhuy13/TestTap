@@ -10,8 +10,11 @@ from .service import expire_attempts
 
 def main():
     parser = argparse.ArgumentParser(description="Công cụ nội bộ TestTap")
-    parser.add_argument("command", choices=["init-db", "migrate", "hash", "publish", "expire", "worker"])
+    parser.add_argument("command", choices=["init-db", "migrate", "hash", "publish", "expire", "worker", "cleanup-guests"])
     parser.add_argument("file", nargs="?")
+    parser.add_argument("--apply", action="store_true", help="Execute guest cleanup; default is dry-run")
+    parser.add_argument("--batch-size", type=int, default=100)
+    parser.add_argument("--after", help="Continue after next_cursor from the previous batch")
     args = parser.parse_args()
     if args.command in {"hash", "publish"}:
         if not args.file:
@@ -31,6 +34,10 @@ def main():
             print(publish(factory, package))
         elif args.command == "expire":
             print(expire_attempts(factory, time.time()))
+        elif args.command == "cleanup-guests":
+            from .retention import cleanup_guests
+            print(json.dumps(cleanup_guests(factory, time.time(), apply=args.apply,
+                                           batch_size=args.batch_size, after=args.after)))
         else:
             while True:
                 expire_attempts(factory, time.time())
