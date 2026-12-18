@@ -20,7 +20,7 @@ REGION = 'ap-singapore-1'
 
 def run(*arguments, json_output=True):
     command = [str(CLI), '--config-file', str(CONFIG), '--profile', 'TESTTAP',
-               '--auth', 'security_token', '--region', REGION, '--output', 'json', *arguments]
+               '--auth', 'security_token', '--region', REGION, '--no-retry', '--output', 'json', *arguments]
     result = subprocess.run(command, cwd=WORK, capture_output=True, text=True)
     if result.returncode:
         # Keep raw diagnostic output local; never echo config, tokens or request data.
