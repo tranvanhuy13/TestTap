@@ -18,6 +18,8 @@ def main():
     files = sorted(path for path in paths if '__pycache__' not in path.parts
                    and path.suffix not in {'.pyc', '.pyo'}
                    and not path.name.startswith('.env')
+                   and 'terraform' not in path.relative_to(ROOT).parts
+                   and '.terraform' not in path.relative_to(ROOT).parts
                    and 'tests' not in path.relative_to(ROOT).parts)
     if any(path.is_symlink() for path in files):
         raise SystemExit('Symlinks not allowed in release package.')

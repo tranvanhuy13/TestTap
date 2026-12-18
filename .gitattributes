@@ -6,6 +6,8 @@
 *.service text eol=lf
 *.timer text eol=lf
 *.conf text eol=lf
+*.tf text eol=lf
+*.hcl text eol=lf
 *.docx binary
 # Keep imported snapshots byte-for-byte consistent with their SHA-256 manifests.
 .agent/** -text

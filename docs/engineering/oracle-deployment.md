@@ -1,5 +1,19 @@
 # Triển khai Oracle: bản nội bộ trước HTTPS
 
+## Tiếp tục bằng OCI CLI và Terraform Resource Manager
+
+Chủ dự án đã cho phép public IPv4 và Internet route, chỉ SSH TCP 22 từ IP máy quản trị `/32`; không mở web/API/MySQL công khai. Không dùng Computer Use. Phiên OCI CLI đã xác thực thành công, kiểm tra đúng tenancy `tranvantri2000` và home region Singapore. Inventory CLI chưa có tài nguyên TestTap; free volume còn 200 GB và A1 usage bằng 0. Image thực tế là `Canonical-Ubuntu-24.04-aarch64-2026.11.05-0`, Terraform Resource Manager `1.5.x`.
+
+Mã Terraform ở `infra/oracle/terraform/`, provider Oracle OCI 10.0.0 khóa bằng checksum. Chạy `terraform fmt -check` và `terraform validate` trước đóng ZIP bằng `python infra/oracle/bundle_resource_manager.py`. ZIP chỉ có năm file Terraform/lock; không có biến, state hoặc credentials. Runtime archive cũng loại toàn bộ thư mục Terraform.
+
+OCI CLI cục bộ nằm trong venv bị Git bỏ qua `artifacts/oracle/cli-venv/`. Session config/token và khóa SSH riêng nằm dưới `artifacts/oracle/private/`, không đưa vào Git/chat. Đăng nhập bằng `oci session authenticate`, người dùng tự hoàn tất trang xác thực CLI; đăng nhập Console Home riêng không tạo phiên CLI.
+
+Helper `python infra/oracle/resource_manager.py prepare` xác minh tenancy, inventory, quota, image, phiên bản Terraform và IP quản trị hiện tại. `plan` tạo stack/plan và lưu ID vào `artifacts/oracle/resource-manager/deployment.json`; không gọi lại để tạo stack trùng. `status` đọc trạng thái job. `apply` chỉ chấp nhận plan thành công, tải JSON plan và kiểm tra đúng sáu tài nguyên, chỉ create/no-op, A1 1 OCPU/6 GB, boot 50 GB/10 VPU, image/key đã xác minh và ingress SSH `/32`; Apply dùng chính plan job đã duyệt. Nếu thất bại, giữ state để điều tra; không tự destroy/recreate.
+
+Plan đầu tiên thành công và qua policy sáu tài nguyên. Apply thất bại với lỗi `500-InternalError: Out of host capacity`. Inventory sau lỗi: không có VM TestTap; đã tạo VCN, security list, Internet gateway, route table và subnet. Giữ nguyên Resource Manager state, không xóa hoặc tạo stack trùng. Chưa có public IPv4 được gán cho VM, SSH hay ứng dụng chạy. Các mục mô tả thử nghiệm Console bên dưới là lịch sử trước chuyển sang CLI.
+
+Khi thử lại sau khi capacity có sẵn: đọc stack/job/state hiện có và kiểm tra IP quản trị còn đúng, tạo plan mới trên chính stack đó, kiểm tra chỉ năm tài nguyên mạng no-op và VM create trước Apply từ plan mới. Helper hiện chặn lần Apply thứ hai; cần bổ sung luồng retry có kiểm tra state, không xóa file `deployment.json` để bỏ chặn. Không đổi shape/region/gói trả phí tự động.
+
 ## Phạm vi hiện tại
 
 Nguồn ứng dụng: develop `2181a4b5acb76b87c6c91b191d61bfe6e0b09b88`, đã tích hợp #12–#15. CI push run `49715254497` success. Bộ cấu hình `infra/oracle/` là thay đổi mới, chưa có CI/kiểm chứng Linux server. Không coi CI của develop là CI của cấu hình mới.
