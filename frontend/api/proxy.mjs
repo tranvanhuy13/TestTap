@@ -48,6 +48,7 @@ export default async function handler(req, res) {
     for (const name of ['accept', 'content-type', 'cookie', 'origin']) {
       if (req.headers[name]) headers[name] = req.headers[name]
     }
+    if (process.env.TESTTAP_GATEWAY_TOKEN) headers['x-testtap-gateway'] = process.env.TESTTAP_GATEWAY_TOKEN
     const upstream = await fetch(target, {
       method: req.method, headers, redirect: 'manual', signal: AbortSignal.timeout(15000),
       body: ['GET', 'HEAD'].includes(req.method) ? undefined : Buffer.concat(chunks),

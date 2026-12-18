@@ -109,6 +109,7 @@ jobs:
         run: |
           bash -n infra/oracle/install.sh
           bash -n infra/oracle/backup.sh
+          bash -n infra/oracle/server-smoke.sh
           uv run --locked python -m unittest discover -s infra/oracle/tests -v
       - name: Check Vercel API proxy policy
         run: node --test frontend/tests/proxy.test.mjs
