@@ -42,8 +42,8 @@ Tắt access log hoặc lọc toàn bộ query callback tại proxy/APM để kh
 | GET `/api/auth/google/callback` | Tiêu thụ state, đổi code, xác minh ID token; cấp cookie rồi redirect |
 | GET `/api/auth/me` | `{user: {id, name, email} \| null}` |
 | POST `/api/auth/logout` | `{signedOut: true}`; bắt buộc Origin đúng APP_ORIGIN |
-| GET `/api/me/attempts?offset=0&limit=20` | `{items: Result[], total}`; limit 1–100, chỉ lượt đã nộp của tài khoản |
-| GET `/api/me/statistics` | submittedCount, averageScore (null nếu chưa có bài), totalSeconds, totalQuestions, correctCount; bySubject (số lượt/điểm trung bình theo môn); recentAttempts (tối đa 8 lượt gần nhất theo thời gian, chỉ metadata/điểm) |
+| GET `/api/me/attempts?offset=0&limit=20` | `{items: Result[], total, availableSubjects}`; limit 1–100, chỉ lượt đã kết thúc của tài khoản; bộ lọc ở [thống kê tài khoản](account-statistics.md) |
+| GET `/api/me/statistics` | submittedCount, averageScore (null nếu chưa có bài), totalSeconds, totalQuestions, correctCount, incorrectCount, unansweredCount, availableSubjects; bySubject (số lượt/điểm trung bình theo môn); recentAttempts (tối đa 8 lượt gần nhất theo thời gian, chỉ metadata/điểm) |
 
 `Attempt` và `Result` mới có `accountOwned` để UI phân biệt lượt khách/tài khoản. Lượt tài khoản chỉ được đọc/sửa/nộp bởi đúng tài khoản, không thể dùng cookie khách để truy cập sau logout. Nộp lặp không tạo thêm lịch sử. Lịch sử giữ phiên bản đề cũ. Khi trình duyệt còn cookie tài khoản nhưng phiên hết hạn, tạo lượt mới trả 401 để tránh vô tình tạo bài khách.
 
