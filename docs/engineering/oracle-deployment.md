@@ -6,6 +6,8 @@ Chủ dự án đã cho phép public IPv4 và Internet route, chỉ SSH TCP 22 t
 
 Mã Terraform ở `infra/oracle/terraform/`, provider Oracle OCI 10.0.0 khóa bằng checksum. Chạy `terraform fmt -check` và `terraform validate` trước đóng ZIP bằng `python infra/oracle/bundle_resource_manager.py`. ZIP chỉ có năm file Terraform/lock; không có biến, state hoặc credentials. Runtime archive cũng loại toàn bộ thư mục Terraform.
 
+Khi cập nhật provider, chạy `terraform -chdir=infra/oracle/terraform providers lock -platform=linux_amd64 -platform=windows_amd64` và commit lockfile. CI dùng `init -lockfile=readonly`; chỉ checksum `h1` Windows không đủ cho bước validate Linux. Lỗi CI run `50311607399` đã xác định ở checksum provider, không phải test Nginx/MySQL restore.
+
 OCI CLI cục bộ nằm trong venv bị Git bỏ qua `artifacts/oracle/cli-venv/`. Session config/token và khóa SSH riêng nằm dưới `artifacts/oracle/private/`, không đưa vào Git/chat. Đăng nhập bằng `oci session authenticate`, người dùng tự hoàn tất trang xác thực CLI; đăng nhập Console Home riêng không tạo phiên CLI.
 
 Helper `python infra/oracle/resource_manager.py prepare` xác minh tenancy, inventory, quota, image, phiên bản Terraform và IP quản trị hiện tại. `plan` tạo stack/plan và lưu ID vào `artifacts/oracle/resource-manager/deployment.json`; không gọi lại để tạo stack trùng. `status` đọc trạng thái job. `apply` chỉ chấp nhận plan thành công, tải JSON plan và kiểm tra đúng sáu tài nguyên, chỉ create/no-op, A1 1 OCPU/6 GB, boot 50 GB/10 VPU, image/key đã xác minh và ingress SSH `/32`; Apply dùng chính plan job đã duyệt. Nếu thất bại, giữ state để điều tra; không tự destroy/recreate.
