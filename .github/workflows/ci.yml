@@ -155,9 +155,25 @@ jobs:
             artifacts/coverage.xml
             artifacts/acceptance/*.json
             artifacts/acceptance/*.png
+  oracle:
+    name: Oracle Nginx and MySQL restore checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Verify Linux proxy configuration and isolated restore
+        run: python3 infra/oracle/validate_containers.py
+      - name: Upload Linux deployment check results
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4, existing verified pin
+        with:
+          name: oracle-linux-validation
+          retention-days: 14
+          path: artifacts/oracle/linux-validation/results.json
   summary:
     name: CI summary
-    needs: [scope, build, test, backend]
+    needs: [scope, build, test, backend, oracle]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -169,9 +185,11 @@ jobs:
           BUILD: ${{ needs.build.result }}
           TEST: ${{ needs.test.result }}
           BACKEND: ${{ needs.backend.result }}
+          ORACLE: ${{ needs.oracle.result }}
         run: |
           test "$SCOPE" = success
           test "$BACKEND" = success
+          test "$ORACLE" = success
           if test "$FRONTEND" = true; then
             test "$BUILD" = success
             test "$TEST" = success

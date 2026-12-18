@@ -47,6 +47,7 @@ Trước mở công khai phải có đề được duyệt, backup ngoài VM và
 - Backend 44 tests: 40 đạt, 4 ca concurrency yêu cầu MySQL chưa chạy local; CI của nguồn develop đã success, chưa thay kiểm tra server ARM.
 - Worker 8/8 đạt. Shell `bash -n` và Python compile của bootstrap đạt; chưa phải cài Linux thành công.
 - Bootstrap safety 3/3 đạt. systemd-analyze trên WSL chưa qua đầy đủ vì thiếu mysql.service và đường dẫn runtime của VM; không coi là unit đã chạy thành công.
+- `python infra/oracle/validate_containers.py` đã chạy với Docker Linux x86_64: Nginx 1.24 kiểm tra cấu hình thật đạt; dump MySQL 8.0.46 đã restore vào container trống riêng và đối chiếu giá trị fixture. Container không publish cổng, không mount dữ liệu người dùng, được dọn sau kiểm tra. Kết quả JSON ghi digest image trong `artifacts/oracle/linux-validation/results.json`; CI có job riêng chạy cùng lệnh. Đây chưa phải cài VM ARM, thử timer, backup archive import hay backup ngoài VM.
 - Chưa có VM, SSH thật, chứng cứ server/backup restore, bộ đề được duyệt, OAuth hoặc URL công khai.
 
 ## Thử cấp phát và điểm dừng
@@ -58,3 +59,5 @@ Hai lần Create đều trả `API Error: Too many requests for the operation`. 
 Rà soát Git đầu lượt: #15 đã merge qua `2181a4b`, remote nguồn `codex/api-operation-guards` vẫn ở `35abc4d`. Đã kiểm tra ancestor, không PR mở dùng head/base, xóa remote nguồn và đọc lại xác nhận không còn. Giữ local vì worktree khác đang dùng; không tự merge PR nào trong lượt deploy.
 
 DOCX bàn giao mới chưa render được do runtime đi kèm thiếu `soffice.exe`; ảnh kiểm tra bootstrap local nằm tại `evidence/oracle-deployment/`, không thay cho bằng chứng server.
+
+Khi tiếp tục kiểm tra, cửa sổ Chrome Oracle trước đó không còn mở. Chưa thử lại lần thứ ba; cần mở lại Console đã đăng nhập, kiểm tra inventory/quota và lỗi hiện tại trước yêu cầu cấp phát tiếp theo.
