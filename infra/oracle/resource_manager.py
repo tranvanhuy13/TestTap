@@ -9,6 +9,7 @@ import subprocess
 from urllib.request import urlopen
 
 from orm_plan_policy import validate_plan
+from resume_policy import validate_resume, validate_resume_plan
 
 ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / 'artifacts/oracle/resource-manager'
@@ -136,6 +137,42 @@ def status():
             print(json.dumps({'job': kind, 'status': job['lifecycle-state'], 'failure': job.get('failure-details')}))
 
 
+def resume_plan():
+    context, deployment, variables = load('context.json'), load('deployment.json'), load('variables.json')
+    check_bundle(context)
+    stack = run('resource-manager', 'stack', 'get', '--stack-id', deployment['stack_id'])['data']
+    if (stack['compartment-id'] != context['compartment'] or stack['variables'] != variables
+            or stack['lifecycle-state'] != 'ACTIVE'):
+        raise RuntimeError('Existing stack scope, variables or state differs from the reviewed deployment.')
+    previous = run('resource-manager', 'job', 'get', '--job-id', deployment['apply_job_id'])['data']
+    logs = run('resource-manager', 'job', 'get-job-logs', '--job-id', deployment['apply_job_id'], '--all')['data']
+    if not any('Out of host capacity' in x.get('message', '') for x in logs):
+        raise RuntimeError('Previous failure is not a verified host capacity error.')
+    jobs = run('resource-manager', 'job', 'list', '--stack-id', deployment['stack_id'],
+               '--compartment-id', context['compartment'], '--all')['data']
+    active = [x for x in jobs if x['lifecycle-state'] not in ('SUCCEEDED', 'FAILED', 'CANCELED')]
+    run('resource-manager', 'stack', 'get-stack-tf-state', '--stack-id', deployment['stack_id'],
+        '--file', 'resume-state.json', json_output=False)
+    with urlopen('https://api.ipify.org?format=json', timeout=20) as response:
+        address = ipaddress.ip_address(json.load(response)['ip'])
+    validate_resume(deployment, previous, load('resume-state.json'), active, f'{address}/32', variables)
+    quota = run('limits', 'resource-availability', 'get', '--compartment-id', context['compartment'],
+                '--service-name', 'block-storage', '--limit-name', 'total-free-storage-gb-regional')['data']
+    cores = run('limits', 'resource-availability', 'get', '--compartment-id', context['compartment'],
+                '--service-name', 'compute', '--limit-name', 'standard-a1-core-regional-count')['data']
+    instances = run('compute', 'instance', 'list', '--compartment-id', context['compartment'], '--all')['data']
+    if quota.get('available', 0) < 50 or cores.get('used') != 0 or any(
+            x['lifecycle-state'] != 'TERMINATED' and x.get('display-name', '').startswith('testtap') for x in instances):
+        raise RuntimeError('Quota or instance inventory differs; do not retry allocation.')
+    job = run('resource-manager', 'job', 'create-plan-job', '--stack-id', deployment['stack_id'],
+              '--display-name', 'testtap-capacity-resume-plan')['data']
+    deployment['attempt_history'] = [{k: deployment[k] for k in ('plan_job_id', 'apply_job_id')}]
+    deployment.pop('apply_job_id')
+    deployment['plan_job_id'] = job['id']
+    save('deployment.json', deployment)
+    print(json.dumps({'resume_plan': job['lifecycle-state'], 'existing_stack_preserved': True}))
+
+
 def apply():
     context = load('context.json')
     check_bundle(context)
@@ -148,6 +185,8 @@ def apply():
     run('resource-manager', 'job', 'get-job-tf-plan', '--job-id', deployment['plan_job_id'],
         '--tf-plan-format', 'JSON', '--file', 'reviewed-plan.json', json_output=False)
     review = validate_plan(load('reviewed-plan.json'), load('variables.json'))
+    if deployment.get('attempt_history'):
+        validate_resume_plan(load('reviewed-plan.json'))
     save('plan-policy.json', review)
     job = run('resource-manager', 'job', 'create-apply-job', '--stack-id', deployment['stack_id'],
               '--execution-plan-strategy', 'FROM_PLAN_JOB_ID',
@@ -159,7 +198,7 @@ def apply():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('phase', choices=['prepare', 'plan', 'status', 'apply'])
+    parser.add_argument('phase', choices=['prepare', 'plan', 'status', 'apply', 'resume-plan'])
     phase = parser.parse_args().phase
     WORK.mkdir(parents=True, exist_ok=True)
-    {'prepare': prepare, 'plan': plan, 'status': status, 'apply': apply}[phase]()
+    {'prepare': prepare, 'plan': plan, 'status': status, 'apply': apply, 'resume-plan': resume_plan}[phase]()
