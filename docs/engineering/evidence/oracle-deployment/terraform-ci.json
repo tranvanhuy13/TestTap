@@ -1,0 +1,25 @@
+{
+  "run": 50312412356,
+  "source_revision": "1188f41d410eaf94ad9fcd96f0c5ad863315fda0",
+  "oracle_lines": [
+    "2026-12-18T14:11:25.3202353Z /tmp/testtap-terraform.zip: OK",
+    "2026-12-18T14:11:26.0348685Z - Installing oracle/oci v10.0.0...",
+    "2026-12-18T14:11:29.2772227Z - Installed oracle/oci v10.0.0 (signed by a HashiCorp partner, key ID 1533A49284137CEB)",
+    "2026-12-18T14:11:29.2775022Z Terraform has been successfully initialized!",
+    "2026-12-18T14:11:30.9868316Z Success! The configuration is valid."
+  ],
+  "policy_lines": [
+    "2026-12-18T14:11:26.3772132Z uv run --locked python -m unittest discover -s infra/oracle/tests -v",
+    "2026-12-18T14:11:26.5329835Z test_existing_configuration_is_never_replaced (test_initialize.InitializeTests.test_existing_configuration_is_never_replaced) ... ok",
+    "2026-12-18T14:11:26.5334521Z test_existing_database_prevents_schema_and_credential_changes (test_initialize.InitializeTests.test_existing_database_prevents_schema_and_credential_changes) ... ok",
+    "2026-12-18T14:11:26.5341564Z test_fresh_install_keeps_secrets_out_of_output_and_process_arguments (test_initialize.InitializeTests.test_fresh_install_keeps_secrets_out_of_output_and_process_arguments) ... ok",
+    "2026-12-18T14:11:26.5343976Z test_broad_or_private_administrator_range_is_rejected (test_orm_plan_policy.PlanPolicyTests.test_broad_or_private_administrator_range_is_rejected) ... ok",
+    "2026-12-18T14:11:26.5346700Z test_delete_replace_or_update_is_rejected (test_orm_plan_policy.PlanPolicyTests.test_delete_replace_or_update_is_rejected) ... ok",
+    "2026-12-18T14:11:26.5348730Z test_exact_allocation_and_ssh_only_plan_is_accepted (test_orm_plan_policy.PlanPolicyTests.test_exact_allocation_and_ssh_only_plan_is_accepted) ... ok",
+    "2026-12-18T14:11:26.5350693Z test_larger_compute_allocation_is_rejected (test_orm_plan_policy.PlanPolicyTests.test_larger_compute_allocation_is_rejected) ... ok",
+    "2026-12-18T14:11:26.5352455Z test_public_database_port_is_rejected (test_orm_plan_policy.PlanPolicyTests.test_public_database_port_is_rejected) ... ok",
+    "2026-12-18T14:11:26.5354138Z test_unexpected_resource_is_rejected (test_orm_plan_policy.PlanPolicyTests.test_unexpected_resource_is_rejected) ... ok",
+    "2026-12-18T14:11:26.5356096Z test_unverified_image_or_key_is_rejected (test_orm_plan_policy.PlanPolicyTests.test_unverified_image_or_key_is_rejected) ... ok",
+    "2026-12-18T14:11:26.5358468Z Ran 10 tests in 0.003s"
+  ]
+}

@@ -1,0 +1,49 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import handler, { backendUrl } from '../api/proxy.mjs'
+
+test('fixed HTTPS origin preserves API path and query', () => {
+  assert.equal(backendUrl('https://api.example.com', 'exams', { path: 'exams', year: '2026' }).href,
+    'https://api.example.com/api/exams?year=2026')
+})
+test('admin, traversal, encoded path and insecure upstream are rejected', () => {
+  for (const path of ['admin/crawl', '../admin', 'exams/../admin', 'exams/%2e%2e', '//evil.test']) {
+    assert.throws(() => backendUrl('https://api.example.com', path))
+  }
+  for (const origin of ['http://api.example.com', 'https://user:pass@api.example.com', 'https://api.example.com/subpath']) {
+    assert.throws(() => backendUrl(origin, 'exams'))
+  }
+})
+test('missing backend fails visibly with 503 and no caching', async () => {
+  const old = process.env.TESTTAP_API_ORIGIN
+  delete process.env.TESTTAP_API_ORIGIN
+  const result = { headers: {}, setHeader(k,v) { this.headers[k]=v }, status(s) { this.code=s; return this }, json(v) { this.body=v } }
+  try {
+    await handler({}, result)
+    assert.equal(result.code, 503)
+    assert.equal(result.headers['Cache-Control'], 'private, no-store')
+  } finally { if (old !== undefined) process.env.TESTTAP_API_ORIGIN = old }
+})
+
+test('parsed request body and opaque session cookies survive the proxy', async () => {
+  const oldOrigin = process.env.TESTTAP_API_ORIGIN
+  const oldFetch = globalThis.fetch
+  process.env.TESTTAP_API_ORIGIN = 'https://api.example.com'
+  const res = { headers: {}, setHeader(k,v) { this.headers[k]=v }, status(s) { this.code=s; return this }, send(v) { this.body=v } }
+  globalThis.fetch = async (url, init) => {
+    assert.equal(url.pathname, '/api/attempts')
+    assert.equal(init.body.toString(), '{"exam_id":"fixture"}')
+    assert.equal(init.headers.cookie, 'testtap_auth=fixture')
+    assert.equal(init.redirect, 'manual')
+    return new Response('{}', {status:201,headers:{'set-cookie':'testtap_guest=fixture; HttpOnly; Secure; SameSite=Lax'}})
+  }
+  try {
+    await handler({method:'POST',query:{path:'attempts'},body:{exam_id:'fixture'},headers:{cookie:'testtap_auth=fixture','content-type':'application/json'}},res)
+    assert.equal(res.code,201)
+    assert.match(res.headers['Set-Cookie'][0], /HttpOnly; Secure/)
+  } finally {
+    globalThis.fetch = oldFetch
+    if (oldOrigin === undefined) delete process.env.TESTTAP_API_ORIGIN
+    else process.env.TESTTAP_API_ORIGIN = oldOrigin
+  }
+})

@@ -109,7 +109,10 @@ jobs:
         run: |
           bash -n infra/oracle/install.sh
           bash -n infra/oracle/backup.sh
+          bash -n infra/oracle/server-smoke.sh
           uv run --locked python -m unittest discover -s infra/oracle/tests -v
+      - name: Check Vercel API proxy policy
+        run: node --test frontend/tests/proxy.test.mjs
       - name: Run SQLite and MySQL tests
         working-directory: backend
         env:
@@ -180,9 +183,38 @@ jobs:
           name: oracle-linux-validation
           retention-days: 14
           path: artifacts/oracle/linux-validation/results.json
+  documents:
+    name: Render DOCX handoff
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      # Project owner approved standalone headless LibreOffice in CI.
+      - name: Install headless document renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-writer poppler-utils fonts-liberation
+      - name: Render handoff and rasterize every page
+        run: |
+          mkdir -p artifacts/document-review
+          libreoffice --headless '-env:UserInstallation=file:///tmp/testtap-docx-ci' --convert-to pdf --outdir artifacts/document-review docs/design/TestTap-Thiet-ke-he-thong.docx
+          test -s artifacts/document-review/TestTap-Thiet-ke-he-thong.pdf
+          pdfinfo artifacts/document-review/TestTap-Thiet-ke-he-thong.pdf > artifacts/document-review/pdf-info.txt
+          libreoffice --version > artifacts/document-review/renderer.txt
+          pdftoppm -scale-to 1400 -png artifacts/document-review/TestTap-Thiet-ke-he-thong.pdf artifacts/document-review/page
+          test -n "$(find artifacts/document-review -name 'page-*.png' -print -quit)"
+          sha256sum docs/design/TestTap-Thiet-ke-he-thong.docx > artifacts/document-review/source.sha256
+      - name: Upload document review pages
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4, existing verified pin
+        with:
+          name: document-review
+          retention-days: 14
+          path: artifacts/document-review/
   summary:
     name: CI summary
-    needs: [scope, build, test, backend, oracle]
+    needs: [scope, build, test, backend, oracle, documents]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -195,10 +227,12 @@ jobs:
           TEST: ${{ needs.test.result }}
           BACKEND: ${{ needs.backend.result }}
           ORACLE: ${{ needs.oracle.result }}
+          DOCUMENTS: ${{ needs.documents.result }}
         run: |
           test "$SCOPE" = success
           test "$BACKEND" = success
           test "$ORACLE" = success
+          test "$DOCUMENTS" = success
           if test "$FRONTEND" = true; then
             test "$BUILD" = success
             test "$TEST" = success
