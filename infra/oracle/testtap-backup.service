@@ -1,0 +1,9 @@
+[Unit]
+Description=Consistent TestTap database and import backup
+After=mysql.service
+Requires=mysql.service
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/testtap/current/infra/oracle/backup.sh
+UMask=0077
+PrivateTmp=true
