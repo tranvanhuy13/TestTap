@@ -1,0 +1,23 @@
+[Unit]
+Description=TestTap expired attempt worker
+After=mysql.service testtap-api.service
+Requires=mysql.service
+
+[Service]
+User=testtap
+Group=testtap
+WorkingDirectory=/opt/testtap/current
+EnvironmentFile=/etc/testtap/app.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/testtap/current/.venv/bin/python -m backend.app.cli worker
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/testtap
+
+[Install]
+WantedBy=multi-user.target
