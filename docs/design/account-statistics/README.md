@@ -11,7 +11,7 @@ Bộ SVG local là phương án bàn giao trong khi bị chặn. Có 9 màn, 587
 - Font thiết kế: Inter, fallback Segoe UI. Màu và radius lấy từ `frontend/src/styles.css`: brand `#0b6b50`, brand-dark `#07503d`, tint `#edf7f1`, canvas `#f6f8f6`, text `#202923`, muted `#66706b`, line `#e2e7e3`, red `#a33030`; bo góc 8 px, nút 6 px.
 - Giữ logo BookOpen, tên TestTap, ba mục Thư viện đề/Lịch sử/Tiến bộ, nút tài khoản và footer hiện có. Icon dùng lại Lucide đang được frontend sử dụng; không thêm thư viện hoặc font vào ứng dụng.
 - PC: khoảng cách lề 48 px, KPI bốn cột, điểm qua từng bài bên trái/phân bố câu trả lời bên phải; kết quả theo môn và giải thích phía dưới. Ưu tiên 1440/1280 px.
-- Mobile 390 px: lề 20 px, KPI hai cột; biểu đồ và phân bố xếp dọc. Lịch sử dùng card để tránh bảng tràn ngang; đây là bố cục đề xuất, frontend hiện còn bảng cuộn.
+- Mobile 390 px: lề 20 px, KPI hai cột; biểu đồ và phân bố xếp dọc. Lịch sử dùng card để tránh bảng tràn ngang; bố cục card đã áp dụng vào frontend trong lượt tiếp tục #17; bảng desktop được ẩn bằng breakpoint.
 - Bộ lọc theo môn và 7 ngày/30 ngày/toàn bộ, UTC+7, không thêm chức năng ngoài phạm vi MVP. Lịch sử minh họa đúng 20 lượt/trang, tổng 24 lượt. Các màn dùng dữ liệu tổng hợp, không phải dữ liệu tài khoản thật.
 - Chỉ số có tên/đơn vị, nhãn đúng/sai/bỏ trống và số phần trăm; điểm 0 không được dùng thay trạng thái rỗng. Chưa tuyên bố đạt kiểm toán accessibility đầy đủ.
 
@@ -48,4 +48,4 @@ Lệnh render dùng agent-browser từ dependency frontend, chỉ mở server lo
 3. Kiểm tra text sau import và dựng lại lớp text/component nếu importer outline chữ; tái sử dụng header, button, input, card và token của file. SVG chưa có auto-layout Figma hoặc liên kết library.
 4. Kiểm tra crop, overlap, typography, responsive; trả link node mới và preview Figma. Chỉ khi đó mới đánh dấu cập nhật Figma hoàn tất.
 
-PR #17 chứa thiết kế nguồn, preview và bàn giao. Bố cục này chưa được áp dụng vào mã frontend trong lượt thiết kế; không ghi nhận hình thiết kế là ảnh sản phẩm đã triển khai.
+PR #17 chứa thiết kế nguồn, preview và bàn giao. Lượt tiếp tục đã áp dụng cấu trúc bố cục vào frontend: KPI riêng, biểu đồ/phân bố hai cột, lịch sử mobile card và placeholder khi tải. Ảnh ứng dụng mới nằm ở `docs/engineering/evidence/account-statistics-applied/`; ảnh trong thư mục previews vẫn là thiết kế, không thay bằng chứng sản phẩm. Không tuyên bố pixel-perfect với canvas Figma vì chưa ghi/đọc lại được canvas.

@@ -28,3 +28,61 @@
 @media (max-width: 600px) { .login-card { margin: 24px auto; padding: 24px 18px; } }
 
 .report-filters{display:flex;align-items:flex-end;flex-wrap:wrap;gap:20px;margin-bottom:24px}.report-filters label{display:flex;flex-direction:column;gap:8px;font-size:14px}.report-filters select{min-width:180px}.report-filters p{font-size:12px;padding-bottom:10px}.report-note{font-size:13px;color:var(--muted);margin-bottom:24px}.answer-distribution{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:24px 0}.answer-distribution strong{display:block;font-size:14px;margin-bottom:12px}.chart-section{margin-bottom:36px}.chart-row small{display:block;font-size:11px;margin-top:6px}.chart-row{grid-template-columns:minmax(150px,210px) minmax(40px,1fr) 75px}.history-toolbar{align-items:center;margin-top:24px}.report-filters select,.history-toolbar button{min-height:44px}@media(max-width:760px){.answer-distribution{grid-template-columns:1fr}.report-filters{gap:14px}.report-filters label{flex:1;min-width:140px}.report-filters select{min-width:0;width:100%}.chart-row{grid-template-columns:minmax(95px,130px) minmax(30px,1fr) 65px}}
+
+.account-page .progress-summary{padding:0;background:transparent;gap:24px;margin:32px 0 40px}
+.account-page .progress-summary>div{background:var(--tint);padding:22px 24px;border:0;border-radius:var(--radius);gap:16px;min-width:0}
+.account-page .progress-summary span,.account-page .progress-summary small{color:var(--muted)}
+.account-page .progress-summary strong{font-size:32px;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.account-page .report-main-grid{display:grid;grid-template-columns:minmax(0,1fr) 336px;gap:32px;margin-bottom:40px;align-items:start}
+.account-page .report-main-grid .chart-section{margin-bottom:0;min-width:0}
+.account-page .chart-row{grid-template-columns:minmax(130px,190px) minmax(32px,1fr) 68px;gap:16px}
+.account-page .chart-row>a{font-size:13px;color:var(--text,#202923);white-space:normal;overflow-wrap:anywhere;line-height:1.6}
+.account-page .chart-row small{font-size:12px;color:var(--muted)}
+.account-page .chart-track{height:16px}
+.account-page .chart-row>strong{font-size:13px;white-space:nowrap}
+.account-page .answer-panel{padding:24px;background:var(--canvas);border-radius:var(--radius)}
+.account-page .answer-panel h2{font-size:20px;margin-bottom:12px}
+.account-page .answer-panel>p{font-size:13px}
+.account-page .answer-distribution{grid-template-columns:1fr;gap:26px;margin:28px 0}
+.account-page .answer-distribution strong{font-size:14px;line-height:1.7}
+.account-page .pooled-ratio{color:var(--brand);font-weight:600;margin-top:20px}
+.account-page .report-explanation{color:var(--muted);font-size:13px;line-height:1.7}
+.account-page .report-explanation p{margin:10px 0}
+.account-page .report-explanation .button{margin-top:18px}
+.account-page .history-search-row{display:flex;align-items:center;gap:24px;justify-content:space-between;margin:24px 0 32px}
+.account-page .history-search-row .history-toolbar{display:flex;flex:1;max-width:720px;gap:12px;margin:0}
+.account-page .history-search-row .search-field{max-width:none;flex:1}
+.account-page .history-search-row>.table-action{flex-shrink:0;min-height:44px}
+.account-page .history-table th{font-size:12px}
+.account-page .history-table td{font-size:13px}
+.account-page .history-table small{font-size:12px;color:var(--muted)}
+.account-page .history-cards{display:none;list-style:none;margin:0;padding:0}
+.account-page .report-note{margin-top:32px}
+.report-loading{color:var(--muted);margin:32px 0}
+.report-loading-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin:24px 0 32px}
+.report-loading-summary>div,.report-loading-chart{background:var(--canvas);border-radius:var(--radius);height:112px}
+.report-loading-chart{height:260px}
+.session-expired-note{background:var(--tint);color:var(--brand);padding:16px;border-radius:var(--radius);margin:16px 0}
+@media(max-width:1050px){.account-page .report-main-grid{grid-template-columns:minmax(0,1fr) 280px;gap:24px}.account-page .chart-row{grid-template-columns:minmax(110px,150px) minmax(30px,1fr) 60px;gap:10px}.account-page .history-search-row{flex-wrap:wrap}.account-page .history-search-row .history-toolbar{max-width:none}}
+@media(max-width:760px){
+  .account-page .progress-summary{gap:16px;margin:24px 0 36px}
+  .account-page .progress-summary>div{padding:20px;gap:20px}
+  .account-page .progress-summary strong{font-size:30px}
+  .account-page .report-main-grid{grid-template-columns:1fr;gap:36px}
+  .account-page .chart-row{grid-template-columns:minmax(88px,110px) minmax(30px,1fr) 60px}
+  .account-page .chart-row>a{font-size:12px}
+  .account-page .history-desktop{display:none}
+  .account-page .history-cards{display:grid;gap:16px}
+  .account-page .history-cards>li{padding:18px 16px;border:1px solid var(--line);border-radius:var(--radius);min-width:0}
+  .account-page .history-cards h2{font-size:15px;line-height:1.6;overflow-wrap:anywhere;margin-bottom:18px}
+  .account-page .history-cards p{font-size:12px}
+  .account-page .history-card-metrics{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:20px 0 10px;font-size:12px}
+  .account-page .history-card-metrics strong{font-size:14px;color:var(--brand)}
+  .account-page .history-card-metrics span{color:var(--muted)}
+  .account-page .history-cards .table-action{min-height:44px;font-size:13px}
+  .account-page .history-search-row{gap:14px;flex-direction:column;align-items:stretch}
+  .account-page .history-search-row>.table-action{align-self:flex-start}
+  .account-page .history-search-row .history-toolbar{flex-wrap:nowrap;gap:12px;width:100%}
+  .account-page .history-search-row .search-field{flex-basis:0}
+  .report-loading-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+}

@@ -1,6 +1,6 @@
 # Thống kê tài khoản MVP
 
-Phần mở rộng trên develop `2181a4b`: bộ lọc chung cho Lịch sử và Tiến bộ, tìm theo tên đề, phân bố câu trả lời và ngày nộp hiển thị trong biểu đồ. Auth và UI tài khoản đã có trên develop; không tạo lại PR #6/#7. Google OAuth thật vẫn chưa nghiệm thu khi chưa có client.
+Phần mở rộng trên develop `2181a4b`: bộ lọc chung cho Lịch sử và Tiến bộ, tìm theo tên đề, phân bố câu trả lời và ngày nộp hiển thị trong biểu đồ. Auth và UI tài khoản đã có trên develop; không tạo lại PR #6/#7. Google OAuth client local đã được bổ sung ở #24; nghiệm thu tài khoản bằng Google thật theo luồng thống kê cần ghi riêng theo revision.
 
 ## Quy tắc dữ liệu
 
@@ -27,10 +27,17 @@ Bộ lọc lưu trên URL để reload/back giữ lựa chọn. Đổi bộ lọ
 - Local: build/typecheck frontend, API demo 1/1; backend 46 ca, 4 ca MySQL concurrency bỏ qua. Test mới kiểm tra UTC+7 (cả phần giây tại ranh giới), bộ lọc kết hợp, wildcard tìm kiếm, phân trang, điểm 0, chưa có bài, hết giờ và nộp lặp. Các test quyền chéo tài khoản/khách hiện có tiếp tục chạy.
 - `scripts/account_ui_acceptance.py`: chạy bản build thật với **API fixture tổng hợp** trên loopback; không tạo phiên hoặc sửa DB ứng dụng. Kiểm tra bộ lọc/rỗng, tìm kiếm bằng Enter từ trang 2, lỗi/thử lại, API 401 giữa phiên; 1440×1000, 1280×900 và 390×844 không tràn ngang trang. Đây không phải kiểm chứng Google hoặc web/API/MySQL liền mạch.
 - Chạy: `npm ci`, `npm run build` trong frontend, rồi `uv run --locked python scripts/account_ui_acceptance.py` từ root. CI chạy thêm bộ UI này sau E2E khách/MySQL có sẵn và tải ảnh/JSON lên artifact.
-- MySQL local chưa chạy trong lượt này; kết quả MySQL/CI cuối phải đọc trên HEAD của PR. Chưa có OAuth client thật nên chưa nghiệm thu Google, chuyển thiết bị hoặc quy trình nộp bài tài khoản qua browser với Google thật.
+- Snapshot kiểm thử 18/12/2026: MySQL local chưa chạy trong lượt đầu; kết quả MySQL/CI cuối phải đọc trên HEAD của PR. Chưa có OAuth client thật nên chưa nghiệm thu Google, chuyển thiết bị hoặc quy trình nộp bài tài khoản qua browser với Google thật.
 - Thống kê còn tổng hợp JSON kết quả trong bộ nhớ sau lọc; chưa có thử tải tài khoản nhiều nghìn lượt. Chưa thêm chỉ mục JSON hoặc bảng tổng hợp trước khi có số đo.
 - Chưa thêm phân tích chủ đề/kỹ năng, mục tiêu, chuỗi ngày học hoặc dự đoán điểm.
 
 ## Rà soát nhánh đầu lượt 18/12/2026
 
 GitHub xác nhận #1–#15 đã merge; chỉ #16 Oracle còn mở trước lượt thống kê. Remote chỉ có main, develop và codex/oracle-deployment; các nhánh nguồn merged không còn. Giữ nhánh Oracle vì PR đang mở, không có nhánh remote merged cần xóa. Các nhánh local cũ giữ nguyên, một số đang được worktree khác sử dụng. PR thống kê tách từ develop, độc lập #16; không merge hoặc triển khai trong lượt này.
+
+
+## Tiếp tục áp dụng thiết kế — 19/12/2026
+
+Giao diện đã dùng KPI card riêng và biểu đồ/phân bố hai cột ở PC, một cột ở mobile; lịch sử mobile dùng card, giữ 20 lượt/trang và quyền xem lại bài. Search và bộ lọc không đổi API. Placeholder có role status, không giả dữ liệu khi tải. API 401 hiển thị thông báo hết phiên; modal Google giữ đích Lịch sử/Tiến bộ bằng allowlist hiện có.
+
+Build/typecheck, API demo và bộ QA UI mở rộng đã đạt local; bổ sung giữ request để chụp loading, kiểm tra ô tìm mobile đủ rộng và returnTo của modal. Ảnh thật với API fixture: `evidence/account-statistics-applied/`. Google thật là luồng kiểm chứng riêng bằng tài khoản người dùng tự đăng nhập trên MySQL QA; không ghép với kết quả fixture. Figma vẫn bị quota MCP chặn trong lần kiểm tra lại, chưa có node mới.

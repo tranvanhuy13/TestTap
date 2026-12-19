@@ -18,8 +18,9 @@ OUTPUT = ROOT / "artifacts/account-ui"
 
 def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    state = {"error": False, "expired": False}
-    rows = [{"id": f"synthetic-{i}", "exam": {"title": f"Bài luyện tổng hợp {i + 1}", "subject": "english"},
+    state = {"error": False, "expired": False, "delay": True}
+    ready = threading.Event()
+    rows = [{"id": f"synthetic-{i}", "exam": {"title": f"Bài luyện tổng hợp {i + 1}", "subject": "english", "questionCount": 10},
              "score": i % 11, "elapsedSeconds": 300 + i, "submittedAt": f"2026-12-{18 - i % 8:02}T05:00:00Z"}
             for i in range(24)]
 
@@ -34,9 +35,14 @@ def main():
             url = urlparse(self.path)
             if url.path.startswith("/api/"):
                 params = parse_qs(url.query)
+                if url.path == "/api/me/statistics" and state["delay"]:
+                    ready.wait(timeout=10)
                 status = 200
                 if url.path == "/api/auth/me":
                     result = {"user": None if state["expired"] else {"id": "ui-fixture", "name": "Học viên QA", "email": "qa@example.test"}}
+                elif url.path == "/api/auth/google/start":
+                    state["returnTo"] = params.get("returnTo", [""])[0]
+                    result = {"url": "/__fixture_google_start"}
                 elif state["expired"]:
                     status, result = 401, {"message": "Phiên đăng nhập đã hết hạn."}
                 elif state["error"]:
@@ -102,7 +108,12 @@ def main():
         base = f"http://127.0.0.1:{server.server_port}"
         call("set", "viewport", "1440", "1000")
         call("open", base + "/progress")
+        wait_text("Đang tải kết quả")
+        picture("progress-loading")
+        state["delay"] = False
+        ready.set()
         wait_text("Phân bố câu trả lời")
+        checks.append("Loading placeholder before statistics arrives")
         tree = snapshot()
         assert "7 ngày gần đây" in tree and "Môn học" in tree
         picture("progress-desktop")
@@ -139,18 +150,36 @@ def main():
             assert "Phân bố câu trả lời" in call("eval", "document.body.innerText")["result"]
             assert call("eval", "document.documentElement.scrollWidth <= window.innerWidth")["result"]
             picture(f"progress-{width}")
+        call("open", base + "/history")
+        wait_text("1–20 / 24 bài")
+        tree = snapshot()
+        assert "Xem kết quả và lời giải" in tree
+        assert call("eval", "document.documentElement.scrollWidth <= window.innerWidth")["result"]
+        assert call("eval", "getComputedStyle(document.querySelector('.history-desktop')).display === 'none'")["result"]
+        assert call("eval", "document.querySelector('input[name=search]').getBoundingClientRect().width >= 160")["result"]
+        picture("history-mobile")
+        call("open", base + "/progress")
+        wait_text("Phân bố câu trả lời")
         checks.append("Desktop 1440/1280 and mobile 390 without page overflow")
         tree = snapshot()
         state["expired"] = True
         call("select", ref(tree, "combobox", "Thời gian"), "30d")
         wait_text("Đăng ký / Đăng nhập")
         assert "Tiếp tục với Google" in snapshot()
+        wait_text("Phiên đăng nhập đã hết hạn")
+        picture("session-expired")
         checks.append("Expired account returns to login")
+        tree = snapshot()
+        call("click", ref(tree, "button", "Tiếp tục với Google"))
+        call("wait", "--fn", "location.pathname === '/__fixture_google_start'")
+        assert state["returnTo"] == "/progress"
+        checks.append("Expired-session modal preserves progress return destination")
         errors = call("errors")
         assert not errors.get("errors"), errors
         (OUTPUT / "results.json").write_text(json.dumps({"checks": checks, "mode": "synthetic-api-fixtures"}, ensure_ascii=False, indent=2), encoding="utf-8")
         print(json.dumps({"checks": checks}, ensure_ascii=False))
     finally:
+        ready.set()
         call("close")
         server.shutdown()
         server.server_close()
