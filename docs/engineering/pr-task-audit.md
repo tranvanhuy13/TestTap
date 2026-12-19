@@ -1,3 +1,8 @@
+# Rà soát mới nhất
+
+Xem [checklist PR #1–#24 ngày 19/12/2026](pr-checklist-audit-2026-12-19.md).
+Nội dung bên dưới giữ nguyên làm lịch sử, không dùng làm trạng thái hiện tại.
+
 # Cập nhật resolve conflict và merge #12 — 15/12/2026
 
 Chủ dự án đã cấp quyền tự merge. Develop `72105ac` đã chứa #11; #12 đang hợp nhất nền mới. Xung đột duy nhất ở DOCX được ghép giữ nguyên bàn giao #11 và audit #12. Kết quả CI mới, SHA merge và dọn nhánh được ghi sau khi xác minh trong mô tả PR. Không suy approval từ merge. Các phần chưa tick bên dưới tiếp tục thiếu bằng chứng; chỉ tích hợp/dọn nhánh có thể hoàn tất sau merge.
