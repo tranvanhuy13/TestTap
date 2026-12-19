@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="1000" viewBox="0 0 390 1000" role="img" aria-labelledby="title desc">
+<title id="title">session-expired-390</title><desc id="desc">Thiết kế TestTap, dữ liệu tổng hợp; các lớp text và vector, không có ảnh raster.</desc>
+<rect width="100%" height="100%" fill="#fff"/>
+<g data-layer="Header / TestTap shared navigation">
+<g transform="translate(20 23) scale(1.0833333333333333)" fill="none" stroke="#0b6b50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></g>
+<text x="57" y="44" font-family="Inter, Segoe UI, sans-serif" font-size="25" font-weight="700" fill="#0b6b50" text-anchor="start">TestTap.</text>
+<rect x="254" y="17" width="116" height="44" rx="6" fill="white" stroke="#e2e7e3"/>
+<text x="312.0" y="45" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="600" fill="#0b6b50" text-anchor="middle">Đăng nhập</text>
+<text x="20" y="94" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#66706b" text-anchor="start">Thư viện đề</text>
+<text x="132" y="94" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#66706b" text-anchor="start">Lịch sử</text>
+<text x="224" y="94" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="600" fill="#0b6b50" text-anchor="start">Tiến bộ</text>
+<rect x="224" y="113" width="56" height="3" rx="0" fill="#0b6b50"/>
+<rect x="0" y="116" width="390" height="1" rx="0" fill="#e2e7e3"/>
+</g>
+<g data-layer="Session expired / account guard">
+<text x="20" y="169" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="600" fill="#0b6b50" text-anchor="start">TÀI KHOẢN TESTTAP</text>
+<text x="20" y="211" font-family="Inter, Segoe UI, sans-serif" font-size="27" font-weight="700" fill="#202923" text-anchor="start">Đăng ký / Đăng nhập</text>
+<text x="20" y="252" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#66706b" text-anchor="start">Phiên đăng nhập đã hết hạn.</text>
+<text x="20" y="276" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#66706b" text-anchor="start">Đăng nhập lại để xem tiến bộ của bạn.</text>
+<rect x="20" y="319" width="350" height="155" rx="8" fill="#edf7f1"/>
+<text x="40" y="351" font-family="Inter, Segoe UI, sans-serif" font-size="15" font-weight="600" fill="#0b6b50" text-anchor="start">Bạn vẫn có thể làm bài ngay.</text>
+<text x="40" y="389" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="400" fill="#66706b" text-anchor="start">Khách được làm bài và xem kết quả.</text>
+<text x="40" y="413" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="400" fill="#66706b" text-anchor="start">Lịch sử và thống kê cần tài khoản.</text>
+<text x="40" y="437" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="400" fill="#66706b" text-anchor="start">Bài khách không tự chuyển vào tài khoản.</text>
+<rect x="20" y="502" width="350" height="44" rx="6" fill="white" stroke="#e2e7e3"/>
+<text x="195.0" y="530" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="600" fill="#0b6b50" text-anchor="middle">Tiếp tục với Google</text>
+<rect x="20" y="564" width="350" height="44" rx="6" fill="white" stroke="#e2e7e3"/>
+<text x="195.0" y="592" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="600" fill="#0b6b50" text-anchor="middle">Tiếp tục làm bài khách</text>
+<text x="20" y="655" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#66706b" text-anchor="start">Sau đăng nhập, quay lại trang Tiến bộ.</text>
+</g>
+<g data-layer="Footer / shared">
+<rect x="20" y="924" width="350" height="1" rx="0" fill="#e2e7e3"/>
+<text x="20" y="961" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#0b6b50" text-anchor="start">TestTap</text>
+<text x="103" y="961" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="400" fill="#66706b" text-anchor="start">Một bài ngắn. Một bước tiến.</text>
+</g>
+</svg>

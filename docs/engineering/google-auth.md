@@ -2,7 +2,7 @@
 
 ## Phạm vi
 
-Backend có Google OIDC Authorization Code + PKCE S256, state và nonce một lần; cookie phiên TestTap lưu hash trong DB và hết hạn tuyệt đối sau 7 ngày. Định danh bằng Google `sub`, không ghép tài khoản bằng email. Chỉ xin `openid email profile`, không lưu Google access/refresh token. Chưa xác minh đăng nhập thật với Google vì chưa có OAuth client.
+Backend có Google OIDC Authorization Code + PKCE S256, state và nonce một lần; cookie phiên TestTap lưu hash trong DB và hết hạn tuyệt đối sau 7 ngày. Định danh bằng Google `sub`, không ghép tài khoản bằng email. Chỉ xin `openid email profile`, không lưu Google access/refresh token. Ngày 19/12/2026 đã cấu hình client local và kiểm tra chuyển tới trang Google đăng nhập mang tên TestTap; callback sau đăng nhập thật vẫn chưa được xác minh. Xem [bằng chứng và giới hạn](evidence/oauth-local/README.md).
 
 Khách chỉ chọn đề, làm bài và xem kết quả/lời giải của lượt thuộc phiên khách. Lịch sử, thống kê và chức năng tài khoản yêu cầu đăng nhập; giao diện đưa khách đến đăng nhập rồi quay lại chức năng đã chọn. Không tự nhập lịch sử trình duyệt hoặc chuyển lượt khách sang tài khoản. Lượt đã bắt đầu giữ chủ sở hữu, phiên bản và hạn nộp ban đầu.
 
@@ -19,6 +19,39 @@ Thiếu cấu hình, endpoint bắt đầu trả 503 với thông báo tiếng V
 Nguồn: [Google OIDC](https://developers.google.com/identity/openid-connect/openid-connect), [PyJWT](https://pyjwt.readthedocs.io/en/stable/usage.html).
 
 ## Nâng cấp database và chạy
+
+### Chạy local bằng file client JSON
+
+Tải JSON của OAuth client **Web application**, lưu tại
+`backend/.env.google-client.json` (được `.env.*` bỏ qua trong Git).
+Client phải có redirect URI `http://127.0.0.1:5173/api/auth/google/callback`
+trước khi tải JSON. Không đưa file này vào Git, chat hoặc biến `VITE_*`.
+
+Từ root repository, cài dependency bằng `uv sync --locked`, đặt `DATABASE_URL`
+của MySQL local rồi kiểm tra cấu hình và chạy API:
+
+```powershell
+$env:DATABASE_URL='mysql+pymysql://testtap:MAT_KHAU@127.0.0.1:3306/testtap?charset=utf8mb4'
+uv run --locked python scripts/run_google_oauth_local.py --check
+uv run --locked python scripts/run_google_oauth_local.py
+```
+
+Thay mật khẩu mẫu bằng cấu hình riêng của máy. Script không tự đọc `.env`.
+Dùng `--client-json <đường-dẫn>` nếu file ở ngoài checkout; bảo đảm vị trí đó
+không bị theo dõi bởi Git. `--check` chỉ kiểm tra định dạng và callback,
+không kết nối MySQL/Google hoặc xác minh secret còn hiệu lực.
+
+Script nạp secret vào môi trường process API, không in hay ghi lại secret;
+chỉ lắng nghe `127.0.0.1:8000`, tắt access log, cố định APP_ORIGIN/callback
+ở `127.0.0.1:5173` và COOKIE_SECURE=false cho HTTP loopback. Chỉ dùng local.
+Không tự migration; database cũ cần sao lưu, dừng API/worker và nâng cấp schema
+theo phần bên dưới trước khi khởi động.
+
+Ở terminal khác, vào `frontend/`, chạy `npm ci` rồi `npm run dev` và mở
+`http://127.0.0.1:5173/login`. Callback qua proxy frontend cổng 5173;
+không dùng cổng 8000 hoặc trộn `localhost` với `127.0.0.1`.
+
+### Nâng cấp schema
 
 Ứng dụng chỉ chấp nhận `DATABASE_URL` dạng `mysql+pymysql://`; không có fallback SQLite. SQLite trong unit test là môi trường kiểm tra cô lập qua factory truyền tường minh, không phải lựa chọn database của ứng dụng. QA tích hợp đã chạy trên dịch vụ MySQL80 8.0.46 của máy bằng database/tài khoản thử nghiệm riêng có quyền giới hạn, theo chỉ định chủ dự án. CI dùng image MySQL 8.0.46.
 
