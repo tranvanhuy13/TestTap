@@ -1,0 +1,97 @@
+[
+  {
+    "event": "oauth_callback_failed",
+    "reason": "invalid_identity_response",
+    "errorType": "ImmatureSignatureError"
+  },
+  {
+    "event": "request",
+    "method": "GET",
+    "route": "/api/auth/google/callback",
+    "status": 303
+  },
+  {
+    "event": "request",
+    "method": "GET",
+    "route": "/api/auth/google/callback",
+    "status": 303
+  },
+  {
+    "event": "request",
+    "method": "GET",
+    "route": "/api/me/statistics",
+    "status": 200
+  },
+  {
+    "event": "request",
+    "method": "GET",
+    "route": "/api/me/statistics",
+    "status": 200
+  },
+  {
+    "event": "request",
+    "method": "POST",
+    "route": "/api/attempts/{attempt_id}/submit",
+    "status": 200
+  },
+  {
+    "event": "request",
+    "method": "GET",
+    "route": "/api/attempts/{attempt_id}/result",
+    "status": 200
+  },
+  {
+    "event": "request",
+    "method": "GET",
+    "route": "/api/me/statistics",
+    "status": 200
+  },
+  {
+    "event": "request",
+    "method": "GET",
+    "route": "/api/me/attempts",
+    "status": 200
+  },
+  {
+    "event": "request",
+    "method": "GET",
+    "route": "/api/me/attempts",
+    "status": 200
+  },
+  {
+    "event": "request",
+    "method": "GET",
+    "route": "/api/me/statistics",
+    "status": 200
+  },
+  {
+    "event": "request",
+    "method": "GET",
+    "route": "/api/me/statistics",
+    "status": 200
+  },
+  {
+    "event": "request",
+    "method": "GET",
+    "route": "/api/attempts/{attempt_id}/result",
+    "status": 200
+  },
+  {
+    "event": "request",
+    "method": "POST",
+    "route": "/api/auth/logout",
+    "status": 200
+  },
+  {
+    "event": "request",
+    "method": "GET",
+    "route": "/api/attempts/{attempt_id}/result",
+    "status": 404
+  },
+  {
+    "event": "request",
+    "method": "GET",
+    "route": "/api/attempts/{attempt_id}/result",
+    "status": 404
+  }
+]

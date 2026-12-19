@@ -22,6 +22,8 @@ function Application() {
   const [logoutError, setLogoutError] = useState(''), [signingOut, setSigningOut] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
+  const requestedPage = location.pathname === '/login' ? new URLSearchParams(location.search).get('next') : location.pathname
+  const accountReturnTo = requestedPage === '/history' || requestedPage === '/progress' ? requestedPage : '/'
   async function signOut() {
     setSigningOut(true); setLogoutError('')
     try { await logout() } catch (error) { setLogoutError((error as Error).message); setSigningOut(false) }
@@ -37,7 +39,7 @@ function Application() {
     <Route path="*" element={<main id="main" className="empty-state"><h1>Trang này chưa có ở đây</h1><p>Quay lại thư viện để chọn bài luyện tập.</p><Link className="button button-primary" to="/">Về thư viện đề<ArrowRight size={16} /></Link></main>} />
     </Routes><footer className="site-footer"><Link className="footer-brand" to="/">TestTap</Link><p>Một bài ngắn. Một bước tiến.</p><span>Luyện tập không cần tài khoản</span></footer>
     {accountOpen || new URLSearchParams(location.search).get('auth') === 'failed' ? <Modal title={user ? 'Tài khoản của bạn' : 'Đăng ký / Đăng nhập'} onClose={() => { setAccountOpen(false); if (location.search.includes('auth=failed')) navigate(location.pathname, { replace: true }) }}>
-      {user ? <><p><strong>{user.name}</strong></p><p className="muted">{user.email}</p><Link className="button button-secondary full-width" to="/history" onClick={() => setAccountOpen(false)}>Lịch sử làm bài</Link><Link className="button button-secondary full-width" to="/progress" onClick={() => setAccountOpen(false)}>Tiến bộ của tôi</Link>{location.pathname.startsWith('/attempts/') ? <p className="notice">Nếu đăng xuất, bạn cần đăng nhập lại để tiếp tục bài tài khoản. Thời gian làm bài vẫn chạy.</p> : null}{logoutError ? <p role="alert" className="inline-error">{logoutError}</p> : null}<button className="button button-ghost full-width" disabled={signingOut} onClick={() => void signOut()}>{signingOut ? 'Đang đăng xuất…' : 'Đăng xuất'}</button></> : <LoginPanel onClose={() => setAccountOpen(false)} />}
+      {user ? <><p><strong>{user.name}</strong></p><p className="muted">{user.email}</p><Link className="button button-secondary full-width" to="/history" onClick={() => setAccountOpen(false)}>Lịch sử làm bài</Link><Link className="button button-secondary full-width" to="/progress" onClick={() => setAccountOpen(false)}>Tiến bộ của tôi</Link>{location.pathname.startsWith('/attempts/') ? <p className="notice">Nếu đăng xuất, bạn cần đăng nhập lại để tiếp tục bài tài khoản. Thời gian làm bài vẫn chạy.</p> : null}{logoutError ? <p role="alert" className="inline-error">{logoutError}</p> : null}<button className="button button-ghost full-width" disabled={signingOut} onClick={() => void signOut()}>{signingOut ? 'Đang đăng xuất…' : 'Đăng xuất'}</button></> : <LoginPanel returnTo={accountReturnTo} onClose={() => setAccountOpen(false)} />}
     </Modal> : null}
   </>
 }

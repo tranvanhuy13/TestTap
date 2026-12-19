@@ -1,0 +1,79 @@
+{
+  "status": "local-svg-handoff-not-synced-to-figma",
+  "tokens": {
+    "brand": "#0b6b50",
+    "brand-dark": "#07503d",
+    "tint": "#edf7f1",
+    "text": "#202923",
+    "muted": "#66706b",
+    "canvas": "#f6f8f6",
+    "line": "#e2e7e3",
+    "red": "#a33030",
+    "red-tint": "#fff0ed"
+  },
+  "screens": [
+    {
+      "file": "progress-1440-populated.svg",
+      "width": 1440,
+      "height": 1480,
+      "textLayers": 75,
+      "rasterImages": 0
+    },
+    {
+      "file": "progress-1280-populated.svg",
+      "width": 1280,
+      "height": 1480,
+      "textLayers": 75,
+      "rasterImages": 0
+    },
+    {
+      "file": "progress-390-populated.svg",
+      "width": 390,
+      "height": 2160,
+      "textLayers": 76,
+      "rasterImages": 0
+    },
+    {
+      "file": "history-1440.svg",
+      "width": 1440,
+      "height": 2580,
+      "textLayers": 151,
+      "rasterImages": 0
+    },
+    {
+      "file": "history-390.svg",
+      "width": 390,
+      "height": 4400,
+      "textLayers": 129,
+      "rasterImages": 0
+    },
+    {
+      "file": "progress-1440-loading.svg",
+      "width": 1440,
+      "height": 1000,
+      "textLayers": 19,
+      "rasterImages": 0
+    },
+    {
+      "file": "progress-1440-empty.svg",
+      "width": 1440,
+      "height": 1000,
+      "textLayers": 22,
+      "rasterImages": 0
+    },
+    {
+      "file": "progress-1440-error.svg",
+      "width": 1440,
+      "height": 1000,
+      "textLayers": 22,
+      "rasterImages": 0
+    },
+    {
+      "file": "session-expired-390.svg",
+      "width": 390,
+      "height": 1000,
+      "textLayers": 18,
+      "rasterImages": 0
+    }
+  ]
+}

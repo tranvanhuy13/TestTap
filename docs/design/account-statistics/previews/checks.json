@@ -1,0 +1,38 @@
+[
+  {
+    "screen": "progress-1440-populated.svg",
+    "textWithinCanvas": true
+  },
+  {
+    "screen": "progress-1280-populated.svg",
+    "textWithinCanvas": true
+  },
+  {
+    "screen": "progress-390-populated.svg",
+    "textWithinCanvas": true
+  },
+  {
+    "screen": "history-1440.svg",
+    "textWithinCanvas": true
+  },
+  {
+    "screen": "history-390.svg",
+    "textWithinCanvas": true
+  },
+  {
+    "screen": "progress-1440-loading.svg",
+    "textWithinCanvas": true
+  },
+  {
+    "screen": "progress-1440-empty.svg",
+    "textWithinCanvas": true
+  },
+  {
+    "screen": "progress-1440-error.svg",
+    "textWithinCanvas": true
+  },
+  {
+    "screen": "session-expired-390.svg",
+    "textWithinCanvas": true
+  }
+]

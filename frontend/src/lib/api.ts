@@ -20,8 +20,8 @@ export const api = {
   me: (signal?: AbortSignal) => request<{ user: User | null }>('/auth/me', { signal }),
   google: (returnTo: string) => request<{ url: string }>(`/auth/google/start?redirect=false&returnTo=${encodeURIComponent(returnTo)}`),
   logout: () => request<{ signedOut: boolean }>('/auth/logout', { method: 'POST' }),
-  history: (offset = 0, signal?: AbortSignal) => request<{ items: Result[]; total: number }>(`/me/attempts?offset=${offset}&limit=20`, { signal }),
-  statistics: (signal?: AbortSignal) => request<Statistics>('/me/statistics', { signal }),
+  history: (offset = 0, signal?: AbortSignal, filters = '') => request<{ items: Result[]; total: number; availableSubjects: string[] }>(`/me/attempts?offset=${offset}&limit=20&${filters}`, { signal }),
+  statistics: (signal?: AbortSignal, filters = '') => request<Statistics>(`/me/statistics?${filters}`, { signal }),
   exams: (signal?: AbortSignal) => request<Exam[]>('/exams', { signal }),
   exam: (id: string, signal?: AbortSignal) => request<Exam>(`/exams/${id}`, { signal }),
   start: (id: string) => request<Attempt>('/attempts', { method: 'POST', body: JSON.stringify({ examId: id }) }),
@@ -33,7 +33,7 @@ export const api = {
 
 export interface User { id: string; name: string; email: string }
 export interface Statistics {
-  submittedCount: number; averageScore: number | null; totalSeconds: number; totalQuestions: number; correctCount: number
+  submittedCount: number; averageScore: number | null; totalSeconds: number; totalQuestions: number; correctCount: number; incorrectCount: number; unansweredCount: number; availableSubjects: string[]
   bySubject: { subject: string; submittedCount: number; averageScore: number }[]
   recentAttempts: { id: string; title: string; score: number; submittedAt: string }[]
 }

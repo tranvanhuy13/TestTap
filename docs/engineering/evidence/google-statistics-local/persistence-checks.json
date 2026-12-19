@@ -1,0 +1,7 @@
+{
+  "source": "manual-google-local-qa",
+  "accountOwned": true,
+  "resultPersisted": true,
+  "answerTotalsConsistent": true,
+  "scoreWithinRange": true
+}
