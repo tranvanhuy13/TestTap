@@ -1,6 +1,8 @@
 """Google OIDC and opaque, revocable TestTap sessions."""
 import base64
 import hashlib
+import json
+import logging
 import os
 import secrets
 from urllib.parse import urlencode
@@ -19,6 +21,7 @@ SESSION_COOKIE = "testtap_auth"
 FLOW_COOKIE = "testtap_oauth"
 SESSION_TTL = 7 * 86400
 KEYS = jwt.PyJWKClient("https://www.googleapis.com/oauth2/v3/certs", timeout=10)
+LOG = logging.getLogger('uvicorn.error.testtap.auth')
 
 
 def digest(value):
@@ -105,7 +108,11 @@ def register_auth(app, sessions, clock, secure_cookie):
 
     @app.get("/api/auth/google/callback")
     def callback(request: Request, state: str = "", code: str = "", error: str = ""):
-        def failed():
+        def failed(reason, provider_code=None):
+            details = {"event": "oauth_callback_failed", "reason": reason}
+            if provider_code in {"invalid_grant", "invalid_client", "unauthorized_client", "access_denied", "temporarily_unavailable"}:
+                details["providerCode"] = provider_code
+            LOG.warning(json.dumps(details))
             response = RedirectResponse("/?auth=failed", status_code=303)
             response.delete_cookie(FLOW_COOKIE, path="/api/auth")
             return response
@@ -116,15 +123,25 @@ def register_auth(app, sessions, clock, secure_cookie):
                 OAuthTransaction.state_hash == digest(state)).with_for_update())
             if not tx or tx.expires_at <= clock() or not secrets.compare_digest(
                     tx.browser_hash, digest(request.cookies.get(FLOW_COOKIE, ""))):
-                return failed()
+                return failed("invalid_transaction")
             nonce, verifier, return_to = tx.nonce, tx.verifier, tx.return_to
             session.delete(tx)
         if error or not code:
-            return failed()
+            return failed("provider_cancelled_or_missing_code", error)
         try:
             claims = verify_google(code, nonce, verifier)
-        except (httpx.HTTPError, jwt.PyJWTError, ValueError, KeyError, TypeError):
-            return failed()
+        except httpx.HTTPStatusError as exc:
+            try:
+                provider_code = exc.response.json().get("error")
+            except (ValueError, AttributeError):
+                provider_code = None
+            return failed("token_exchange_rejected", provider_code if isinstance(provider_code, str) else None)
+        except httpx.HTTPError:
+            return failed("token_exchange_connection")
+        except jwt.PyJWKClientConnectionError:
+            return failed("signing_keys_connection")
+        except (jwt.PyJWTError, ValueError, KeyError, TypeError):
+            return failed("invalid_identity_response")
         token = secrets.token_urlsafe(32)
         # Unique subject plus retry handles simultaneous first sign-ins without linking by email.
         for retry in range(2):
@@ -144,7 +161,7 @@ def register_auth(app, sessions, clock, secure_cookie):
                 break
             except IntegrityError:
                 if retry:
-                    return failed()
+                    return failed("account_transaction_conflict")
         response = RedirectResponse(return_to, status_code=303)
         response.delete_cookie(FLOW_COOKIE, path="/api/auth")
         response.set_cookie(SESSION_COOKIE, token, max_age=SESSION_TTL, httponly=True,

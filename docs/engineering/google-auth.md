@@ -85,3 +85,9 @@ Tắt access log hoặc lọc toàn bộ query callback tại proxy/APM để kh
 Test tự động chạy bằng `uv run --locked python -m unittest discover -s tests -v` từ backend; CI chạy cả SQLite và MySQL. HTTP Google/JWKS được thay bằng mock ở test; chữ ký RS256 và claim vẫn được kiểm tra bằng khóa test tự tạo. Không thay việc chạy OAuth thật bằng kết quả test này.
 
 Sau khi cấp client: thử đăng nhập mới/lại, hủy consent, callback lỗi, vào history/progress, nộp bài tài khoản, đăng xuất và kiểm tra tài khoản khác không mở được lượt cũ. Kiểm tra cookie Secure trên HTTPS và không có code/token trong log.
+
+## Chẩn đoán callback thất bại
+
+Callback vẫn chỉ trả thông báo chung cho trình duyệt. Log server ghi event `oauth_callback_failed` với nhóm lỗi cố định: `invalid_transaction`, `provider_cancelled_or_missing_code`, `token_exchange_rejected`, `token_exchange_connection`, `signing_keys_connection`, `invalid_identity_response` hoặc `account_transaction_conflict`. Chỉ mã OAuth thuộc allowlist mới được ghi thêm (`invalid_grant`, `invalid_client`, `unauthorized_client`, `access_denied`, `temporarily_unavailable`).
+
+Không ghi URL/query, code/state, cookie, nonce/verifier, token, nội dung exception, error_description hoặc claim tài khoản. Có test dùng dữ liệu nhạy cảm tổng hợp để kiểm tra các trường này không lọt vào log. Nhóm lỗi phục vụ khoanh vùng, không thay bằng chứng nguyên nhân cụ thể; không tắt TLS, xác minh chữ ký hoặc kiểm tra nonce để làm đăng nhập qua được.

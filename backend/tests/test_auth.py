@@ -145,6 +145,24 @@ class AuthTests(test_api.ApiTests):
         self.client.post(f"/api/attempts/{self.start()}/submit")
         self.assertEqual(self.client.get("/api/me/statistics").json()["submittedCount"], 2)
 
+    def test_callback_failure_logs_only_safe_categories(self):
+        import httpx
+        params = self.flow()
+        request = httpx.Request("POST", "https://oauth2.googleapis.com/token?code=PRIVATE_CODE")
+        response = httpx.Response(400, request=request, json={
+            "error": "invalid_grant", "error_description": "PRIVATE_DETAILS"})
+        failure = httpx.HTTPStatusError("PRIVATE_EXCEPTION", request=request, response=response)
+        with patch("app.auth.verify_google", side_effect=failure), self.assertLogs(
+                "uvicorn.error.testtap.auth", level="WARNING") as logs:
+            result = self.client.get("/api/auth/google/callback", params={
+                "state": params["state"][0], "code": "PRIVATE_CODE"}, follow_redirects=False)
+        self.assertEqual(result.headers["location"], "/?auth=failed")
+        output = "\n".join(logs.output)
+        self.assertIn("token_exchange_rejected", output)
+        self.assertIn("invalid_grant", output)
+        self.assertNotIn("PRIVATE", output)
+        self.assertNotIn(params["state"][0], output)
+
     def test_logout_expiry_and_csrf(self):
         self.login()
         token = self.client.cookies.get("testtap_auth")
