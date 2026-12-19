@@ -108,8 +108,10 @@ def register_auth(app, sessions, clock, secure_cookie):
 
     @app.get("/api/auth/google/callback")
     def callback(request: Request, state: str = "", code: str = "", error: str = ""):
-        def failed(reason, provider_code=None):
+        def failed(reason, provider_code=None, error_type=None):
             details = {"event": "oauth_callback_failed", "reason": reason}
+            if error_type:
+                details["errorType"] = error_type
             if provider_code in {"invalid_grant", "invalid_client", "unauthorized_client", "access_denied", "temporarily_unavailable"}:
                 details["providerCode"] = provider_code
             LOG.warning(json.dumps(details))
@@ -140,8 +142,8 @@ def register_auth(app, sessions, clock, secure_cookie):
             return failed("token_exchange_connection")
         except jwt.PyJWKClientConnectionError:
             return failed("signing_keys_connection")
-        except (jwt.PyJWTError, ValueError, KeyError, TypeError):
-            return failed("invalid_identity_response")
+        except (jwt.PyJWTError, ValueError, KeyError, TypeError) as exc:
+            return failed("invalid_identity_response", error_type=type(exc).__name__)
         token = secrets.token_urlsafe(32)
         # Unique subject plus retry handles simultaneous first sign-ins without linking by email.
         for retry in range(2):

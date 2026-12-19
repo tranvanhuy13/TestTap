@@ -162,6 +162,14 @@ class AuthTests(test_api.ApiTests):
         self.assertIn("invalid_grant", output)
         self.assertNotIn("PRIVATE", output)
         self.assertNotIn(params["state"][0], output)
+        params = self.flow()
+        with patch("app.auth.verify_google", side_effect=jwt.ImmatureSignatureError("PRIVATE_CLAIMS")), self.assertLogs(
+                "uvicorn.error.testtap.auth", level="WARNING") as logs:
+            self.client.get("/api/auth/google/callback", params={
+                "state": params["state"][0], "code": "PRIVATE_CODE"}, follow_redirects=False)
+        output = "\n".join(logs.output)
+        self.assertIn("ImmatureSignatureError", output)
+        self.assertNotIn("PRIVATE", output)
 
     def test_logout_expiry_and_csrf(self):
         self.login()
@@ -258,7 +266,7 @@ class TokenTests(unittest.TestCase):
                 response.json.return_value = {"id_token": jwt.encode(payload, signing_key, algorithm="RS256")}
                 return verify_google("test-code", "expected", "verifier")
             self.assertEqual(verify(claims)["sub"], "123")
-            for field, value in [("aud", "evil"), ("iss", "evil"), ("exp", now-1),
+            for field, value in [("aud", "evil"), ("iss", "evil"), ("exp", now-1), ("iat", now+120),
                                  ("nonce", "wrong"), ("email_verified", False), ("azp", "evil")]:
                 with self.subTest(field=field), self.assertRaises((jwt.PyJWTError, ValueError)):
                     verify({**claims, field: value})

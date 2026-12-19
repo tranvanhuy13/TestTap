@@ -1,0 +1,12 @@
+{
+  "mode": "real-google-manual-signin-local-mysql-qa",
+  "historyContainsSubmittedQA": true,
+  "statisticsContainsSubmittedQA": true,
+  "zeroScoreShownAsData": true,
+  "sevenDayFilterPreserved": true,
+  "reloadPreservesResult": true,
+  "reviewOpened": true,
+  "logoutReturnsGuest": true,
+  "afterLogoutResultDenied": true,
+  "afterLogoutHistoryRequiresLogin": true
+}
