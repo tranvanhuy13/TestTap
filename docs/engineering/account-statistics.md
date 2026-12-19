@@ -41,3 +41,10 @@ GitHub xác nhận #1–#15 đã merge; chỉ #16 Oracle còn mở trước lư�
 Giao diện đã dùng KPI card riêng và biểu đồ/phân bố hai cột ở PC, một cột ở mobile; lịch sử mobile dùng card, giữ 20 lượt/trang và quyền xem lại bài. Search và bộ lọc không đổi API. Placeholder có role status, không giả dữ liệu khi tải. API 401 hiển thị thông báo hết phiên; modal Google giữ đích Lịch sử/Tiến bộ bằng allowlist hiện có.
 
 Build/typecheck, API demo và bộ QA UI mở rộng đã đạt local; bổ sung giữ request để chụp loading, kiểm tra ô tìm mobile đủ rộng và returnTo của modal. Ảnh thật với API fixture: `evidence/account-statistics-applied/`. Google thật là luồng kiểm chứng riêng bằng tài khoản người dùng tự đăng nhập trên MySQL QA; không ghép với kết quả fixture. Figma vẫn bị quota MCP chặn trong lần kiểm tra lại, chưa có node mới.
+
+
+## Kết quả Google local — 19/12/2026
+
+Đã nghiệm thu một phiên Google thật trên MySQL QA: người dùng tự đăng nhập/nộp bài, agent kiểm tra lịch sử, thống kê, bộ lọc 7 ngày, reload, xem lại lời giải và đăng xuất; sau logout bài cũ trả 404, lịch sử chuyển login. [Bằng chứng đã loại thông tin tài khoản](evidence/google-statistics-local/README.md). Lỗi ban đầu do giờ máy chậm, xác minh ID token trả ImmatureSignatureError; sau khi người dùng cho phép khởi động Windows Time và giờ đã khớp nguồn NTP, sign-in thành công. Giữ nguyên chính sách xác minh token.
+
+Chưa nghiệm thu hai tài khoản Google thật, đổi thiết bị, hủy consent hoặc production/HTTPS. Đây là nghiệm thu local có người dùng thực hiện bước Google, khác bộ UI fixture và CI tự động. Figma vẫn bị quota chặn.
