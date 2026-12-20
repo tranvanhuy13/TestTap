@@ -17,6 +17,8 @@ For browser tasks on this machine, prefer the agent-browser skill at C:/Users/us
 
 ## Nguyên tắc triển khai
 
+- Hạ tầng theo PR #26/#27: OCI hai VM App public / MySQL private, Docker Compose + Caddy, frontend Vercel; đọc mục “Hạ tầng OCI” trong `RULES.md` và `docs/engineering/oracle-deployment.md` trước khi sửa infra. Giữ state bootstrap/deployment tách biệt, provider `oracle/oci` khai báo trong từng module, quota Always Free và kiểm tra cả hai Terraform root stack. Không dùng lại script bare-metal đã bị loại bỏ; mã merge không thay bằng chứng cloud. Việc sửa tài liệu/CI không cấp quyền deploy, apply/destroy hoặc đổi quota/killswitch.
+
 - Tạo/giữ PR mở, sẵn sàng review (`draft: false`); việc chưa hoàn tất ghi bằng checkbox chưa tick, không tự đổi sang draft. Sau mỗi lượt thay đổi PR, cập nhật DOCX bàn giao phần đã làm/còn thiếu và checklist mô tả theo `docs/engineering/pr-handoff.md`. PR đã merge/đóng giữ nguyên trạng thái khi cập nhật hồi tố.
 
 - Người merge dọn nhánh nguồn trong lượt merge; nếu merge ngoài phiên agent, rà soát ở đầu lượt Git/PR tiếp theo theo RULES.md và docs/engineering/git-workflow.md. Kiểm tra SHA, commit mới và PR dùng nhánh làm head/base trước khi xóa; xác minh remote sau xóa, ghi lý do nếu giữ. Giữ nhánh chung và không tự merge từ quyền dọn nhánh.
