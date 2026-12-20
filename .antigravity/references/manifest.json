@@ -1,0 +1,26 @@
+{
+  "repository": "https://github.com/asgeirtj/system_prompts_leaks",
+  "revision": "458e7ece122c924e38b5066abe90cf78eb37a348",
+  "retrieved_at": "2026-12-20T14:20:47.6754004Z",
+  "usage": "reference-only; not automatically loaded",
+  "files": [
+    {
+      "file": "antigravity-ide.md",
+      "url": "https://raw.githubusercontent.com/asgeirtj/system_prompts_leaks/458e7ece122c924e38b5066abe90cf78eb37a348/Google/antigravity/antigravity-ide.md",
+      "sha256": "2da799b0b0485508cb41127c4c2e75af2a40029c7a1b3452448dfe75a024c785",
+      "bytes": 76758
+    },
+    {
+      "file": "antigravity-cli.md",
+      "url": "https://raw.githubusercontent.com/asgeirtj/system_prompts_leaks/458e7ece122c924e38b5066abe90cf78eb37a348/Google/antigravity/antigravity-cli.md",
+      "sha256": "32a9cef90dbcbe706a6fc2b2be6803594bb113f544c6c1910f1e97a0fe0fa64e",
+      "bytes": 56370
+    },
+    {
+      "file": "LICENSE",
+      "url": "https://raw.githubusercontent.com/asgeirtj/system_prompts_leaks/458e7ece122c924e38b5066abe90cf78eb37a348/LICENSE",
+      "sha256": "f99ae25b6325d3a2fcebe74ee92296e2058fe84e97f228a5b81b5e8a1821f04f",
+      "bytes": 7049
+    }
+  ]
+}

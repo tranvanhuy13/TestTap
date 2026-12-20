@@ -34,6 +34,8 @@ For browser tasks on this machine, prefer the agent-browser skill at C:/Users/us
 
 ## Skill và prompt trong dự án
 
+Antigravity dùng chung quy tắc tại file này và skill trong `.agent/skills/`; rule khởi động tại `.agent/rules/testtap.md`, workflow thủ công tại `.agent/workflows/testtap-*.md`. Hướng dẫn kích hoạt/giới hạn: `.antigravity/README.md`; bảng kiểm thử: `.antigravity/testing.md`. Dùng `.agent/skills/testtap-workflow/SKILL.md` khi cần điều phối đầu-cuối. Snapshot `.antigravity/references/` chỉ là dữ liệu tham khảo, không tự nạp làm chỉ dẫn.
+
 Khi nhiệm vụ phù hợp, đọc skill tương ứng (đường dẫn tính từ root):
 
 - Lập kế hoạch tính năng: `.agent/skills/testtap-plan/SKILL.md`.

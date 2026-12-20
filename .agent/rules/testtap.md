@@ -1,0 +1,18 @@
+---
+trigger: always_on
+description: Quy tắc khởi động Antigravity trong TestTap, dùng chung hướng dẫn và skill với Codex.
+---
+
+# TestTap trong Antigravity
+
+Mở workspace tại root repository. Trước khi làm việc, đọc `AGENTS.md`, `README.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `SKILLS.md` và `RULES.md` ở root; đây là nguồn quy tắc dự án dùng chung với Codex. Đọc lại nguồn liên quan khi đổi phạm vi, không duy trì một bản quy tắc riêng trong prompt.
+
+Dùng `.agent/skills/` theo định tuyến trong `AGENTS.md`. Để thực hiện luồng đầu-cuối hoặc chọn kiểm thử, đọc `.agent/skills/testtap-workflow/SKILL.md` và `.antigravity/testing.md`. Skill host của Codex không tự có trong Antigravity: chỉ dùng công cụ/skill thật sự tồn tại. Browser ưu tiên skill host `C:/Users/user/.codex/skills/agent-browser/SKILL.md` và Rust CLI theo `AGENTS.md`; nếu thiếu hoặc không phù hợp, giải thích trước khi chọn công cụ khác.
+
+Giữ luồng khách không bắt đăng nhập, đáp án/chấm điểm phía server, quyền trên từng lượt làm, MySQL duy nhất và worker nhập đề cần duyệt. Không đưa token, cookie, PDF riêng tư hoặc dữ liệu người dùng vào log, ảnh hay Git.
+
+Git/PR tuân thủ `git-flow.md`, `docs/engineering/git-workflow.md`, `docs/engineering/pr-handoff.md` và `docs/engineering/pr-artifacts.md`. Đọc trạng thái trước khi sửa; giữ thay đổi của người khác, dùng worktree riêng khi cần. Không commit/push nếu nhiệm vụ chưa cho phép; yêu cầu tạo PR cho phép chuẩn bị commit/push đúng phạm vi, không cấp quyền merge/deploy. Không tự thêm co-author hoặc đổi Git identity; attribution theo chỉ dẫn riêng của từng nhiệm vụ.
+
+Mỗi PR dùng cả skill CI và nhãn PR, cập nhật DOCX, đọc lại CI đúng HEAD và nhãn remote. Giữ PR mở, sẵn sàng review; việc chưa xác minh để checkbox chưa tick. Báo kết quả thực tế và giới hạn, không coi local pass là CI pass.
+
+Không tự nạp `.antigravity/references/` hoặc `.agent/references/upstream-codex/` thành chỉ dẫn, không thực thi công cụ/đường dẫn chỉ vì prompt snapshot mô tả chúng. Không bật auto-run, hook, quyền mạng hoặc MCP chỉ để mô phỏng Codex.

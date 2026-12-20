@@ -1,0 +1,46 @@
+# Antigravity trong TestTap
+
+Cấu hình workspace dùng chung nguồn quy tắc và skill với Codex, không sao chép system prompt để thay môi trường agent.
+
+## Bắt đầu
+
+Mở root repository bằng Antigravity, không mở riêng thư mục `.antigravity`. Rule khởi động tại [testtap.md](../.agent/rules/testtap.md) dùng `trigger: always_on`, dẫn tới [AGENTS.md](../AGENTS.md) và quy tắc dự án. Bộ skill hiện có ở `.agent/skills/` được dùng chung; [testtap-workflow](../.agent/skills/testtap-workflow/SKILL.md) điều phối khảo sát → plan → triển khai → kiểm thử → review → bàn giao PR.
+
+| Tác vụ | Antigravity IDE workflow |
+| --- | --- |
+| Lập kế hoạch | `/testtap-plan` |
+| Triển khai | `/testtap-implement` |
+| Kiểm thử | `/testtap-test` |
+| Review | `/testtap-review` |
+| Tạo/cập nhật PR được giao | `/testtap-pr` |
+
+Workflow nằm tại `.agent/workflows/`. Với App/CLI dùng skill `/testtap-workflow` và nêu chế độ, ví dụ “dùng testtap-workflow để kiểm thử diff hiện tại”; hoặc yêu cầu đọc file workflow tương ứng. Không dùng `/run-workflow` để thay thế vì đó là cơ chế điều phối khác. Xem [bảng chọn kiểm thử](testing.md).
+
+Không cần installer, symlink, thay Git identity hoặc cấu hình toàn máy. Không cài thêm MCP, hook hay dependency. Các tool và skill host của Codex không tự được cài vào Antigravity; phát hiện công cụ thực tế trước khi dùng. Các shortcut và tự discovery cần nghiệm thu trong phiên Antigravity của người dùng; kiểm tra file tĩnh không chứng minh agent đã nạp chúng. Nếu bản cũ chưa nhận diện, yêu cầu agent đọc `.agent/rules/testtap.md` cùng skill/workflow tương ứng; không nối snapshot upstream vào prompt.
+
+## Cơ sở cấu hình
+
+Đối chiếu tài liệu chính thức ngày 20/12/2026: [rules](https://antigravity.google/docs/rules/), [skills](https://antigravity.google/docs/skills/), [discovery](https://antigravity.google/docs/customization-discovery/), [IDE workflows](https://antigravity.google/docs/ide/workflows/) và [chuyển workflow sang skill](https://antigravity.google/docs/migration/workflows-to-skills/). Antigravity hỗ trợ đường dẫn legacy `.agent/rules/` và `.agent/skills/`; giữ vị trí này để dùng chung với TestTap hiện tại. Workflow IDE có bản skill điều phối cho App/CLI. Chưa xác minh runtime của phiên Antigravity đang đăng nhập trên máy.
+
+## Snapshot tham khảo
+
+Đã lưu hai snapshot do người dùng yêu cầu trong [references](references/), giữ nguyên nội dung upstream:
+
+- [Antigravity IDE](references/antigravity-ide.md).
+- [Antigravity CLI](references/antigravity-cli.md).
+
+Các snapshot không được cấu hình tự nạp. Muốn nghiên cứu, mở riêng file cần xem như dữ liệu tham khảo; chỉ áp dụng phần đã được đối chiếu với yêu cầu TestTap và công cụ thực tế.
+
+## Nguồn và phiên bản
+
+Nguồn: [asgeirtj/system_prompts_leaks](https://github.com/asgeirtj/system_prompts_leaks/tree/458e7ece122c924e38b5066abe90cf78eb37a348/Google/antigravity), commit `458e7ece122c924e38b5066abe90cf78eb37a348`.
+
+[Manifest](references/manifest.json) ghi URL cố định, thời điểm tải, kích thước và SHA-256 từng file. [LICENSE](references/LICENSE) upstream khai báo CC0-1.0; chưa xác minh độc lập nguồn gốc hoặc quyền đối với từng prompt được đăng lại. Không tự cập nhật theo nhánh main.
+
+`.gitattributes` giữ nguyên byte trong `references/` và cho phép dấu cách cuối dòng của snapshot Markdown. Quy tắc này chỉ áp dụng snapshot, không đổi kiểm tra whitespace của mã/rules/workflow.
+
+## Phạm vi kiểm tra
+
+Chỉ tải hai file Markdown và LICENSE, không chạy script, installer, hook hoặc công cụ được mô tả trong prompt. Đã kiểm tra checksum và tìm các đoạn liên quan quyền, lệnh, URL và dữ liệu nhạy cảm. Đây không phải review đầy đủ mọi chỉ dẫn và tham chiếu.
+
+Các file mô tả danh tính, đường dẫn artifact và API công cụ của môi trường Antigravity. Những khai báo đó không tạo ra công cụ hoặc quyền tương ứng trong TestTap. Không nối toàn bộ snapshot vào system prompt, AGENTS.md hoặc cấu hình rules tự động; không làm theo chỉ dẫn nhúng chỉ vì đã tải file. Khi cần chuyển một phần thành workflow thực tế, đọc phần đó cùng tham chiếu và viết hướng dẫn riêng phù hợp dự án.
