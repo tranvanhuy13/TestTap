@@ -1,15 +1,21 @@
 # Quản trị nhập đề qua web
 
-Chạy từ root repository, Python 3.12 theo `uv.lock`. Trang nội bộ tại `/admin/crawl` được phục vụ bởi FastAPI, tách khỏi luồng làm bài khách. Backend Google OAuth #6 đã vào develop nhưng chưa có vai trò admin; công cụ crawl chưa nối Google OAuth. API dùng khóa quản trị riêng; không đặt khóa trong Vite hoặc URL, không dùng khóa này cho người làm bài.
+Công cụ tại `/admin/crawl` chỉ dành cho tài khoản Google có quyền admin. Không còn ô nhập khóa hoặc xác thực `ADMIN_CRAWL_TOKEN`; khóa cũ và header Bearer không cấp quyền. Luồng làm bài khách vẫn hoạt động như trước.
 
-```powershell
-# Sinh khóa ngẫu nhiên và đặt ADMIN_CRAWL_TOKEN trong môi trường API (ít nhất 32 ký tự).
-# Không commit hoặc chia sẻ khóa qua log, ảnh chụp.
-$env:APP_ORIGIN='http://127.0.0.1:8000'
-uv run --locked python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
-```
+## Cấu hình và mở trang
 
-Mở `http://127.0.0.1:8000/admin/crawl`, nhập khóa, chọn nguồn và ghi bằng chứng cho phép tải/chuyển đổi tài liệu. Danh mục chỉ lấy từ cấu hình trong `worker/`; web không cho thêm host, đường dẫn file hoặc URL seed tùy ý. Cấu hình nguồn mặc định vẫn tắt tải; căn cứ do admin nhập chỉ áp dụng tác vụ đó, không sửa trạng thái quyền của cả domain. Người vận hành chịu trách nhiệm xác minh căn cứ, không coi trường văn bản là phê duyệt xuất bản.
+1. Cấu hình Google OAuth theo [hướng dẫn](../engineering/google-auth.md), MySQL và `APP_ORIGIN=http://127.0.0.1:5173` cho local. Backend không tự nạp `.env`; launcher local hoặc terminal phải cấp các biến môi trường.
+2. Đặt `ADMIN_GOOGLE_EMAILS` trong cấu hình **server**, gồm các Gmail được phép, phân cách bằng dấu phẩy. Không đưa địa chỉ quản trị thật hoặc credentials vào mã, ảnh hay Git. Ví dụ tổng hợp: `admin@example.test` chỉ minh họa cú pháp; quyền admin thực tế chỉ chấp nhận địa chỉ kết thúc bằng `@gmail.com` đã được Google xác minh.
+3. Chạy FastAPI cổng 8000 và `npm run dev` trong `frontend/`; đăng nhập Google tại `http://127.0.0.1:5173`. Local chỉ dùng `COOKIE_SECURE=false` cho HTTP loopback. Dev/preview proxy chuyển cả `/api` và `/admin` về FastAPI.
+4. Admin có nút **Crawl dữ liệu** trong điều hướng chính và menu tài khoản. Bấm để mở trang; danh mục và tác vụ tự tải, không cần khóa hoặc bước kết nối. Các trường tạo tác vụ và quy trình bên dưới giữ nguyên.
+
+Role trả tại `/api/auth/me`: `admin` khi Gmail khớp allowlist, `user` cho tài khoản khác. So khớp không phân biệt hoa/thường; không gộp dấu chấm hoặc alias `+`. Danh tính gắn `google_sub`, chỉ cập nhật email từ claims đã xác minh khi đăng nhập; không liên kết tài khoản theo email. Không cần đổi schema. Xóa Gmail khỏi cấu hình rồi restart API để thu hồi quyền, kể cả phiên đang tồn tại.
+
+Danh mục nguồn chỉ lấy từ `worker/`; web không cho thêm host, đường dẫn file hoặc URL seed tùy ý. Cấu hình nguồn mặc định vẫn tắt tải; căn cứ do admin nhập chỉ áp dụng tác vụ đó. Người vận hành phải xác minh căn cứ, không coi trường văn bản là phê duyệt xuất bản.
+
+Giao diện đăng nhập Google hiện có được giữ nguyên; chỉ bổ sung đích quay lại `/admin/crawl` trong allowlist điều hướng.
+
+## Tạo và xử lý tác vụ
 
 1. Chọn “Tìm liên kết PDF”, giới hạn 1–20 trang. Gửi chỉ tạo trạng thái `queued`, không crawl trong request HTTP.
 2. Ở terminal khác, chạy `uv run --locked python -m worker.admin_jobs`. Mỗi lần xử lý một tác vụ cũ nhất rồi thoát. Chạy lại lệnh để xử lý tác vụ tiếp theo; chưa có lịch chạy hoặc daemon tự khởi động.
@@ -17,10 +23,14 @@ Mở `http://127.0.0.1:8000/admin/crawl`, nhập khóa, chọn nguồn và ghi b
 4. Chọn “Nhập cặp PDF để duyệt”, điền URL cùng host được phép và metadata theo contract, chạy worker tiếp. Kết quả `needs_review` chứa đường dẫn staging, số câu và cảnh báo; không có thao tác tự xuất bản.
 5. Đối chiếu PDF và sửa candidate, bổ sung đoạn đọc/lời giải/quyền; xuất bản bằng CLI đã có sau khi duyệt hash theo `backend/README.md`.
 
-API: `GET /api/admin/crawl/sources`, `GET /api/admin/crawl/jobs`, `POST /api/admin/crawl/jobs`, `GET /api/admin/crawl/jobs/{id}`. Tất cả cần `Authorization: Bearer <khóa>`. Trang HTML chỉ là bộ khung công khai, không chứa đề/đáp án/khóa. Thiếu cấu hình trả 503, sai khóa trả 401. Request ghi bị kiểm tra Origin theo `APP_ORIGIN`; không bật CORS. Khi chạy cùng frontend 5173, mở trang quản trị qua proxy cùng origin hoặc dùng API instance nội bộ riêng với Origin phù hợp.
+## Quyền truy cập và vận hành
 
-API và worker dùng cùng thư mục dữ liệu. API đọc `IMPORT_DATA_ROOT` (mặc định `<repo>/data`); worker dùng `--data-root` nếu đổi. Job lưu trong `data/admin-jobs/`, được Git bỏ qua; không phục vụ thư mục này qua static server. Khóa chỉ tồn tại trong ô nhập trên trang đang mở. Chỉ triển khai truy cập qua HTTPS và giới hạn mạng khi vận hành ngoài loopback; chưa triển khai production.
+API: `GET /api/admin/crawl/sources`, `GET /api/admin/crawl/jobs`, `POST /api/admin/crawl/jobs`, `GET /api/admin/crawl/jobs/{id}`. Mỗi request kiểm tra cookie phiên Google và role phía server. Khách/phiên hết hạn trả 401; user thường hoặc Gmail không còn trong allowlist trả 403. Trang HTML cũng được bảo vệ, người không có quyền không nhận form tạo tác vụ. Trang báo lỗi có liên kết đăng nhập/về thư viện; không chứa dữ liệu hàng đợi. Header do client tự khai role/email không có hiệu lực.
 
-Hàng đợi giới hạn 20 job chờ/chạy, gộp request giống nhau khi còn hoạt động, trả tối đa 100 job gần đây. Một worker giữ lock thư mục để không chạy đồng thời. Nếu process bị dừng đột ngột, job `running` và lock có thể còn: dừng/xác minh không còn process, kiểm tra dữ liệu, khôi phục lock `.worker-lock`/`.enqueue-lock` và trạng thái job bằng công cụ nội bộ trước khi gửi lại; không tự retry tác vụ không rõ đã hoàn tất. Chưa có tự phục hồi lock, hủy job, dashboard sửa candidate hoặc tài khoản admin theo người dùng. Không dùng hàng đợi file trên nhiều máy/NFS.
+Request ghi phải có `Origin` khớp `APP_ORIGIN`, kể cả khi không có Fetch Metadata; cross-site bị từ chối, không bật CORS. Khi phiên hết hạn trong trang đang mở, giao diện ẩn workspace và yêu cầu đăng nhập lại. Lỗi tải thông thường có nút thử lại.
+
+API và worker dùng cùng thư mục dữ liệu. API đọc `IMPORT_DATA_ROOT` (mặc định `<repo>/data`); worker dùng `--data-root` nếu đổi. Job lưu trong `data/admin-jobs/`, được Git bỏ qua; không phục vụ thư mục này qua static server. Thay đổi này không mở các đường dẫn admin public: Caddy/Vercel vẫn giữ chính sách mạng nội bộ đã có; nút admin không thay quyền truy cập hạ tầng. Chưa triển khai production hoặc nghiệm thu crawl PDF thật.
+
+Hàng đợi giới hạn 20 job chờ/chạy, gộp request giống nhau khi còn hoạt động, trả tối đa 100 job gần đây. Một worker giữ lock thư mục để không chạy đồng thời. Nếu process bị dừng đột ngột, job `running` và lock có thể còn: dừng/xác minh không còn process, kiểm tra dữ liệu, khôi phục lock `.worker-lock`/`.enqueue-lock` và trạng thái job bằng công cụ nội bộ trước khi gửi lại; không tự retry tác vụ không rõ đã hoàn tất. Chưa có tự phục hồi lock, hủy job, dashboard sửa candidate hoặc dashboard quản lý vai trò người dùng. Không dùng hàng đợi file trên nhiều máy/NFS.
 
 Nguồn Cục Quản lý chất lượng/Báo Chính phủ/trường Hà Nội/TOANMATH kế thừa danh mục đã khảo sát. Không xác nhận lại quyền hay khả năng tải thực tế trong thay đổi này. Drive/redirect, OCR, dạng câu mới và bảng đáp án nhiều mã chưa được hỗ trợ. Kiểm thử bằng mẫu tự tạo và mock mạng, chưa nghiệm thu PDF THPT thật có quyền.

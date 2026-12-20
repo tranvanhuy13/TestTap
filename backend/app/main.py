@@ -37,7 +37,6 @@ class AnswerBody(BaseModel):
 def create_app(factory=None, clock=time.time, secure_cookie=True, limiter=None):
     app = FastAPI(title="TestTap API")
     limiter = limiter or RequestLimiter()
-    app.include_router(admin_router())
 
     def sessions():
         # Lazy connection: importing the app does not connect or modify schema.
@@ -46,6 +45,7 @@ def create_app(factory=None, clock=time.time, secure_cookie=True, limiter=None):
             _, factory = database()
         return factory
 
+    app.include_router(admin_router(sessions, clock))
     register_auth(app, sessions, clock, secure_cookie)
 
     @app.exception_handler(HTTPException)

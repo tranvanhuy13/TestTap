@@ -149,6 +149,8 @@ jobs:
         run: uv run --locked python scripts/acceptance.py --lighthouse
       - name: Account UI with synthetic API fixtures
         run: uv run --locked python scripts/account_ui_acceptance.py
+      - name: Admin UI with synthetic API fixtures (no login sessions)
+        run: uv run --locked python scripts/admin_ui_acceptance.py --screenshots
       - name: Upload acceptance evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4, verified GitHub ref
@@ -161,6 +163,8 @@ jobs:
             artifacts/acceptance/*.png
             artifacts/account-ui/*.json
             artifacts/account-ui/*.png
+            artifacts/admin-ui/*.json
+            artifacts/admin-ui/*.png
   oracle:
     name: Docker, Caddy and Terraform checks
     runs-on: ubuntu-24.04

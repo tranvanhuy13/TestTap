@@ -8,7 +8,7 @@ if (mock) await new Promise((resolve, reject) => {
   mock.listen(0, '127.0.0.1', resolve)
 })
 const target = mock ? `http://127.0.0.1:${mock.address().port}` : process.env.TESTTAP_API_URL ?? 'http://127.0.0.1:8000'
-const proxy = { '/api': { target } }
+const proxy = { '/api': { target }, '/admin': { target } }
 try {
   const server = process.argv.includes('--preview')
     ? await preview({ preview: { host: '127.0.0.1', port: 4173, strictPort: true, proxy } })
