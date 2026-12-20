@@ -76,9 +76,13 @@ export function LoginPanel({ returnTo = '/', onClose }: { returnTo?: string; onC
 export function LoginPage() {
   const [params] = useSearchParams()
   const next = params.get('next')
-  const returnTo = next === '/history' || next === '/progress' ? next : '/'
+  const returnTo = next === '/history' || next === '/progress' || next === '/admin/crawl' ? next : '/'
   const { user, loading } = useAuth()
+  useEffect(() => {
+    if (user && returnTo === '/admin/crawl') window.location.replace('/admin/crawl')
+  }, [user, returnTo])
   if (loading) return <main id="main"><Loading /></main>
+  if (user && returnTo === '/admin/crawl') return null
   if (user) return <Navigate to={returnTo} replace />
   return <main id="main" className="page-container"><section className="login-card"><p className="eyebrow">TÀI KHOẢN TESTTAP</p><h1>Đăng ký / Đăng nhập</h1><LoginPanel key={returnTo} returnTo={returnTo} /></section></main>
 }

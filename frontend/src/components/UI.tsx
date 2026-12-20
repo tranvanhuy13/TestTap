@@ -5,10 +5,10 @@ import { Link, NavLink } from 'react-router-dom'
 import type { Exam } from '../types'
 import { categoryLabel } from '../lib/api'
 
-export function Header({ onAccount, accountName }: { onAccount: () => void; accountName?: string }) {
+export function Header({ onAccount, accountName, isAdmin = false }: { onAccount: () => void; accountName?: string; isAdmin?: boolean }) {
   return <><a className="skip-link" href="#main">Đến nội dung chính</a><header className="site-header"><div className="header-inner">
     <Link className="brand" to="/" aria-label="TestTap — Thư viện đề"><BookOpen size={27} strokeWidth={2.2} aria-hidden="true" />TestTap<span className="brand-dot" /></Link>
-    <nav className="main-nav" aria-label="Điều hướng chính"><NavLink to="/" end>Thư viện đề</NavLink><NavLink to="/history">Lịch sử</NavLink><NavLink to="/progress">Tiến bộ</NavLink></nav>
+    <nav className={`main-nav${isAdmin ? ' main-nav-admin' : ''}`} aria-label="Điều hướng chính"><NavLink to="/" end>Thư viện đề</NavLink><NavLink to="/history">Lịch sử</NavLink><NavLink to="/progress">Tiến bộ</NavLink>{isAdmin ? <a href="/admin/crawl">Crawl dữ liệu</a> : null}</nav>
     <div className="header-actions"><span className="demo-badge">Bản thử nghiệm</span><button className="button button-secondary" onClick={onAccount}>{accountName || 'Đăng nhập'}</button></div>
   </div></header></>
 }

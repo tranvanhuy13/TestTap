@@ -4,11 +4,13 @@
 <title>TestTap · Nhập đề thi</title>
 <style>
 :root{font:16px system-ui;color:#182c35;background:#f3f6f7}*{box-sizing:border-box}body{margin:0}main{max-width:1100px;margin:auto;padding:32px 24px}h1{font-size:30px}h2{font-size:20px}section{background:white;border:1px solid #ccd8dc;border-radius:12px;padding:24px;margin:20px 0}label{display:block;font-weight:600;margin:14px 0 6px}input,select,textarea,button{font:inherit;min-height:44px;border:1px solid #8a9da5;border-radius:6px;padding:10px;width:100%}textarea{min-height:90px}button{background:#126454;color:white;border:0;cursor:pointer;font-weight:600;margin-top:16px}button:disabled{opacity:.6;cursor:wait}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #d09000;outline-offset:3px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}.muted{color:#4a606a;line-height:1.6}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef4f3;padding:16px;border-radius:6px;max-height:550px;overflow:auto}#message{color:#9a2525;min-height:24px}small{display:block;margin-top:8px}a{color:#126454}@media(max-width:700px){.grid{grid-template-columns:1fr}main{padding:16px}section{padding:18px}}
-</style>
+.admin-session{padding:18px 24px;background:#edf7f1;color:#07503d;border:1px solid #cee3d5;border-radius:8px}button:disabled{cursor:not-allowed}#reload{max-width:220px}input,select,textarea{min-width:0}select{max-width:100%}body{overflow-wrap:anywhere}</style>
 <main>
-<a href="/docs">TestTap API</a><h1>Nhập đề từ nguồn tin cậy</h1>
+<a href="/">Về thư viện đề</a><h1>Nhập đề từ nguồn tin cậy</h1>
 <p class="muted">Tìm PDF → chọn đúng cặp đề và đáp án → nhập để kiểm duyệt. Đề chỉ được xuất bản qua quy trình duyệt riêng.</p>
-<section><h2>Kết nối quản trị</h2><label for="token">Khóa quản trị</label><input id="token" type="password" autocomplete="off"><small class="muted">Khóa chỉ dùng trong trang đang mở, không lưu vào trình duyệt. Chỉ sử dụng qua HTTPS hoặc máy local.</small><button id="connect">Kết nối / tải lại</button></section>
+<p id="admin-session" class="admin-session">Quản trị viên · Đã đăng nhập bằng Google</p>
+<p id="auth-action" hidden><a href="/login?next=/admin/crawl">Đăng nhập lại bằng Google</a> · <a href="/">Về thư viện đề</a></p>
+<button id="reload" hidden>Thử tải lại</button>
 <p id="message" role="status" aria-live="polite"></p>
 <div id="workspace" hidden>
 <section><h2>Tạo tác vụ</h2><form id="crawl">
@@ -31,15 +33,29 @@ const el=id=>document.getElementById(id);
 let catalog=[],jobs=[];
 const labels={queued:'Chờ worker',running:'Đang chạy',discovered:'Đã tìm liên kết',needs_review:'Cần kiểm duyệt',failed:'Thất bại'};
 async function api(path,body){
- const response=await fetch('/api/admin/crawl/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+el('token').value,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
- const data=await response.json();if(!response.ok)throw new Error(data.message||'Yêu cầu thất bại.');return data;
+ const response=await fetch('/api/admin/crawl/'+path,{method:body?'POST':'GET',credentials:'same-origin',headers:body?{'Content-Type':'application/json'}:{},...(body?{body:JSON.stringify(body)}:{})});
+ const data=await response.json();
+ if(!response.ok){
+  if(response.status===401||response.status===403){el('workspace').hidden=true;el('admin-session').hidden=true;el('auth-action').hidden=false;el('detail').textContent='';catalog=[];jobs=[];}
+  throw new Error(data.message||'Yêu cầu thất bại.');
+ }
+ return data;
 }
 function note(){el('source-note').textContent=catalog.find(x=>x.id===el('source').value)?.notes||'';}
 function show(){const job=jobs.find(x=>x.id===el('jobs').value);el('detail').textContent=job?JSON.stringify(job,null,2):'Chưa có tác vụ.';}
 async function refresh(){jobs=await api('jobs');el('jobs').replaceChildren(...jobs.map(job=>new Option(`${labels[job.status]||job.status} · ${job.config.name} · ${job.created_at}`,job.id)));show();}
 async function act(button,task){button.disabled=true;el('message').textContent='Đang xử lý…';try{await task();el('message').textContent='Đã cập nhật.';}catch(error){el('message').textContent=error.message;}finally{button.disabled=false;}}
-el('connect').onclick=()=>act(el('connect'),async()=>{el('workspace').hidden=true;catalog=await api('sources');el('source').replaceChildren(...catalog.map(s=>new Option(s.name,s.id)));note();await refresh();el('workspace').hidden=false;});
-el('token').oninput=()=>{el('workspace').hidden=true;el('detail').textContent='';catalog=[];jobs=[];};
+async function loadWorkspace(){
+ el('workspace').hidden=true;el('auth-action').hidden=true;el('reload').hidden=true;
+ try{
+  const [loadedCatalog,loadedJobs]=await Promise.all([api('sources'),api('jobs')]);
+  catalog=loadedCatalog;jobs=loadedJobs;
+  el('source').replaceChildren(...catalog.map(s=>new Option(s.name,s.id)));note();
+  el('jobs').replaceChildren(...jobs.map(job=>new Option(`${labels[job.status]||job.status} · ${job.config.name} · ${job.created_at}`,job.id)));show();
+  el('workspace').hidden=false;
+ }catch(error){el('reload').hidden=false;throw error;}
+}
+el('reload').onclick=()=>act(el('reload'),loadWorkspace);
 el('source').onchange=note;el('jobs').onchange=show;
 el('command').onchange=()=>{const enabled=el('command').value==='ingest';el('ingest').hidden=!enabled;for(const id of ['exam-url','answer-url','count','metadata'])el(id).required=enabled;};
 el('refresh').onclick=()=>act(el('refresh'),refresh);
@@ -48,5 +64,6 @@ el('crawl').onsubmit=event=>{event.preventDefault();act(el('submit'),async()=>{
  if(body.command==='ingest'){Object.assign(body,{exam_pdf:el('exam-url').value,answer_pdf:el('answer-url').value,expected_count:Number(el('count').value),exam:JSON.parse(el('metadata').value)});}
  const created=await api('jobs',body);await refresh();el('jobs').value=created.id;show();
 });};
+void act(el('reload'),loadWorkspace);
 </script>
 </html>

@@ -25,6 +25,8 @@ Từ `frontend/`, chạy `npm run dev` để dùng FastAPI mặc định tại `
 
 ## Kiểm tra vận hành
 
+Quyền crawl dùng phiên Google và allowlist Gmail `ADMIN_GOOGLE_EMAILS` phía server. `/api/auth/me` trả thêm `role: admin|user`; trang HTML và từng API crawl đều kiểm tra quyền. Đã bỏ xác thực khóa `ADMIN_CRAWL_TOKEN`; request ghi qua cookie bắt buộc Origin khớp. Không cần migration. Xem [cách cấu hình và sử dụng](../docs/data/admin-crawl.md). Dev proxy hỗ trợ `/admin` cùng origin frontend; chính sách chặn admin public của Caddy/Vercel vẫn giữ nguyên.
+
 Kiểm tra API: `/api/health/live` chỉ xác nhận process; `/api/health/ready` chạy SELECT 1 trên MySQL và trả 503 khi không sẵn sàng. Hai endpoint không chứng minh worker đang chạy. API có rate limit theo peer socket cho tạo lượt/OAuth/admin trong một process; không áp gate này lên lưu/nộp bài. Chạy với `--no-access-log` để tránh log query callback Google; log ứng dụng chỉ ghi route template, method/status. Giới hạn và runbook tại [api-operations.md](../docs/engineering/api-operations.md).
 
 ## Đề đã duyệt

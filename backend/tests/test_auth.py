@@ -45,15 +45,34 @@ class AuthTests(test_api.ApiTests):
         self.assertEqual(params["code_challenge_method"], ["S256"])
         return params
 
-    def login(self, client=None, subject=None):
+    def login(self, client=None, subject=None, email="synthetic@example.test"):
         client = client or self.client
         params = self.flow(client)
         with patch("app.auth.verify_google", return_value={"sub": subject or self.subject,
-                   "email": "synthetic@example.test", "name": "Test learner"}):
+                   "email": email, "name": "Test learner"}):
             response = client.get("/api/auth/google/callback", params={
                 "state": params["state"][0], "code": "synthetic"}, follow_redirects=False)
         self.assertEqual(response.headers["location"], "/history")
         return response
+
+    def test_admin_role_uses_exact_verified_gmail_and_refreshes_identity(self):
+        with patch.dict(os.environ, ADMIN_GOOGLE_EMAILS=' Admin@gmail.com , '):
+            self.login(email='admin@gmail.com')
+            first = self.client.get('/api/auth/me').json()['user']
+            self.assertEqual(first['role'], 'admin')
+            self.login(email='admin+alias@gmail.com')
+            second = self.client.get('/api/auth/me').json()['user']
+            self.assertEqual(first['id'], second['id'])
+            self.assertEqual(second['role'], 'user')
+            self.assertEqual(self.client.get('/api/admin/crawl/jobs').status_code, 403)
+        with patch.dict(os.environ, ADMIN_GOOGLE_EMAILS=''):
+            self.assertEqual(self.client.get('/api/auth/me').json()['user']['role'], 'user')
+
+    def test_admin_return_destination_is_allowlisted(self):
+        params = self.flow(return_to='/admin/crawl')
+        with self.factory() as session:
+            tx = session.get(OAuthTransaction, digest(params['state'][0]))
+            self.assertEqual(tx.return_to, '/admin/crawl')
 
     def test_account_history_and_guest_not_claimed(self):
         guest_id = self.start()

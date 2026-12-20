@@ -43,8 +43,23 @@ def require_user(session, request, now):
     return user
 
 
+def role(user):
+    # Only Gmail identities stored after verified Google sign-in can be admins.
+    email = user.email.strip().lower()
+    admins = {value.strip().lower() for value in
+              os.environ.get("ADMIN_GOOGLE_EMAILS", "").split(",") if value.strip()}
+    return "admin" if email.endswith("@gmail.com") and email in admins else "user"
+
+
+def require_admin(session, request, now):
+    user = require_user(session, request, now)
+    if role(user) != "admin":
+        raise HTTPException(403, "Công cụ crawl chỉ dành cho quản trị viên.")
+    return user
+
+
 def profile(user):
-    return {"id": user.id, "name": user.name, "email": user.email}
+    return {"id": user.id, "name": user.name, "email": user.email, "role": role(user)}
 
 
 def settings():
@@ -89,7 +104,7 @@ def register_auth(app, sessions, clock, secure_cookie):
     def start(returnTo: str = "/", redirect: bool = True):
         client_id, _, redirect_uri = settings()
         # Only known application routes; never accept arbitrary redirect destinations.
-        if returnTo not in {"/", "/history", "/progress"}:
+        if returnTo not in {"/", "/history", "/progress", "/admin/crawl"}:
             returnTo = "/"
         state, browser, nonce, verifier = [secrets.token_urlsafe(32) for _ in range(4)]
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
@@ -155,6 +170,8 @@ def register_auth(app, sessions, clock, secure_cookie):
                                     name=str(claims.get("name") or "Người học")[:255], email=claims["email"][:320])
                         session.add(user)
                         session.flush()
+                    else:
+                        user.email = claims["email"][:320]
                     old = request.cookies.get(SESSION_COOKIE)
                     if old:
                         session.execute(delete(AuthSession).where(AuthSession.token_hash == digest(old)))

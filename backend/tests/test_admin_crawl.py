@@ -6,6 +6,10 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from app.main import create_app
+from app.auth import digest
+from app.database import Base, AuthSession, User, database
+from sqlalchemy import delete
+from uuid import uuid4
 from worker.admin_jobs import JobQueue
 
 
@@ -13,25 +17,73 @@ class AdminCrawlTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.env = patch.dict(os.environ, ADMIN_CRAWL_TOKEN="a" * 40,
+        self.env = patch.dict(os.environ, ADMIN_GOOGLE_EMAILS="admin@gmail.com", APP_ORIGIN="http://127.0.0.1:5173",
                               IMPORT_DATA_ROOT=self.temp.name)
         self.env.start()
         self.addCleanup(self.env.stop)
-        self.client = TestClient(create_app())
+        self.engine, self.factory = database(os.environ.get('TEST_DATABASE_URL') or f'sqlite:///{self.temp.name}/admin.sqlite')
+        self.addCleanup(self.engine.dispose)
+        Base.metadata.create_all(self.engine)
+        self.now = 1000.0
+        self.admin_id, self.user_id = str(uuid4()), str(uuid4())
+        self.admin_token, self.user_token = str(uuid4()), str(uuid4())
+        with self.factory.begin() as session:
+            session.add_all([
+                User(id=self.admin_id, google_sub=self.admin_id, name='Synthetic admin', email='admin@gmail.com'),
+                User(id=self.user_id, google_sub=self.user_id, name='Synthetic learner', email='user@gmail.com')])
+            session.flush()
+            session.add_all([
+                AuthSession(token_hash=digest(self.admin_token), user_id=self.admin_id, expires_at=self.now+600),
+                AuthSession(token_hash=digest(self.user_token), user_id=self.user_id, expires_at=self.now+600)])
+        self.addCleanup(self.remove_accounts)
+        self.app = create_app(self.factory, clock=lambda: self.now, secure_cookie=False)
+        self.client = TestClient(self.app)
+        self.client.cookies.set('testtap_auth', self.admin_token)
         self.addCleanup(self.client.close)
-        self.headers = {"Authorization": "Bearer " + "a" * 40}
+        self.headers = {"Origin": "http://127.0.0.1:5173"}
         self.body = {"source_id": "vqa-official-answers-2025", "command": "discover",
                      "rights_evidence": "Synthetic permission evidence", "max_pages": 2}
 
     def post(self, body=None):
         return self.client.post("/api/admin/crawl/jobs", json=body or self.body, headers=self.headers)
 
-    def test_auth_on_all_private_routes_and_disabled_by_default(self):
-        for path in ("sources", "jobs", "jobs/not-an-id"):
-            self.assertEqual(self.client.get("/api/admin/crawl/" + path).status_code, 401)
-        self.assertEqual(self.client.post("/api/admin/crawl/jobs", json=self.body).status_code, 401)
-        with patch.dict(os.environ, ADMIN_CRAWL_TOKEN=""):
-            self.assertEqual(self.client.get("/api/admin/crawl/jobs", headers=self.headers).status_code, 503)
+    def remove_accounts(self):
+        with self.factory.begin() as session:
+            session.execute(delete(AuthSession).where(AuthSession.user_id.in_([self.admin_id, self.user_id])))
+            session.execute(delete(User).where(User.id.in_([self.admin_id, self.user_id])))
+
+    def test_all_routes_require_admin_and_ignore_legacy_key(self):
+        for cookie, expected in ((None, 401), (self.user_token, 403)):
+            with TestClient(self.app) as client, patch.dict(os.environ, ADMIN_CRAWL_TOKEN='a'*40):
+                if cookie:
+                    client.cookies.set('testtap_auth', cookie)
+                for path in ('/admin/crawl', '/api/admin/crawl/sources', '/api/admin/crawl/jobs', '/api/admin/crawl/jobs/missing'):
+                    response = client.get(path, headers={'Authorization':'Bearer '+'a'*40, 'X-Role':'admin'})
+                    self.assertEqual(response.status_code, expected)
+                    self.assertNotIn('id="crawl"', response.text)
+                self.assertEqual(client.post('/api/admin/crawl/jobs', json=self.body,
+                    headers={**self.headers, 'Authorization':'Bearer '+'a'*40}).status_code, expected)
+
+    def test_page_has_existing_form_without_key_and_api_requires_live_role(self):
+        response = self.client.get('/admin/crawl')
+        self.assertEqual(response.status_code, 200)
+        for element in ('source', 'command', 'rights', 'pages', 'exam-url', 'answer-url', 'count', 'metadata'):
+            self.assertIn(f'id="{element}"', response.text)
+        self.assertNotIn('id="token"', response.text)
+        self.assertNotIn('Authorization', response.text)
+        self.assertEqual(self.client.get('/api/auth/me').json()['user']['role'], 'admin')
+        with patch.dict(os.environ, ADMIN_GOOGLE_EMAILS=''):
+            self.assertEqual(self.client.get('/api/admin/crawl/jobs').status_code, 403)
+            self.assertEqual(self.client.get('/api/auth/me').json()['user']['role'], 'user')
+        self.now += 601
+        self.assertEqual(self.client.get('/api/admin/crawl/jobs').status_code, 401)
+
+    def test_cookie_writes_require_same_origin(self):
+        for headers in ({}, {'Origin':'https://evil.invalid'},
+                        {**self.headers, 'Sec-Fetch-Site':'cross-site'}):
+            self.assertEqual(self.client.post('/api/admin/crawl/jobs', json=self.body, headers=headers).status_code, 403)
+        self.assertEqual(JobQueue(self.temp.name).list(), [])
+        self.assertEqual(self.post().status_code, 202)
 
     def test_enqueue_dedup_and_worker_discovery(self):
         with patch("worker.admin_jobs.Crawler") as crawler:

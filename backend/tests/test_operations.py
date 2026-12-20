@@ -40,10 +40,10 @@ class OperationsTests(unittest.TestCase):
         self.assertEqual(self.client.post('/api/attempts', json={'examId':'missing'}).status_code,404)
 
     def test_google_and_admin_limits_are_independent(self):
-        with patch.dict(os.environ, GOOGLE_CLIENT_ID='', ADMIN_CRAWL_TOKEN=''):
+        with patch.dict(os.environ, GOOGLE_CLIENT_ID='', ADMIN_GOOGLE_EMAILS=''):
             for _ in range(2):
                 self.assertEqual(self.client.get('/api/auth/google/start').status_code,503)
-                self.assertEqual(self.client.get('/api/admin/crawl/jobs').status_code,503)
+                self.assertEqual(self.client.get('/api/admin/crawl/jobs').status_code,401)
             self.assertEqual(self.client.get('/api/auth/google/start').status_code,429)
             self.assertEqual(self.client.get('/api/admin/crawl/jobs').status_code,429)
             self.assertEqual(self.client.get('/api/health/live').status_code,200)

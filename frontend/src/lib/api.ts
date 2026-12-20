@@ -49,7 +49,7 @@ export const api = {
   result: (id: string, signal?: AbortSignal) => request<Result>(`/attempts/${id}/result`, { signal }),
 }
 
-export interface User { id: string; name: string; email: string }
+export interface User { id: string; name: string; email: string; role: 'admin' | 'user' }
 export interface Statistics {
   submittedCount: number; averageScore: number | null; totalSeconds: number; totalQuestions: number; correctCount: number; incorrectCount: number; unansweredCount: number; availableSubjects: string[]
   bySubject: { subject: string; submittedCount: number; averageScore: number }[]

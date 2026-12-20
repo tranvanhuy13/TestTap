@@ -1,7 +1,6 @@
 """Admin-only crawl API; network and PDF work belongs to the separate worker."""
 
 import os
-import secrets
 from pathlib import Path
 from typing import Literal
 
@@ -10,6 +9,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from worker.admin_jobs import JobQueue, REPO, sources
+from .auth import SESSION_COOKIE, require_admin
 
 
 class CrawlBody(BaseModel):
@@ -24,22 +24,39 @@ class CrawlBody(BaseModel):
     exam: dict | None = None
 
 
-def admin_router():
+def admin_router(sessions, clock):
     router = APIRouter()
 
     def authorize(request: Request):
-        expected = os.environ.get("ADMIN_CRAWL_TOKEN", "")
-        if len(expected) < 32:
-            raise HTTPException(503, "Quản trị crawl chưa được cấu hình.")
-        supplied = request.headers.get("authorization", "")
-        if not secrets.compare_digest(supplied.encode(), f"Bearer {expected}".encode()):
-            raise HTTPException(401, "Cần khóa quản trị hợp lệ.")
+        if not request.cookies.get(SESSION_COOKIE):
+            raise HTTPException(401, "Vui lòng đăng nhập để sử dụng chức năng này.")
+        with sessions()() as session:
+            require_admin(session, request, clock())
+        if request.method not in {"GET", "HEAD", "OPTIONS"}:
+            if request.headers.get("origin") != os.environ.get("APP_ORIGIN", "http://127.0.0.1:5173"):
+                raise HTTPException(403, "Nguồn yêu cầu không hợp lệ.")
 
     def queue():
         return JobQueue(Path(os.environ.get("IMPORT_DATA_ROOT", str(REPO / "data"))))
 
     @router.get("/admin/crawl", response_class=HTMLResponse)
-    def page():
+    def page(request: Request):
+        try:
+            authorize(request)
+        except HTTPException as error:
+            # Public, static denial view; never render private forms/job data.
+            title = "Đăng nhập để tiếp tục" if error.status_code == 401 else "Không có quyền quản trị"
+            action = '<a href="/login?next=/admin/crawl">Đăng nhập bằng Google</a>' if error.status_code == 401 else ''
+            return HTMLResponse(
+                '<!doctype html><html lang="vi"><meta charset="utf-8">'
+                '<meta name="viewport" content="width=device-width, initial-scale=1">'
+                f'<title>{title} — TestTap</title>'
+                '<style>body{margin:0;background:#f6f8f6;color:#202923;font:16px system-ui}'
+                'main{max-width:560px;margin:12vh auto;padding:32px;background:white;border:1px solid #e2e7e3;border-radius:12px}'
+                'p{line-height:1.7}a{display:inline-block;padding:14px;color:#0b6b50}'
+                'a:focus-visible{outline:3px solid #0b6b50}@media(max-width:640px){main{margin:24px 16px;padding:24px}}</style>'
+                f'<main id="main"><h1>{title}</h1><p>Công cụ crawl chỉ dành cho quản trị viên.</p>'
+                f'{action}<a href="/">Về thư viện đề</a></main></html>', status_code=error.status_code)
         return (Path(__file__).with_name("admin_crawl.html")).read_text(encoding="utf-8")
 
     @router.get("/api/admin/crawl/sources", dependencies=[Depends(authorize)])
