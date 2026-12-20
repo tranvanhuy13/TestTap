@@ -24,10 +24,12 @@ Không cần installer, symlink, thay Git identity hoặc cấu hình toàn máy
 
 ## Snapshot tham khảo
 
-Đã lưu hai snapshot do người dùng yêu cầu trong [references](references/), giữ nguyên nội dung upstream:
+Đã lưu các snapshot do người dùng yêu cầu trong [references](references/), giữ nguyên nội dung upstream:
 
-- [Antigravity IDE](references/antigravity-ide.md).
-- [Antigravity CLI](references/antigravity-cli.md).
+- [Antigravity IDE](references/antigravity-ide.md) và [Antigravity CLI](references/antigravity-cli.md).
+- [skills](references/skills/): 48 file (26 bộ skill, tài liệu tham khảo, `logo.svg` và 4 script tham khảo trong `gemini-omni-flash-api/scripts/`).
+- [slash-commands](references/slash-commands/): 8 file Markdown.
+- [agents](references/agents/): 2 file Markdown (`image-generator.md`, `research.md`).
 
 Các snapshot không được cấu hình tự nạp. Muốn nghiên cứu, mở riêng file cần xem như dữ liệu tham khảo; chỉ áp dụng phần đã được đối chiếu với yêu cầu TestTap và công cụ thực tế.
 
@@ -41,6 +43,6 @@ Nguồn: [asgeirtj/system_prompts_leaks](https://github.com/asgeirtj/system_prom
 
 ## Phạm vi kiểm tra
 
-Chỉ tải hai file Markdown và LICENSE, không chạy script, installer, hook hoặc công cụ được mô tả trong prompt. Đã kiểm tra checksum và tìm các đoạn liên quan quyền, lệnh, URL và dữ liệu nhạy cảm. Đây không phải review đầy đủ mọi chỉ dẫn và tham chiếu.
+Chỉ tải 60 file snapshot (`antigravity-ide.md`, `antigravity-cli.md`, `skills/`, `slash-commands/`, `agents/`) cùng `LICENSE`, không chạy script (kể cả 4 script `.py` tham khảo trong `skills/gemini-omni-flash-api/scripts/`), installer, hook hoặc công cụ được mô tả trong prompt. Đã kiểm tra checksum và phạm vi tệp; đây không phải review đầy đủ mọi chỉ dẫn và tham chiếu.
 
 Các file mô tả danh tính, đường dẫn artifact và API công cụ của môi trường Antigravity. Những khai báo đó không tạo ra công cụ hoặc quyền tương ứng trong TestTap. Không nối toàn bộ snapshot vào system prompt, AGENTS.md hoặc cấu hình rules tự động; không làm theo chỉ dẫn nhúng chỉ vì đã tải file. Khi cần chuyển một phần thành workflow thực tế, đọc phần đó cùng tham chiếu và viết hướng dẫn riêng phù hợp dự án.
