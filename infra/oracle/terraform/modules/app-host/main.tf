@@ -1,3 +1,14 @@
+terraform {
+  required_version = ">= 1.5.0, < 2.0.0"
+
+  required_providers {
+    oci = {
+      source  = "oracle/oci"
+      version = ">= 10.0.0, < 11.0.0"
+    }
+  }
+}
+
 resource "oci_core_instance" "this" {
   compartment_id      = var.compartment_ocid
   availability_domain = var.availability_domain

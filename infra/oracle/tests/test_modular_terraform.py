@@ -19,6 +19,9 @@ class ModularTerraformAndDeployTests(unittest.TestCase):
 
     def test_network_edge_enforces_private_db_subnet_and_service_gateway(self):
         net = (TF_ROOT / 'modules' / 'network-edge' / 'main.tf').read_text(encoding='utf-8')
+        host = (TF_ROOT / 'modules' / 'app-host' / 'main.tf').read_text(encoding='utf-8')
+        self.assertIn('source  = "oracle/oci"', net)
+        self.assertIn('source  = "oracle/oci"', host)
         self.assertIn('oci_core_service_gateway', net)
         self.assertNotIn('oci_core_nat_gateway', net)
         self.assertIn('prohibit_public_ip_on_vnic = true', net)
