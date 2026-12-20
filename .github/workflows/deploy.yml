@@ -1,0 +1,113 @@
+name: Deploy OCI App
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Image tag to deploy (leave empty to build current commit SHA)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-oci-prod
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build & Push ARM64 Image (GHCR)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - id: meta
+        name: Resolve image reference
+        shell: bash
+        run: |
+          OWNER_LOWER="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
+          TAG="${{ inputs.image_tag }}"
+          if [ -z "$TAG" ]; then
+            TAG="sha-${GITHUB_SHA::12}"
+          fi
+          echo "image=ghcr.io/${OWNER_LOWER}/testtap:${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GHCR
+        if: inputs.image_tag == ''
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+
+      - name: Build and push ARM64 image
+        if: inputs.image_tag == ''
+        shell: bash
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+        run: |
+          docker build --platform linux/arm64 --target runtime -t "$IMAGE" .
+          docker push "$IMAGE"
+
+  deploy:
+    name: Deploy to OCI VM App (testtap-app)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Prepare SSH key and pinned host key
+        shell: bash
+        env:
+          OCI_SSH_PRIVATE_KEY: ${{ secrets.OCI_SSH_PRIVATE_KEY }}
+          OCI_APP_KNOWN_HOSTS: ${{ secrets.OCI_APP_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$OCI_SSH_PRIVATE_KEY" > ~/.ssh/id_oci
+          chmod 600 ~/.ssh/id_oci
+          printf '%s\n' "$OCI_APP_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Sync compose & Caddyfile and roll out VM App
+        shell: bash
+        env:
+          OCI_APP_HOST: ${{ secrets.OCI_APP_HOST }}
+          OCI_APP_USER: ${{ secrets.OCI_APP_USER }}
+          IMAGE: ${{ needs.build.outputs.image }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          scp -i ~/.ssh/id_oci -o StrictHostKeyChecking=yes \
+            deploy/compose.app.yml deploy/Caddyfile \
+            "${OCI_APP_USER}@${OCI_APP_HOST}:/opt/testtap/deploy/"
+
+          ssh -i ~/.ssh/id_oci -o StrictHostKeyChecking=yes "${OCI_APP_USER}@${OCI_APP_HOST}" \
+            "IMAGE='$IMAGE' GHCR_USER='$GHCR_USER' GHCR_TOKEN='$GHCR_TOKEN' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd /opt/testtap/deploy
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+          export TESTTAP_IMAGE="$IMAGE"
+          docker compose -f compose.app.yml pull api expiry-worker
+          docker compose -f compose.app.yml --profile ops run --rm migrate
+          docker compose -f compose.app.yml up -d --remove-orphans api expiry-worker caddy
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:8080/api/health/ready >/dev/null; then
+              echo "Healthcheck ready OK"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Healthcheck failed" >&2
+          docker compose -f compose.app.yml logs --tail=50 api
+          exit 1
+          REMOTE

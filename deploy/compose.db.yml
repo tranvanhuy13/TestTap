@@ -1,0 +1,37 @@
+# Independent database stack for VM DB (testtap-db, Private Subnet).
+# Deploy/maintain separately from compose.app.yml so app rollouts never touch MySQL.
+
+name: testtap-db
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    env_file:
+      - ${DB_ENV_FILE:-.env.db}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=2G
+      - --max-connections=100
+      - --mysql-native-password=OFF
+    ports:
+      # Protected at OCI VCN level by NSG DB (only NSG App may reach :3306).
+      - "${MYSQL_BIND_IP:-0.0.0.0}:3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u\"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\" --silent"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    mem_limit: 4g
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  mysql_data:
