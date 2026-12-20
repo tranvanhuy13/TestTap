@@ -1,6 +1,6 @@
 # Skill set tối thiểu
 
-Tài liệu này mô tả năng lực và checklist làm việc cho dự án. Có tám skill trong `.agent/skills/`, định tuyến từ AGENTS.md: `testtap-plan`, `testtap-exam-import`, `testtap-review`, `ui-ux-pro-max`, `agent-browser`, `testtap-ci`, `testtap-pr-labels`, `vercel-react-best-practices`. UI/UX và browser là bản điều chỉnh có ghi nguồn và LICENSE, không phải bản cài đầy đủ công cụ upstream. React Best Practices giữ nguyên bộ tài liệu upstream gồm 70 rule, khai báo MIT trong SKILL.md. Chưa cài plugin hoặc skill toàn máy. Prompt tác vụ ở `.codex/prompts/`; prompt hệ thống upstream chỉ lưu tham khảo, xem [.agent/README.md](.agent/README.md).
+Tài liệu này mô tả năng lực và checklist làm việc cho dự án. Có 12 skill trong `.agent/skills/`, định tuyến từ AGENTS.md: `testtap-plan`, `testtap-exam-import`, `testtap-review`, `ui-ux-pro-max`, `agent-browser`, `testtap-ci`, `testtap-pr-labels`, `vercel-react-best-practices`, `testtap-workflow`, `testtap-implement`, `testtap-test`, `testtap-pr`. UI/UX và browser là bản điều chỉnh có ghi nguồn và LICENSE, không phải bản cài đầy đủ công cụ upstream. React Best Practices giữ nguyên bộ tài liệu upstream gồm 70 rule, khai báo MIT trong SKILL.md. Chưa cài plugin hoặc skill toàn máy. Prompt tác vụ ở `.codex/prompts/`; prompt hệ thống upstream chỉ lưu tham khảo, xem [.agent/README.md](.agent/README.md).
 
 | Nhóm | Công việc | Điều kiện hoàn thành |
 | --- | --- | --- |
@@ -13,6 +13,8 @@ Tài liệu này mô tả năng lực và checklist làm việc cho dự án. C�
 | Kiểm thử | Unit, integration, e2e theo thay đổi | Chứng minh các luồng và lỗi quan trọng hoạt động đúng |
 
 ## Cách áp dụng
+
+Skill [testtap-workflow](.agent/skills/testtap-workflow/SKILL.md) điều phối đầu-cuối dùng chung Codex/Antigravity. Ba entrypoint `testtap-implement`, `testtap-test`, `testtap-pr` dùng lại nội dung workflow để hỗ trợ slash command trên App/CLI/IDE. Các skill chuyên môn trong bảng giữ nguồn hiện có; Antigravity có rule/workflow và hướng dẫn kích hoạt tại [.antigravity/README.md](.antigravity/README.md).
 
 Sau mỗi lượt tạo/cập nhật PR, cập nhật DOCX bàn giao và checklist mô tả theo `docs/engineering/pr-handoff.md`; giữ PR mở/non-draft và ghi rõ việc chưa xong.
 

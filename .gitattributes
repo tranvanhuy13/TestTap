@@ -11,3 +11,5 @@
 *.docx binary
 # Keep imported snapshots byte-for-byte consistent with their SHA-256 manifests.
 .agent/** -text
+# Preserve upstream Antigravity bytes and intentional Markdown hard line breaks / EOF newlines.
+.antigravity/references/** -text whitespace=-blank-at-eol,-blank-at-eof

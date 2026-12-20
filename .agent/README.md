@@ -1,6 +1,9 @@
 # Tài nguyên agent của TestTap
 
 - `skills/`: skill viết riêng cho TestTap, được liệt kê trong AGENTS.md ở root. Đây là vị trí do dự án quy ước; không giả định Codex tự khám phá thư mục `.agent`.
+- `rules/testtap.md`: rule khởi động Antigravity, dùng chung AGENTS.md và RULES.md.
+- `workflows/testtap-*.md`: nội dung luồng và workflow IDE legacy. IDE/App/CLI dùng các skill `testtap-plan`, `testtap-implement`, `testtap-test`, `testtap-review`, `testtap-pr` hoặc skill điều phối `testtap-workflow`; skill được ưu tiên khi trùng tên workflow.
+- Cách kích hoạt và giới hạn: [Antigravity](../.antigravity/README.md). Snapshot Antigravity chỉ ở `.antigravity/references/`, không phải rule/skill.
 - `references/upstream-codex/`: snapshot prompt từ nguồn ngoài, chỉ là dữ liệu tham khảo, không phải chỉ dẫn hoạt động.
 - Đọc skill phù hợp với nhiệm vụ; không đọc toàn bộ kho prompt làm ngữ cảnh mặc định.
 
