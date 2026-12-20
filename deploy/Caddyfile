@@ -1,0 +1,69 @@
+{
+	# Do not expose Caddy admin API outside the container.
+	admin off
+}
+
+# 1) Internal loopback listener (bound to 127.0.0.1:8080 on host).
+#    Used for smoke testing and /admin/crawl strictly over SSH tunnel.
+:8080 {
+	request_body {
+		max_size 256KB
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		-Server
+	}
+
+	@internal path /api/* /admin/crawl
+	handle @internal {
+		reverse_proxy api:8000 {
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 30s
+			}
+		}
+	}
+
+	handle {
+		respond 404
+	}
+}
+
+# 2) Public HTTPS Edge Gateway for Vercel frontend/api/proxy.mjs.
+#    Caddy automatically provisions and renews Let's Encrypt TLS certificates.
+{$TESTTAP_API_HOST:api.testtap.io.vn} {
+	request_body {
+		max_size 1MB
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Cache-Control "private, no-store"
+		-Server
+	}
+
+	@blocked path /api/admin /api/admin/* /admin /admin/*
+	handle @blocked {
+		respond 404
+	}
+
+	@gateway_api {
+		path /api/*
+		header X-TestTap-Gateway {$TESTTAP_GATEWAY_TOKEN}
+	}
+	handle @gateway_api {
+		reverse_proxy api:8000 {
+			header_up -X-TestTap-Gateway
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 30s
+			}
+		}
+	}
+
+	handle {
+		respond 404
+	}
+}

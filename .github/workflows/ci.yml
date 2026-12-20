@@ -106,11 +106,9 @@ jobs:
           version: '0.12.1'
       - name: Sync locked Python dependencies
         run: uv sync --locked
-      - name: Validate Oracle deployment bootstrap
+      - name: Validate Oracle infrastructure and deployment policy
         run: |
-          bash -n infra/oracle/install.sh
-          bash -n infra/oracle/backup.sh
-          bash -n infra/oracle/server-smoke.sh
+          bash -n infra/oracle/killswitch.sh
           uv run --locked python -m unittest discover -s infra/oracle/tests -v
       - name: Check Vercel API proxy policy
         run: node --test frontend/tests/proxy.test.mjs
@@ -164,30 +162,34 @@ jobs:
             artifacts/account-ui/*.json
             artifacts/account-ui/*.png
   oracle:
-    name: Oracle Nginx and MySQL restore checks
+    name: Docker, Caddy and Terraform checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
-      - name: Verify Linux proxy configuration and isolated restore
-        run: python3 infra/oracle/validate_containers.py
+      - name: Validate Docker Compose stacks, Caddyfile, and image build
+        run: |
+          DB_ENV_FILE=.env.db.example docker compose -f deploy/compose.db.yml config --quiet
+          APP_ENV_FILE=.env.app.example docker compose -f deploy/compose.app.yml config --quiet
+          docker run --rm \
+            -e TESTTAP_API_HOST=api.testtap.io.vn \
+            -e TESTTAP_GATEWAY_TOKEN=ci-validation-placeholder \
+            -v "$PWD/deploy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2.9-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          docker build --target runtime -t testtap:ci-check .
       - name: Validate Terraform configuration without cloud credentials
         run: |
           curl --fail --silent --show-error --location https://releases.hashicorp.com/terraform/1.5.7/terraform_1.5.7_linux_amd64.zip --output /tmp/testtap-terraform.zip
           echo 'c0ed7bc32ee52ae255af9982c8c88a7a4c610485cf1d55feeb037eab75fa082c  /tmp/testtap-terraform.zip' | sha256sum --check
           mkdir -p /tmp/testtap-terraform
           unzip -q /tmp/testtap-terraform.zip -d /tmp/testtap-terraform
-          /tmp/testtap-terraform/terraform -chdir=infra/oracle/terraform fmt -check
-          /tmp/testtap-terraform/terraform -chdir=infra/oracle/terraform init -backend=false -input=false -lockfile=readonly
-          /tmp/testtap-terraform/terraform -chdir=infra/oracle/terraform validate -no-color
-      - name: Upload Linux deployment check results
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4, existing verified pin
-        with:
-          name: oracle-linux-validation
-          retention-days: 14
-          path: artifacts/oracle/linux-validation/results.json
+          /tmp/testtap-terraform/terraform -chdir=infra/oracle/terraform fmt -check -recursive
+          for stack in infra/oracle/terraform/bootstrap/tranvantri2000 infra/oracle/terraform/deployments/testtap/prod; do
+            /tmp/testtap-terraform/terraform -chdir="$stack" init -backend=false -input=false -lockfile=readonly
+            /tmp/testtap-terraform/terraform -chdir="$stack" validate -no-color
+          done
   documents:
     name: Render DOCX handoff
     runs-on: ubuntu-24.04

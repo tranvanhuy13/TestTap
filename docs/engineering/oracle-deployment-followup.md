@@ -1,5 +1,7 @@
 # Bàn giao sau PR chuẩn bị Oracle
 
+> **Ghi chú lịch sử**: Đây là nhật ký rà soát & dọn nhánh của PR #16 (kiến trúc bare-metal cũ). Kiến trúc triển khai hiện hành (2 VM tách App/DB, Docker Compose, Caddy, `testtap.io.vn`) được cập nhật tại `docs/engineering/oracle-deployment.md`.
+
 PR #16 đã merge vào develop tại `f749eee`. Phần đã tích hợp là mã Terraform, helper Resource Manager, bootstrap, backup và kiểm tra CI. Chưa coi ứng dụng đã triển khai hoặc nghiệm thu trên Oracle. PR bổ sung bằng chứng chỉ thay tài liệu, ảnh kiểm tra và job render DOCX; không gọi Apply.
 
 ## Rà soát mã đã tích hợp
