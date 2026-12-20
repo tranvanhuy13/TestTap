@@ -1,0 +1,79 @@
+# Application stack for VM App (testtap-app, Public Subnet).
+# Connects to VM DB (testtap-db) over OCI Private IP via DATABASE_URL in .env.app.
+
+name: testtap-app
+
+x-app-common: &app-common
+  image: ${TESTTAP_IMAGE:-testtap:local}
+  build:
+    context: ..
+    dockerfile: Dockerfile
+  env_file:
+    - ${APP_ENV_FILE:-.env.app}
+  volumes:
+    - testtap_data:/var/lib/testtap
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  # Run explicitly during release before starting api:
+  #   docker compose -f deploy/compose.app.yml --profile ops run --rm migrate
+  migrate:
+    <<: *app-common
+    profiles: ["ops"]
+    restart: "no"
+    command: ["python", "-m", "backend.app.cli", "migrate"]
+
+  api:
+    <<: *app-common
+    restart: unless-stopped
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    mem_limit: 1g
+
+  expiry-worker:
+    <<: *app-common
+    restart: unless-stopped
+    command: ["python", "-m", "backend.app.cli", "worker"]
+    healthcheck:
+      disable: true
+    mem_limit: 512m
+
+  caddy:
+    image: caddy:2.9-alpine
+    restart: unless-stopped
+    env_file:
+      - ${APP_ENV_FILE:-.env.app}
+    ports:
+      - "80:80"
+      - "443:443"
+      # Internal loopback preview & admin access ONLY via SSH tunnel:
+      #   ssh -L 8080:127.0.0.1:8080 ubuntu@<VM_APP_IP>
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  testtap_data:
+  caddy_data:
+  caddy_config:

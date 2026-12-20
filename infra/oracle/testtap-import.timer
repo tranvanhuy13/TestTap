@@ -1,8 +1,0 @@
-[Unit]
-Description=Poll TestTap import queue without overlapping workers
-[Timer]
-OnBootSec=2min
-OnUnitInactiveSec=30s
-Unit=testtap-import.service
-[Install]
-WantedBy=timers.target

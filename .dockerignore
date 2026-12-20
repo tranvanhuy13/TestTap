@@ -1,0 +1,17 @@
+.git
+.github
+.agent-workspace
+.venv
+artifacts
+data
+docs
+frontend
+infra
+**/__pycache__
+**/*.pyc
+**/*.pyo
+.env
+.env.*
+backend/tests
+worker/tests
+*.md
