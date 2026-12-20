@@ -4,7 +4,7 @@ Chạy từ root trừ khi ghi thư mục khác. Xác minh lại `frontend/packa
 
 | Thay đổi | Kiểm tra phù hợp |
 | --- | --- |
-| Tài liệu/rules/skill/workflow | `git diff --check`; kiểm tra frontmatter, đường dẫn, link và phạm vi chỉ dẫn; checksum snapshot nếu có |
+| Tài liệu/rules/skill/workflow Antigravity | `git diff --check`; kiểm tra frontmatter, entrypoint, link, checksum snapshot và đối chiếu dependency runtime theo `.antigravity/REVIEW.md`; không thực thi script snapshot |
 | Frontend | Trong `frontend/`: `npm ci`, `npm run build`, `npm test`; không mặc định có lint riêng |
 | Backend/MySQL | `uv sync --locked`; đặt `TEST_DATABASE_URL` tới MySQL QA cô lập, rồi `uv run --locked python -m unittest discover -s backend/tests -v` theo backend/README.md |
 | Worker/PDF | `uv run --locked python -m unittest discover -s worker/tests -v`; fixture tự tạo/có quyền, không crawl thật mặc định |

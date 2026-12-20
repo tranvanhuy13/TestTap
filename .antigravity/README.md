@@ -6,7 +6,7 @@ Cấu hình workspace dùng chung nguồn quy tắc và skill với Codex, khôn
 
 Mở root repository bằng Antigravity, không mở riêng thư mục `.antigravity`. Rule khởi động tại [testtap.md](../.agent/rules/testtap.md) dùng `trigger: always_on`, dẫn tới [AGENTS.md](../AGENTS.md) và quy tắc dự án. Bộ skill hiện có ở `.agent/skills/` được dùng chung; [testtap-workflow](../.agent/skills/testtap-workflow/SKILL.md) điều phối khảo sát → plan → triển khai → kiểm thử → review → bàn giao PR.
 
-| Tác vụ | Antigravity IDE workflow |
+| Tác vụ | Skill dùng trên IDE/App/CLI |
 | --- | --- |
 | Lập kế hoạch | `/testtap-plan` |
 | Triển khai | `/testtap-implement` |
@@ -14,7 +14,7 @@ Mở root repository bằng Antigravity, không mở riêng thư mục `.antigra
 | Review | `/testtap-review` |
 | Tạo/cập nhật PR được giao | `/testtap-pr` |
 
-Workflow nằm tại `.agent/workflows/`. Với App/CLI dùng skill `/testtap-workflow` và nêu chế độ, ví dụ “dùng testtap-workflow để kiểm thử diff hiện tại”; hoặc yêu cầu đọc file workflow tương ứng. Không dùng `/run-workflow` để thay thế vì đó là cơ chế điều phối khác. Xem [bảng chọn kiểm thử](testing.md).
+Các lệnh trên có entrypoint `SKILL.md` trực tiếp tại `.agent/skills/<tên>/`. `testtap-plan` và `testtap-review` là skill chuyên môn đã có; `testtap-implement`, `testtap-test`, `testtap-pr` dẫn tới nội dung luồng dùng chung trong `.agent/workflows/`. Legacy workflow được giữ cho IDE cũ; nếu skill và workflow trùng tên, skill được ưu tiên. Có thể dùng `/testtap-workflow` cùng tên chế độ để điều phối đầu-cuối. Không dùng `/run-workflow` để thay thế vì đó là cơ chế điều phối khác. Xem [bảng chọn kiểm thử](testing.md).
 
 Không cần installer, symlink, thay Git identity hoặc cấu hình toàn máy. Không cài thêm MCP, hook hay dependency. Các tool và skill host của Codex không tự được cài vào Antigravity; phát hiện công cụ thực tế trước khi dùng. Các shortcut và tự discovery cần nghiệm thu trong phiên Antigravity của người dùng; kiểm tra file tĩnh không chứng minh agent đã nạp chúng. Nếu bản cũ chưa nhận diện, yêu cầu agent đọc `.agent/rules/testtap.md` cùng skill/workflow tương ứng; không nối snapshot upstream vào prompt.
 
@@ -27,11 +27,19 @@ Không cần installer, symlink, thay Git identity hoặc cấu hình toàn máy
 Đã lưu các snapshot do người dùng yêu cầu trong [references](references/), giữ nguyên nội dung upstream:
 
 - [Antigravity IDE](references/antigravity-ide.md) và [Antigravity CLI](references/antigravity-cli.md).
-- [skills](references/skills/): 48 file (26 bộ skill, tài liệu tham khảo, `logo.svg` và 4 script tham khảo trong `gemini-omni-flash-api/scripts/`).
+- [skills](references/skills/): 48 file (25 bộ skill, tài liệu tham khảo, `logo.svg` và 4 script tham khảo trong `gemini-omni-flash-api/scripts/`).
 - [slash-commands](references/slash-commands/): 8 file Markdown.
 - [agents](references/agents/): 2 file Markdown (`image-generator.md`, `research.md`).
 
 Các snapshot không được cấu hình tự nạp. Muốn nghiên cứu, mở riêng file cần xem như dữ liệu tham khảo; chỉ áp dụng phần đã được đối chiếu với yêu cầu TestTap và công cụ thực tế.
+
+**Lưu snapshot chưa phải cài chức năng chạy được.** `.antigravity/` là thư mục tài liệu do TestTap quy ước, không phải discovery root của Antigravity. Không tạo manifest trỏ toàn bộ `references/` vào `.agent/skills/` hoặc `.agent/agents/`: bản chụp có tool nội bộ, đường dẫn Mac, metadata thiếu và tên trùng builtin. Xem [review cấu trúc và tương thích](REVIEW.md) cho từng nhóm và liên kết nguồn bị hỏng.
+
+## Kiểm tra cấu hình
+
+Từ root chạy `git diff --check`; đối chiếu entrypoint/frontmatter, link cấu hình đang dùng và SHA-256 trong manifest snapshot. Công cụ kiểm tra của lượt review chỉ giữ local trong `artifacts/`, không đưa file check Python hoặc lệnh gọi mới vào CI theo yêu cầu chủ dự án. Kiểm tra tĩnh không thực thi script trong snapshot hoặc gọi API và không thay phép thử runtime.
+
+Trong Antigravity mở đúng checkout/worktree chứa thay đổi; workspace `D:/python/TestTap` và worktree `artifacts/antigravity-worktree` là hai checkout khác nhau, không tự đồng bộ theo commit. App: xem Settings → Projects → Customizations; CLI: `/skills`, sau khi đổi file dùng `/skills reload` hoặc mở hội thoại mới. Xác minh đường dẫn skill thuộc checkout đang mở, rồi thử một yêu cầu chỉ plan/review. Chưa khẳng định đã nghiệm thu runtime chỉ từ test tĩnh.
 
 ## Nguồn và phiên bản
 
