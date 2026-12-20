@@ -31,13 +31,19 @@ Bộ SVG local là phương án bàn giao trong khi bị chặn. Có 9 màn, 587
 
 ## Xem và tái tạo
 
-Mở từng SVG bằng trình duyệt hoặc xem PNG tương ứng trong `previews/`. Từ root:
+Mở từng SVG bằng trình duyệt hoặc xem PNG tương ứng trong `previews/`; không cần cài công cụ để xem các ảnh đã có. Để tái tạo, dùng Python 3.12 và Node theo `frontend/package.json`. Từ root, cài dependency theo lockfile và browser trước khi render:
 
 ```powershell
+cd frontend
+npm ci
+npx --no-install agent-browser install
+cd ..
 python scripts/build_account_design.py
 python scripts/check_account_design.py
 python scripts/check_account_design.py --render
 ```
+
+Trên Linux cần thư viện hệ thống cho browser, thay lệnh cài browser bằng `npx --no-install agent-browser install --with-deps` từ `frontend/`, như CI; bước này có thể cần quyền quản trị. Hai lệnh tạo/kiểm tra SVG không có `--render` chỉ cần Python, không cần browser.
 
 Lệnh render dùng agent-browser từ dependency frontend, chỉ mở server loopback và đóng session do nó tạo. Đã kiểm tra 9 SVG parse được, không có image/script nhúng, toàn bộ text nằm trong canvas; đã xem preview các nhóm PC/mobile/trạng thái. Font render phụ thuộc font cài trên máy; chưa có báo cáo font matching từ Figma vì công cụ bị chặn.
 
