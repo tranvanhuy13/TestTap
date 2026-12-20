@@ -31,3 +31,7 @@ DB và tài khoản test phải cô lập; không crawl website thật trong CI 
 Sau mỗi lượt cập nhật PR, ghi kết quả CI đúng revision và phần chưa kiểm chứng vào DOCX bàn giao cùng checklist mô tả theo `docs/engineering/pr-handoff.md`. Giữ PR mở, sẵn sàng review; CI pending/failed hoặc thiếu bằng chứng là checkbox chưa tick, không tự chuyển draft.
 
 Gắn kết quả với commit SHA hiện tại; phân biệt failed, cancelled, skipped, pending. Đọc log job lỗi và tái hiện bằng cùng lệnh khi khả thi. Retry hữu hạn khi có bằng chứng lỗi hạ tầng, không lặp vô hạn. Báo lệnh/check đã chạy, kết quả, lỗi còn lại và môi trường thiếu. Chỉ chạy lại CI từ xa khi nhiệm vụ hiện tại cho phép; tạo skill không tự kích hoạt workflow, push hoặc thay branch protection.
+
+## Bằng chứng PR
+
+Khi bàn giao bằng chứng, dùng `gh pr-artifact publish` theo `docs/engineering/pr-artifacts.md`; publish báo cáo Markdown và ảnh bằng `--attach`, gắn SHA thực sự được kiểm tra rồi đọc lại artifact/attachment. Description chỉ giữ link artifact và tóm tắt, không nhúng ảnh. CI artifact đang có vẫn là nguồn kết quả, không đồng nghĩa đã publish PR Artifact. Thiếu quyền preview hoặc upload lỗi phải ghi chưa hoàn tất; không tự thêm quyền ghi CI để xử lý.

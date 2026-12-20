@@ -32,7 +32,8 @@
 
 ## Ảnh minh chứng
 
-<!-- Bắt buộc đính kèm ảnh hoặc link artifact mà reviewer truy cập được.
+<!-- Publish báo cáo/ảnh bằng gh pr-artifact publish theo docs/engineering/pr-artifacts.md.
+Description chỉ đặt link PR Artifact, không nhúng ảnh trực tiếp.
 UI: chụp ứng dụng chạy thật, ghi màn hình/trạng thái và viewport; thêm trước/sau khi sửa lỗi nếu có.
 Không có UI: chụp kết quả test/build hoặc đầu ra phù hợp.
 Ghi revision được kiểm tra. Không dùng ảnh Figma thay bằng chứng chạy thật.
@@ -42,7 +43,7 @@ Nếu chưa có ảnh, nêu lý do và đánh dấu thiếu bằng chứng; PR v
 - Revision được kiểm tra:
 - Màn hình/trạng thái hoặc kiểm tra:
 - Viewport (nếu có UI):
-- Ảnh/link artifact:
+- Link PR Artifact:
 
 ## Checklist
 
@@ -50,7 +51,7 @@ Nếu chưa có ảnh, nêu lý do và đánh dấu thiếu bằng chứng; PR v
 
 - [ ] Đã áp dụng skill testtap-ci và ghi kết quả CI trên HEAD mới nhất.
 - [ ] Đã áp dụng skill testtap-pr-labels, gán và xác minh nhãn trên PR.
-- [ ] Đã đính kèm ảnh minh chứng phù hợp và kiểm tra reviewer truy cập được.
+- [ ] Đã publish PR Artifact với ảnh minh chứng, xác minh SHA/attachment và reviewer truy cập được.
 - [ ] Ảnh không chứa secret hoặc dữ liệu cá nhân.
 - [ ] Đã ghi kết quả kiểm tra thực tế và giới hạn còn lại.
 
