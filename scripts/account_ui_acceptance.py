@@ -18,7 +18,7 @@ OUTPUT = ROOT / "artifacts/account-ui"
 
 def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    state = {"error": False, "expired": False, "delay": True}
+    state = {"error": False, "expired": False, "delay": True, "legacy": False, "missingCounts": False}
     ready = threading.Event()
     rows = [{"id": f"synthetic-{i}", "exam": {"title": f"Bài luyện tổng hợp {i + 1}", "subject": "english", "questionCount": 10},
              "score": i % 11, "elapsedSeconds": 300 + i, "submittedAt": f"2026-12-{18 - i % 8:02}T05:00:00Z"}
@@ -51,6 +51,8 @@ def main():
                     selected = rows if params.get("subject", [""])[0] != "math" else []
                     search = params.get("search", [""])[0]
                     selected = [row for row in selected if search.lower() in row["exam"]["title"].lower()]
+                    if state["legacy"]:
+                        selected = rows  # The old API ignores report filters.
                     if url.path == "/api/me/attempts":
                         offset = int(params.get("offset", [0])[0])
                         result = {"items": selected[offset:offset + 20], "total": len(selected), "availableSubjects": ["english", "math"]}
@@ -62,6 +64,12 @@ def main():
                                   "bySubject": [{"subject": "english", "submittedCount": 24, "averageScore": 6.25}] if selected else [],
                                   "recentAttempts": [{"id": r["id"], "title": r["exam"]["title"], "score": r["score"],
                                                       "submittedAt": r["submittedAt"]} for r in reversed(selected[:8])]}
+                if state["legacy"] and url.path in ("/api/me/attempts", "/api/me/statistics"):
+                    for key in ("availableSubjects", "incorrectCount", "unansweredCount"):
+                        result.pop(key, None)
+                if state["missingCounts"] and url.path == "/api/me/statistics":
+                    result.pop("incorrectCount", None)
+                    result.pop("unansweredCount", None)
                 payload = json.dumps(result).encode()
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
@@ -135,6 +143,32 @@ def main():
         wait_text("1–1 / 1 bài")
         picture("history-search")
         checks.append("History pagination, search and page reset by Enter")
+        for page in ("history", "progress"):
+            for subject in ("__proto__", "constructor", "toString", "unknown-subject"):
+                call("open", base + f"/{page}?subject={subject}")
+                call("wait", "--fn", "!!document.querySelector('select option:checked[value=" + subject + "]')")
+                assert call("eval", "document.querySelectorAll('select')[1].selectedOptions[0].textContent")["result"] == subject
+                wait_text("1–20 / 24 bài" if page == "history" else "Phân bố câu trả lời")
+                if subject == "__proto__":
+                    picture(page + "-unknown-subject")
+        checks.append("History and progress retain literal labels for inherited and unknown subject keys")
+        state["legacy"] = True
+        for page in ("history", "progress"):
+            call("open", base + f"/{page}?period=7d&subject=math&search=missing")
+            wait_text("Báo cáo tạm thời chưa khả dụng")
+            text = call("eval", "document.body.innerText")["result"]
+            assert "NaN" not in text and "Chưa có bài phù hợp" not in text and "Chưa có kết quả trong khoảng này" not in text
+            assert not call("eval", "!!document.querySelector('.progress-summary, .history-table')")["result"]
+            picture(page + "-incompatible-api")
+        state["legacy"] = False
+        state["missingCounts"] = True
+        call("open", base + "/progress")
+        wait_text("Báo cáo tạm thời chưa khả dụng")
+        assert "NaN" not in call("eval", "document.body.innerText")["result"]
+        state["missingCounts"] = False
+        call("click", ref(snapshot(), "button", "Thử lại"))
+        wait_text("Phân bố câu trả lời")
+        checks.append("Legacy report API shows unavailable state before empty/results, and retry recovers")
         state["error"] = True
         call("open", base + "/progress")
         wait_text("Không thể tải kết quả")

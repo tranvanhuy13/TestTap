@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router-dom'
 
-export const subjectLabel = (subject: string) => ({ english: 'Tiếng Anh', math: 'Toán', physics: 'Vật lý', chemistry: 'Hóa học', biology: 'Sinh học', history: 'Lịch sử', geography: 'Địa lý' } as Record<string, string>)[subject] ?? subject
+const subjectLabels: Record<string, string> = { english: 'Tiếng Anh', math: 'Toán', physics: 'Vật lý', chemistry: 'Hóa học', biology: 'Sinh học', history: 'Lịch sử', geography: 'Địa lý' }
+export const subjectLabel = (subject: string) => Object.hasOwn(subjectLabels, subject) ? subjectLabels[subject] : subject
 
 export function useReportFilters() {
   const [params, setParams] = useSearchParams()

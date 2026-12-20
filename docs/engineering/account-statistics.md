@@ -22,6 +22,8 @@ Môn dài quá 64 ký tự, period không hợp lệ hoặc phân trang sai tr�
 
 Bộ lọc lưu trên URL để reload/back giữ lựa chọn. Đổi bộ lọc hoặc gửi tìm kiếm đặt lại trang đầu. Hai trang có link chuyển qua nhau, giữ môn/thời gian. Nếu kết quả rỗng, vẫn giữ bộ lọc để sửa. Có trạng thái tải, lỗi/thử lại, và chuyển đăng nhập khi API trả 401.
 
+Frontend yêu cầu `availableSubjects` là mảng chuỗi cho cả hai báo cáo và số đếm `incorrectCount`, `unansweredCount` là số nguyên không âm cho thống kê. Phản hồi backend cũ thiếu các trường mới hiển thị báo cáo tạm chưa khả dụng, không trình bày số liệu bỏ qua bộ lọc hoặc NaN. Triển khai backend tương thích trước hoặc cùng frontend; rollback backend cần đi cùng frontend tương ứng. Xác minh review và ảnh runtime: [account-statistics-review](evidence/account-statistics-review/README.md).
+
 ## Kiểm chứng và giới hạn
 
 - Local: build/typecheck frontend, API demo 1/1; backend 46 ca, 4 ca MySQL concurrency bỏ qua. Test mới kiểm tra UTC+7 (cả phần giây tại ranh giới), bộ lọc kết hợp, wildcard tìm kiếm, phân trang, điểm 0, chưa có bài, hết giờ và nộp lặp. Các test quyền chéo tài khoản/khách hiện có tiếp tục chạy.
