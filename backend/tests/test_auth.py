@@ -84,6 +84,93 @@ class AuthTests(test_api.ApiTests):
             self.assertEqual(guest.get(f"/api/attempts/{aid}").status_code, 404)
             self.assertEqual(guest.get(f"/api/attempts/{guest_id}/result").status_code, 200)
 
+    def test_report_filters_boundaries_and_pagination(self):
+        from datetime import datetime, timezone
+        import copy
+        self.now = datetime(2026, 12, 18, 5, tzinfo=timezone.utc).timestamp()
+        self.login()
+        aid = self.start()
+        self.client.post(f"/api/attempts/{aid}/submit")
+        with self.factory.begin() as session:
+            original = session.get(Attempt, aid)
+            owner = original.user_id
+            for index, submitted in enumerate([
+                "2026-12-11T16:59:59Z",  # 23:59:59 on Dec 11, outside 7 days
+                "2026-12-11T17:00:00.100000Z",  # midnight Dec 12, included
+                "2026-11-18T17:00:00Z",  # midnight Nov 19, included in 30 days
+            ]):
+                result = copy.deepcopy(original.result)
+                result.update(id=str(uuid4()), submittedAt=submitted, score=index * 5,
+                              correct=0, incorrect=1, unanswered=0)
+                result["exam"]["title"] = "Report 100%_fixture"
+                result["exam"]["subject"] = "math"
+                session.add(Attempt(id=result["id"], owner_hash=original.owner_hash, user_id=owner,
+                                    version_id=self.version_id, started_at=self.now - 100,
+                                    ends_at=self.now + 100, answers={}, result=result))
+        stats = self.client.get("/api/me/statistics?period=7d").json()
+        self.assertEqual(stats["submittedCount"], 2)
+        self.assertEqual(stats["incorrectCount"], 1)
+        self.assertEqual(stats["unansweredCount"], 1)
+        self.assertEqual(stats["availableSubjects"], ["english", "math"])
+        history = self.client.get("/api/me/attempts?period=7d&subject=math&search=100%25_&limit=1").json()
+        self.assertEqual(history["total"], 1)
+        self.assertEqual(history["items"][0]["submittedAt"], "2026-12-11T17:00:00.100000Z")
+        self.assertEqual(self.client.get("/api/me/attempts?search=100X").json()["total"], 0)
+        self.assertEqual(self.client.get("/api/me/statistics?period=30d").json()["submittedCount"], 4)
+        empty = self.client.get("/api/me/statistics?subject=unknown").json()
+        self.assertEqual(empty["submittedCount"], 0)
+        self.assertIsNone(empty["averageScore"])
+        self.assertEqual(empty["recentAttempts"], [])
+        for endpoint in ["/api/me/statistics?period=bad", "/api/me/attempts?period=bad",
+                         "/api/me/attempts?search=" + "a" * 201]:
+            self.assertEqual(self.client.get(endpoint).status_code, 422)
+        full = self.client.get("/api/me/attempts?limit=1&offset=1").json()
+        self.assertEqual(full["total"], 4)
+        self.assertEqual(len(full["items"]), 1)
+        self.assertNotEqual(full["items"][0]["id"], aid)
+
+    def test_report_expiry_repeat_submission_and_zero_score(self):
+        from app.service import expire_attempts
+        self.login()
+        pending = self.start()
+        self.assertEqual(self.client.get("/api/me/statistics").json()["submittedCount"], 0)
+        self.now += 301
+        expire_attempts(self.factory, self.now)
+        first = self.client.get("/api/me/statistics").json()
+        self.assertEqual(first["submittedCount"], 1)
+        self.assertEqual(first["averageScore"], 0)
+        self.assertEqual(first["unansweredCount"], 1)
+        self.client.post(f"/api/attempts/{pending}/submit")
+        self.assertEqual(self.client.get("/api/me/statistics").json(), first)
+        self.client.post(f"/api/attempts/{self.start()}/submit")
+        self.assertEqual(self.client.get("/api/me/statistics").json()["submittedCount"], 2)
+
+    def test_callback_failure_logs_only_safe_categories(self):
+        import httpx
+        params = self.flow()
+        request = httpx.Request("POST", "https://oauth2.googleapis.com/token?code=PRIVATE_CODE")
+        response = httpx.Response(400, request=request, json={
+            "error": "invalid_grant", "error_description": "PRIVATE_DETAILS"})
+        failure = httpx.HTTPStatusError("PRIVATE_EXCEPTION", request=request, response=response)
+        with patch("app.auth.verify_google", side_effect=failure), self.assertLogs(
+                "uvicorn.error.testtap.auth", level="WARNING") as logs:
+            result = self.client.get("/api/auth/google/callback", params={
+                "state": params["state"][0], "code": "PRIVATE_CODE"}, follow_redirects=False)
+        self.assertEqual(result.headers["location"], "/?auth=failed")
+        output = "\n".join(logs.output)
+        self.assertIn("token_exchange_rejected", output)
+        self.assertIn("invalid_grant", output)
+        self.assertNotIn("PRIVATE", output)
+        self.assertNotIn(params["state"][0], output)
+        params = self.flow()
+        with patch("app.auth.verify_google", side_effect=jwt.ImmatureSignatureError("PRIVATE_CLAIMS")), self.assertLogs(
+                "uvicorn.error.testtap.auth", level="WARNING") as logs:
+            self.client.get("/api/auth/google/callback", params={
+                "state": params["state"][0], "code": "PRIVATE_CODE"}, follow_redirects=False)
+        output = "\n".join(logs.output)
+        self.assertIn("ImmatureSignatureError", output)
+        self.assertNotIn("PRIVATE", output)
+
     def test_logout_expiry_and_csrf(self):
         self.login()
         token = self.client.cookies.get("testtap_auth")
@@ -179,7 +266,7 @@ class TokenTests(unittest.TestCase):
                 response.json.return_value = {"id_token": jwt.encode(payload, signing_key, algorithm="RS256")}
                 return verify_google("test-code", "expected", "verifier")
             self.assertEqual(verify(claims)["sub"], "123")
-            for field, value in [("aud", "evil"), ("iss", "evil"), ("exp", now-1),
+            for field, value in [("aud", "evil"), ("iss", "evil"), ("exp", now-1), ("iat", now+120),
                                  ("nonce", "wrong"), ("email_verified", False), ("azp", "evil")]:
                 with self.subTest(field=field), self.assertRaises((jwt.PyJWTError, ValueError)):
                     verify({**claims, field: value})

@@ -6,17 +6,18 @@ import type { User } from './api'
 import { ErrorState, Loading } from '../components/UI'
 
 const AuthContext = createContext<{
-  user: User | null; loading: boolean; error: string; refresh: () => void; logout: () => Promise<void>
+  user: User | null; sessionExpired: boolean; loading: boolean; error: string; refresh: () => void; logout: () => Promise<void>
 } | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
+  const [sessionExpired, setSessionExpired] = useState(false)
   const [loading, setLoading] = useState(true), [error, setError] = useState(''), [revision, setRevision] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true); setError('')
     api.me(controller.signal).then(({ user }) => {
-      if (!controller.signal.aborted) setUser(user)
+      if (!controller.signal.aborted) { setUser(user); if (user) setSessionExpired(false) }
     }).catch((error: unknown) => {
       if (!controller.signal.aborted) { setUser(null); setError(error instanceof Error ? error.message : 'Không thể kiểm tra phiên đăng nhập.') }
     }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
@@ -24,7 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [revision])
   useEffect(() => {
     const refresh = () => setRevision(value => value + 1)
-    const expired = () => { setUser(null); refresh() }
+    const expired = () => { setUser(null); setSessionExpired(true); refresh() }
     const visible = () => { if (document.visibilityState === 'visible') refresh() }
     window.addEventListener('focus', refresh)
     document.addEventListener('visibilitychange', visible)
@@ -37,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Reload removes account results and pending requests held by every mounted component.
     window.location.assign('/')
   }
-  return <AuthContext.Provider value={{ user, loading, error, refresh: () => setRevision(value => value + 1), logout }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ user, sessionExpired, loading, error, refresh: () => setRevision(value => value + 1), logout }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth() {
@@ -47,11 +48,11 @@ export function useAuth() {
 }
 
 export function RequireAccount({ children }: { children: ReactNode }) {
-  const { user, loading, error, refresh } = useAuth()
+  const { user, sessionExpired, loading, error, refresh } = useAuth()
   const { pathname } = useLocation()
   if (loading) return <main id="main"><Loading message="Đang kiểm tra đăng nhập…" /></main>
   if (error) return <main id="main"><ErrorState message={error} retry={refresh} /></main>
-  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(pathname)}`} replace />
+  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(pathname)}${sessionExpired ? '&reason=expired' : ''}`} replace />
   return <div key={user.id}>{children}</div>
 }
 
@@ -63,7 +64,7 @@ export function LoginPanel({ returnTo = '/', onClose }: { returnTo?: string; onC
     try { const { url } = await api.google(returnTo); window.location.assign(url) }
     catch (error) { setError(error instanceof Error ? error.message : 'Không thể đăng nhập.'); setBusy(false) }
   }
-  return <div className="login-panel"><p className="muted">Đăng ký hoặc đăng nhập bằng Google để lưu lịch sử và theo dõi tiến bộ trên các thiết bị.</p>
+  return <div className="login-panel">{new URLSearchParams(search).get('reason') === 'expired' ? <p className="session-expired-note" role="status">Phiên đăng nhập đã hết hạn. Đăng nhập lại để xem kết quả của bạn.</p> : null}<p className="muted">Đăng ký hoặc đăng nhập bằng Google để lưu lịch sử và theo dõi tiến bộ trên các thiết bị.</p>
     <div className="notice"><strong>Bạn vẫn có thể làm bài ngay.</strong><p>Khách được làm bài và xem kết quả. Lịch sử, thống kê và các chức năng tài khoản yêu cầu đăng nhập.</p></div>
     {error || new URLSearchParams(search).get('auth') === 'failed' ? <p className="inline-error" role="alert">{error || 'Đăng nhập chưa hoàn tất hoặc đã bị hủy. Bạn có thể thử lại.'}</p> : null}
     <button className="button button-secondary full-width google-signin" disabled={busy} onClick={() => void login()}><span aria-hidden="true">G</span>{busy ? 'Đang chuyển đến Google…' : 'Tiếp tục với Google'}</button>

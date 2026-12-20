@@ -16,12 +16,30 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>
 }
 
+const reportUnavailable = 'Báo cáo tạm thời chưa khả dụng. Vui lòng thử lại sau.'
+
+function requireReportSubjects<T extends { availableSubjects: string[] }>(data: T): T {
+  // Older APIs accept unknown query parameters but return unfiltered reports.
+  if (!Array.isArray(data.availableSubjects) || !data.availableSubjects.every(subject => typeof subject === 'string')) {
+    throw new ApiError(reportUnavailable, 502)
+  }
+  return data
+}
+
+function requireStatistics(data: Statistics): Statistics {
+  requireReportSubjects(data)
+  if (![data.incorrectCount, data.unansweredCount].every(count => Number.isSafeInteger(count) && count >= 0)) {
+    throw new ApiError(reportUnavailable, 502)
+  }
+  return data
+}
+
 export const api = {
   me: (signal?: AbortSignal) => request<{ user: User | null }>('/auth/me', { signal }),
   google: (returnTo: string) => request<{ url: string }>(`/auth/google/start?redirect=false&returnTo=${encodeURIComponent(returnTo)}`),
   logout: () => request<{ signedOut: boolean }>('/auth/logout', { method: 'POST' }),
-  history: (offset = 0, signal?: AbortSignal) => request<{ items: Result[]; total: number }>(`/me/attempts?offset=${offset}&limit=20`, { signal }),
-  statistics: (signal?: AbortSignal) => request<Statistics>('/me/statistics', { signal }),
+  history: (offset = 0, signal?: AbortSignal, filters = '') => request<{ items: Result[]; total: number; availableSubjects: string[] }>(`/me/attempts?offset=${offset}&limit=20&${filters}`, { signal }).then(requireReportSubjects),
+  statistics: (signal?: AbortSignal, filters = '') => request<Statistics>(`/me/statistics?${filters}`, { signal }).then(requireStatistics),
   exams: (signal?: AbortSignal) => request<Exam[]>('/exams', { signal }),
   exam: (id: string, signal?: AbortSignal) => request<Exam>(`/exams/${id}`, { signal }),
   start: (id: string) => request<Attempt>('/attempts', { method: 'POST', body: JSON.stringify({ examId: id }) }),
@@ -33,7 +51,7 @@ export const api = {
 
 export interface User { id: string; name: string; email: string }
 export interface Statistics {
-  submittedCount: number; averageScore: number | null; totalSeconds: number; totalQuestions: number; correctCount: number
+  submittedCount: number; averageScore: number | null; totalSeconds: number; totalQuestions: number; correctCount: number; incorrectCount: number; unansweredCount: number; availableSubjects: string[]
   bySubject: { subject: string; submittedCount: number; averageScore: number }[]
   recentAttempts: { id: string; title: string; score: number; submittedAt: string }[]
 }

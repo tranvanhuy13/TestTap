@@ -1,0 +1,10 @@
+{
+  "checks": [
+    "Progress filters and empty state",
+    "History pagination, search and page reset by Enter",
+    "Error and retry",
+    "Desktop 1440/1280 and mobile 390 without page overflow",
+    "Expired account returns to login"
+  ],
+  "mode": "synthetic-api-fixtures"
+}

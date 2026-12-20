@@ -1,0 +1,12 @@
+{
+  "checks": [
+    "Loading placeholder before statistics arrives",
+    "Progress filters and empty state",
+    "History pagination, search and page reset by Enter",
+    "Error and retry",
+    "Desktop 1440/1280 and mobile 390 without page overflow",
+    "Expired account returns to login",
+    "Expired-session modal preserves progress return destination"
+  ],
+  "mode": "synthetic-api-fixtures"
+}

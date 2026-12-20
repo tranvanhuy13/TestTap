@@ -18,6 +18,7 @@ from .database import Attempt, ExamVersion, database
 from .service import grade, public_attempt, public_exam
 from .admin import admin_router
 from .operations import RequestLimiter
+from .statistics import account_results, summarize
 
 LOG = logging.getLogger('uvicorn.error.testtap')
 
@@ -185,36 +186,32 @@ def create_app(factory=None, clock=time.time, secure_cookie=True, limiter=None):
             return item.result
 
     @app.get("/api/me/attempts")
-    def history(request: Request, offset: int = 0, limit: int = 20):
-        if offset < 0 or not 1 <= limit <= 100:
-            raise HTTPException(422, "Phân trang không hợp lệ.")
+    def history(request: Request, offset: int = 0, limit: int = 20,
+                period: str = "all", subject: str = "", search: str = ""):
+        if offset < 0 or not 1 <= limit <= 100 or len(search) > 200 or len(subject) > 64:
+            raise HTTPException(422, "Bộ lọc hoặc phân trang không hợp lệ.")
         with sessions()() as session:
             user = require_user(session, request, clock())
-            query = select(Attempt).where(Attempt.user_id == user.id, Attempt.result.is_not(None))
-            total = session.scalar(select(func.count()).select_from(query.subquery()))
-            rows = session.scalars(query.order_by(Attempt.started_at.desc(), Attempt.id).offset(offset).limit(limit))
-            return {"items": [row.result for row in rows], "total": total}
+            query = account_results(user.id, clock(), period, subject, search)
+            total = session.scalar(select(func.count()).select_from(query.order_by(None).subquery()))
+            rows = session.scalars(query.offset(offset).limit(limit)).all()
+            return {"items": rows, "total": total,
+                    "availableSubjects": sorted(set(session.scalars(select(
+                        Attempt.result["exam"]["subject"].as_string()).where(
+                            Attempt.user_id == user.id, Attempt.result.is_not(None)))))}
 
     @app.get("/api/me/statistics")
-    def statistics(request: Request):
+    def statistics(request: Request, period: str = "all", subject: str = ""):
+        if len(subject) > 64:
+            raise HTTPException(422, "Môn học không hợp lệ.")
         with sessions()() as session:
             user = require_user(session, request, clock())
-            scores = session.scalars(select(Attempt.result).where(
-                Attempt.user_id == user.id, Attempt.result.is_not(None))).all()
-            subjects = {}
-            for result in scores:
-                subjects.setdefault(result["exam"]["subject"], []).append(result["score"])
-            recent = sorted(scores, key=lambda result: (result["submittedAt"], result["id"]))[-8:]
-            return {"submittedCount": len(scores),
-                    "averageScore": round(sum(r["score"] for r in scores) / len(scores), 2) if scores else None,
-                    "totalSeconds": sum(r["elapsedSeconds"] for r in scores),
-                    "totalQuestions": sum(len(r["questions"]) for r in scores),
-                    "correctCount": sum(r["correct"] for r in scores),
-                    "bySubject": [{"subject": subject, "submittedCount": len(values),
-                                   "averageScore": round(sum(values) / len(values), 2)}
-                                  for subject, values in sorted(subjects.items())],
-                    "recentAttempts": [{"id": r["id"], "title": r["exam"]["title"],
-                                        "score": r["score"], "submittedAt": r["submittedAt"]} for r in recent]}
+            rows = session.scalars(account_results(user.id, clock(), period, subject)).all()
+            result = summarize(rows)
+            result["availableSubjects"] = sorted(set(session.scalars(select(
+                Attempt.result["exam"]["subject"].as_string()).where(
+                    Attempt.user_id == user.id, Attempt.result.is_not(None)))))
+            return result
 
     return app
 

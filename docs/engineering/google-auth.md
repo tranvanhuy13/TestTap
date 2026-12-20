@@ -75,8 +75,8 @@ Tắt access log hoặc lọc toàn bộ query callback tại proxy/APM để kh
 | GET `/api/auth/google/callback` | Tiêu thụ state, đổi code, xác minh ID token; cấp cookie rồi redirect |
 | GET `/api/auth/me` | `{user: {id, name, email} \| null}` |
 | POST `/api/auth/logout` | `{signedOut: true}`; bắt buộc Origin đúng APP_ORIGIN |
-| GET `/api/me/attempts?offset=0&limit=20` | `{items: Result[], total}`; limit 1–100, chỉ lượt đã nộp của tài khoản |
-| GET `/api/me/statistics` | submittedCount, averageScore (null nếu chưa có bài), totalSeconds, totalQuestions, correctCount; bySubject (số lượt/điểm trung bình theo môn); recentAttempts (tối đa 8 lượt gần nhất theo thời gian, chỉ metadata/điểm) |
+| GET `/api/me/attempts?offset=0&limit=20` | `{items: Result[], total, availableSubjects}`; limit 1–100, chỉ lượt đã kết thúc của tài khoản; bộ lọc ở [thống kê tài khoản](account-statistics.md) |
+| GET `/api/me/statistics` | submittedCount, averageScore (null nếu chưa có bài), totalSeconds, totalQuestions, correctCount, incorrectCount, unansweredCount, availableSubjects; bySubject (số lượt/điểm trung bình theo môn); recentAttempts (tối đa 8 lượt gần nhất theo thời gian, chỉ metadata/điểm) |
 
 `Attempt` và `Result` mới có `accountOwned` để UI phân biệt lượt khách/tài khoản. Lượt tài khoản chỉ được đọc/sửa/nộp bởi đúng tài khoản, không thể dùng cookie khách để truy cập sau logout. Nộp lặp không tạo thêm lịch sử. Lịch sử giữ phiên bản đề cũ. Khi trình duyệt còn cookie tài khoản nhưng phiên hết hạn, tạo lượt mới trả 401 để tránh vô tình tạo bài khách.
 
@@ -85,3 +85,11 @@ Tắt access log hoặc lọc toàn bộ query callback tại proxy/APM để kh
 Test tự động chạy bằng `uv run --locked python -m unittest discover -s tests -v` từ backend; CI chạy cả SQLite và MySQL. HTTP Google/JWKS được thay bằng mock ở test; chữ ký RS256 và claim vẫn được kiểm tra bằng khóa test tự tạo. Không thay việc chạy OAuth thật bằng kết quả test này.
 
 Sau khi cấp client: thử đăng nhập mới/lại, hủy consent, callback lỗi, vào history/progress, nộp bài tài khoản, đăng xuất và kiểm tra tài khoản khác không mở được lượt cũ. Kiểm tra cookie Secure trên HTTPS và không có code/token trong log.
+
+## Chẩn đoán callback thất bại
+
+Callback vẫn chỉ trả thông báo chung cho trình duyệt. Log server ghi event `oauth_callback_failed` với nhóm lỗi cố định: `invalid_transaction`, `provider_cancelled_or_missing_code`, `token_exchange_rejected`, `token_exchange_connection`, `signing_keys_connection`, `invalid_identity_response` hoặc `account_transaction_conflict`. Chỉ mã OAuth thuộc allowlist mới được ghi thêm (`invalid_grant`, `invalid_client`, `unauthorized_client`, `access_denied`, `temporarily_unavailable`).
+
+Không ghi URL/query, code/state, cookie, nonce/verifier, token, nội dung exception, error_description hoặc claim tài khoản. Có test dùng dữ liệu nhạy cảm tổng hợp để kiểm tra các trường này không lọt vào log. Nhóm lỗi phục vụ khoanh vùng, không thay bằng chứng nguyên nhân cụ thể; không tắt TLS, xác minh chữ ký hoặc kiểm tra nonce để làm đăng nhập qua được.
+
+Với lỗi xác minh danh tính, log bổ sung tên lớp exception (`errorType`), không có message hoặc token. Nếu là `ImmatureSignatureError`, kiểm tra giờ hệ điều hành/nguồn NTP: token có thể được cấp sau thời gian máy đang hiểu là hiện tại. Giữ kiểm tra `iat`; đã có regression test từ chối token có `iat` trong tương lai. Đồng bộ giờ toàn máy cần quyền quản trị và sự đồng ý của chủ máy.

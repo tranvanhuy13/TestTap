@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="2160" viewBox="0 0 390 2160" role="img" aria-labelledby="title desc">
+<title id="title">progress-390-populated</title><desc id="desc">Thiết kế TestTap, dữ liệu tổng hợp; các lớp text và vector, không có ảnh raster.</desc>
+<rect width="100%" height="100%" fill="#fff"/>
+<g data-layer="Header / TestTap shared navigation">
+<g transform="translate(20 23) scale(1.0833333333333333)" fill="none" stroke="#0b6b50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></g>
+<text x="57" y="44" font-family="Inter, Segoe UI, sans-serif" font-size="25" font-weight="700" fill="#0b6b50" text-anchor="start">TestTap.</text>
+<rect x="254" y="17" width="116" height="44" rx="6" fill="white" stroke="#e2e7e3"/>
+<text x="312.0" y="45" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="600" fill="#0b6b50" text-anchor="middle">Học viên QA</text>
+<text x="20" y="94" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#66706b" text-anchor="start">Thư viện đề</text>
+<text x="132" y="94" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#66706b" text-anchor="start">Lịch sử</text>
+<text x="224" y="94" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="600" fill="#0b6b50" text-anchor="start">Tiến bộ</text>
+<rect x="224" y="113" width="56" height="3" rx="0" fill="#0b6b50"/>
+<rect x="0" y="116" width="390" height="1" rx="0" fill="#e2e7e3"/>
+</g>
+<g data-layer="Page heading">
+<text x="20" y="157" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="600" fill="#0b6b50" text-anchor="start">TIẾN BỘ TỪNG CHÚT</text>
+<text x="20" y="198" font-family="Inter, Segoe UI, sans-serif" font-size="27" font-weight="700" fill="#202923" text-anchor="start">Tiến bộ học tập</text>
+<text x="20" y="231" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#66706b" text-anchor="start">Nhìn lại kết quả luyện tập</text>
+<text x="20" y="252" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#66706b" text-anchor="start">của bạn qua từng bài.</text>
+<rect x="20" y="271" width="176" height="44" rx="6" fill="#0b6b50"/>
+<text x="108.0" y="299" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="600" fill="white" text-anchor="middle">Luyện thêm một bài</text>
+</g>
+<g data-layer="Filters / shared period and subject">
+<text x="20" y="339" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="500" fill="#202923" text-anchor="start">Thời gian</text>
+<rect x="20" y="351" width="168.0" height="46" rx="6" fill="white" stroke="#e2e7e3"/>
+<text x="33" y="379" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#202923" text-anchor="start">30 ngày gần đây</text>
+<g transform="translate(159.0 365) scale(0.6666666666666666)" fill="none" stroke="#66706b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g>
+<text x="202.0" y="339" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="500" fill="#202923" text-anchor="start">Môn học</text>
+<rect x="202.0" y="351" width="168.0" height="46" rx="6" fill="white" stroke="#e2e7e3"/>
+<text x="215.0" y="379" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#202923" text-anchor="start">Tất cả môn</text>
+<g transform="translate(341.0 365) scale(0.6666666666666666)" fill="none" stroke="#66706b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g>
+<text x="20" y="422" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="400" fill="#66706b" text-anchor="start">Theo ngày Việt Nam (UTC+7), gồm hôm nay.</text>
+</g>
+<g data-layer="KPI summary">
+<rect x="20.0" y="447" width="167.0" height="112" rx="8" fill="#edf7f1"/>
+<text x="40.0" y="477" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="500" fill="#66706b" text-anchor="start">Lượt đã kết thúc</text>
+<text x="40.0" y="525" font-family="Inter, Segoe UI, sans-serif" font-size="32" font-weight="700" fill="#0b6b50" text-anchor="start">24</text>
+<text x="167.0" y="525" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="500" fill="#0b6b50" text-anchor="end">lượt</text>
+<rect x="203.0" y="447" width="167.0" height="112" rx="8" fill="#edf7f1"/>
+<text x="223.0" y="477" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="500" fill="#66706b" text-anchor="start">Điểm trung bình</text>
+<text x="223.0" y="525" font-family="Inter, Segoe UI, sans-serif" font-size="32" font-weight="700" fill="#0b6b50" text-anchor="start">6,25</text>
+<text x="350.0" y="525" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="500" fill="#0b6b50" text-anchor="end">/ 10</text>
+<rect x="20.0" y="575" width="167.0" height="112" rx="8" fill="#edf7f1"/>
+<text x="40.0" y="605" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="500" fill="#66706b" text-anchor="start">Tổng thời gian</text>
+<text x="40.0" y="653" font-family="Inter, Segoe UI, sans-serif" font-size="32" font-weight="700" fill="#0b6b50" text-anchor="start">120</text>
+<text x="167.0" y="653" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="500" fill="#0b6b50" text-anchor="end">phút</text>
+<rect x="203.0" y="575" width="167.0" height="112" rx="8" fill="#edf7f1"/>
+<text x="223.0" y="605" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="500" fill="#66706b" text-anchor="start">Câu đã luyện</text>
+<text x="223.0" y="653" font-family="Inter, Segoe UI, sans-serif" font-size="32" font-weight="700" fill="#0b6b50" text-anchor="start">240</text>
+<text x="350.0" y="653" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="500" fill="#0b6b50" text-anchor="end">câu</text>
+</g>
+<g data-layer="Score trend / eight attempts">
+<text x="20" y="753" font-family="Inter, Segoe UI, sans-serif" font-size="22" font-weight="600" fill="#202923" text-anchor="start">Điểm qua từng bài</text>
+<text x="20" y="782" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="400" fill="#66706b" text-anchor="start">8 lượt gần nhất, từ cũ đến mới. Thang điểm 0–10.</text>
+<text x="20" y="819" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="500" fill="#202923" text-anchor="start">Bài luyện 01</text>
+<text x="20" y="838" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="400" fill="#66706b" text-anchor="start">10/12/2026</text>
+<rect x="122" y="811" width="190" height="16" rx="3" fill="#edf7f1"/>
+<rect x="122" y="811" width="76.0" height="16" rx="3" fill="#0b6b50"/>
+<text x="370" y="824" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="600" fill="#0b6b50" text-anchor="end">4 / 10</text>
+<text x="20" y="870" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="500" fill="#202923" text-anchor="start">Bài luyện 02</text>
+<text x="20" y="889" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="400" fill="#66706b" text-anchor="start">11/12/2026</text>
+<rect x="122" y="862" width="190" height="16" rx="3" fill="#edf7f1"/>
+<rect x="122" y="862" width="95.0" height="16" rx="3" fill="#0b6b50"/>
+<text x="370" y="875" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="600" fill="#0b6b50" text-anchor="end">5 / 10</text>
+<text x="20" y="921" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="500" fill="#202923" text-anchor="start">Bài luyện 03</text>
+<text x="20" y="940" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="400" fill="#66706b" text-anchor="start">12/12/2026</text>
+<rect x="122" y="913" width="190" height="16" rx="3" fill="#edf7f1"/>
+<rect x="122" y="913" width="104.5" height="16" rx="3" fill="#0b6b50"/>
+<text x="370" y="926" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="600" fill="#0b6b50" text-anchor="end">5,5 / 10</text>
+<text x="20" y="972" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="500" fill="#202923" text-anchor="start">Bài luyện 04</text>
+<text x="20" y="991" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="400" fill="#66706b" text-anchor="start">13/12/2026</text>
+<rect x="122" y="964" width="190" height="16" rx="3" fill="#edf7f1"/>
+<rect x="122" y="964" width="114.0" height="16" rx="3" fill="#0b6b50"/>
+<text x="370" y="977" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="600" fill="#0b6b50" text-anchor="end">6 / 10</text>
+<text x="20" y="1023" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="500" fill="#202923" text-anchor="start">Bài luyện 05</text>
+<text x="20" y="1042" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="400" fill="#66706b" text-anchor="start">14/12/2026</text>
+<rect x="122" y="1015" width="190" height="16" rx="3" fill="#edf7f1"/>
+<rect x="122" y="1015" width="123.5" height="16" rx="3" fill="#0b6b50"/>
+<text x="370" y="1028" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="600" fill="#0b6b50" text-anchor="end">6,5 / 10</text>
+<text x="20" y="1074" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="500" fill="#202923" text-anchor="start">Bài luyện 06</text>
+<text x="20" y="1093" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="400" fill="#66706b" text-anchor="start">15/12/2026</text>
+<rect x="122" y="1066" width="190" height="16" rx="3" fill="#edf7f1"/>
+<rect x="122" y="1066" width="133.0" height="16" rx="3" fill="#0b6b50"/>
+<text x="370" y="1079" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="600" fill="#0b6b50" text-anchor="end">7 / 10</text>
+<text x="20" y="1125" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="500" fill="#202923" text-anchor="start">Bài luyện 07</text>
+<text x="20" y="1144" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="400" fill="#66706b" text-anchor="start">16/12/2026</text>
+<rect x="122" y="1117" width="190" height="16" rx="3" fill="#edf7f1"/>
+<rect x="122" y="1117" width="142.5" height="16" rx="3" fill="#0b6b50"/>
+<text x="370" y="1130" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="600" fill="#0b6b50" text-anchor="end">7,5 / 10</text>
+<text x="20" y="1176" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="500" fill="#202923" text-anchor="start">Bài luyện 08</text>
+<text x="20" y="1195" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="400" fill="#66706b" text-anchor="start">17/12/2026</text>
+<rect x="122" y="1168" width="190" height="16" rx="3" fill="#edf7f1"/>
+<rect x="122" y="1168" width="161.5" height="16" rx="3" fill="#0b6b50"/>
+<text x="370" y="1181" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="600" fill="#0b6b50" text-anchor="end">8,5 / 10</text>
+</g>
+<g data-layer="Answer distribution / counts and ratios">
+<rect x="20" y="1266" width="350" height="398" rx="8" fill="#f6f8f6"/>
+<text x="44" y="1303" font-family="Inter, Segoe UI, sans-serif" font-size="20" font-weight="600" fill="#202923" text-anchor="start">Phân bố câu trả lời</text>
+<text x="44" y="1332" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#66706b" text-anchor="start">Trên tổng 240 câu đã luyện</text>
+<text x="44" y="1378" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="600" fill="#202923" text-anchor="start">Đúng</text>
+<text x="346" y="1378" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="500" fill="#66706b" text-anchor="end">150 câu / 62,5%</text>
+<rect x="44" y="1394" width="302" height="7" rx="3" fill="#e2e7e3"/>
+<rect x="44" y="1394" width="188.75" height="7" rx="3" fill="#0b6b50"/>
+<text x="44" y="1454" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="600" fill="#202923" text-anchor="start">Sai</text>
+<text x="346" y="1454" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="500" fill="#66706b" text-anchor="end">60 câu / 25%</text>
+<rect x="44" y="1470" width="302" height="7" rx="3" fill="#e2e7e3"/>
+<rect x="44" y="1470" width="75.5" height="7" rx="3" fill="#0b6b50"/>
+<text x="44" y="1530" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="600" fill="#202923" text-anchor="start">Bỏ trống</text>
+<text x="346" y="1530" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="500" fill="#66706b" text-anchor="end">30 câu / 12,5%</text>
+<rect x="44" y="1546" width="302" height="7" rx="3" fill="#e2e7e3"/>
+<rect x="44" y="1546" width="37.75" height="7" rx="3" fill="#0b6b50"/>
+<text x="44" y="1619" font-family="Inter, Segoe UI, sans-serif" font-size="15" font-weight="600" fill="#0b6b50" text-anchor="start">Tỷ lệ đúng gộp: 62,5%</text>
+</g>
+<g data-layer="Subject summary">
+<text x="20" y="1706" font-family="Inter, Segoe UI, sans-serif" font-size="22" font-weight="600" fill="#202923" text-anchor="start">Kết quả theo môn</text>
+<rect x="20" y="1730" width="350" height="44" rx="0" fill="#f6f8f6"/>
+<text x="32" y="1758" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="500" fill="#66706b" text-anchor="start">Môn học</text>
+<text x="156.5" y="1758" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="500" fill="#66706b" text-anchor="start">Số lượt</text>
+<text x="258.0" y="1758" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="500" fill="#66706b" text-anchor="start">Điểm TB / 10</text>
+<text x="32" y="1811" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="500" fill="#202923" text-anchor="start">Tiếng Anh</text>
+<text x="156.5" y="1811" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="500" fill="#202923" text-anchor="start">24</text>
+<text x="258.0" y="1811" font-family="Inter, Segoe UI, sans-serif" font-size="13" font-weight="500" fill="#202923" text-anchor="start">6,25</text>
+<rect x="20" y="1834" width="350" height="1" rx="0" fill="#e2e7e3"/>
+</g>
+<g data-layer="Explanation and history action">
+<text x="20" y="1874" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="400" fill="#66706b" text-anchor="start">Mỗi lần làm lại tính là một lượt.</text>
+<text x="20" y="1897" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="400" fill="#66706b" text-anchor="start">Gồm bài tự đóng khi hết giờ.</text>
+<text x="20" y="1920" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="400" fill="#66706b" text-anchor="start">Điểm trung bình phản ánh bài đã luyện,</text>
+<text x="20" y="1943" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="400" fill="#66706b" text-anchor="start">chưa phải dự đoán điểm thi.</text>
+<rect x="20" y="1982" width="192" height="44" rx="6" fill="white" stroke="#e2e7e3"/>
+<text x="116.0" y="2010" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="600" fill="#0b6b50" text-anchor="middle">Xem lại bài đã làm</text>
+</g>
+<g data-layer="Footer / shared">
+<rect x="20" y="2084" width="350" height="1" rx="0" fill="#e2e7e3"/>
+<text x="20" y="2121" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#0b6b50" text-anchor="start">TestTap</text>
+<text x="103" y="2121" font-family="Inter, Segoe UI, sans-serif" font-size="11" font-weight="400" fill="#66706b" text-anchor="start">Một bài ngắn. Một bước tiến.</text>
+</g>
+</svg>
