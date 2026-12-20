@@ -1,0 +1,15 @@
+{
+  "mode": "synthetic-ui-only-no-auth-sessions",
+  "checks": [
+    "existing guest Google login UI remains in place for the admin destination",
+    "guest: admin links gated in header and account menu",
+    "user: admin links gated in header and account menu",
+    "admin account menu action opens the crawl workspace",
+    "admin: admin links gated in header and account menu",
+    "admin header fits 1440, 1280 and 390 px",
+    "form fields, ingest toggle and discover payload preserved; no token control",
+    "initial API error can retry successfully",
+    "session expiry hides form, session badge and job details",
+    "signed-in admin returns to server-rendered crawl via full navigation"
+  ]
+}

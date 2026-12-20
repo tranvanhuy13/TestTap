@@ -1,9 +1,10 @@
-"""UI checks with synthetic API responses; no login sessions, screenshots or DB writes.
+"""UI checks with synthetic API responses; no login sessions or DB writes.
 
 Backend admin authorization is covered separately by MySQL integration tests.
 This fixture server only exercises rendering and interactions in the built UI.
 """
 import json
+import argparse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import subprocess
@@ -15,6 +16,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--screenshots', action='store_true', help='Capture explicitly labeled synthetic UI evidence')
+    args = parser.parse_args()
+    output = ROOT / 'artifacts/admin-ui'
+    output.mkdir(parents=True, exist_ok=True)
     state = {"role": None, "status": 200, "jobs": [], "submitted": None}
 
     class Handler(SimpleHTTPRequestHandler):
@@ -46,6 +52,10 @@ def main():
                 return self.reply([])
             if path == '/admin/crawl':
                 payload = (ROOT / 'backend/app/admin_crawl.html').read_bytes()
+                if args.screenshots:
+                    # This isolated fixture page must not claim a real Google login.
+                    payload = payload.replace('Quản trị viên · Đã đăng nhập bằng Google'.encode(),
+                        'Quản trị viên · TEST UI bằng API fixture — không dùng Google OAuth'.encode())
                 self.send_response(200)
                 self.send_header('Content-Type', 'text/html; charset=utf-8')
                 self.end_headers()
@@ -82,6 +92,7 @@ def main():
     base = f'http://127.0.0.1:{server.server_port}'
     checks = []
     try:
+        call('set', 'viewport', '1440', '1000')
         call('open', base + '/login?next=/admin/crawl')
         call('wait', '.google-signin')
         assert evaluate("document.querySelector('.login-card h1').textContent === 'Đăng ký / Đăng nhập'")
@@ -94,20 +105,36 @@ def main():
                  json.dumps('Đăng nhập' if role is None else 'QA fixture'))
             links = evaluate("document.querySelectorAll('a[href=\"/admin/crawl\"]').length")
             assert links == (1 if role == 'admin' else 0), (role, links)
+            if args.screenshots and role == 'admin':
+                call('screenshot', str(output / 'admin-nav-desktop-fixture.png'))
             call('click', '.header-actions button')
             call('wait', 'dialog[open]')
             links = evaluate("document.querySelectorAll('a[href=\"/admin/crawl\"]').length")
             assert links == (2 if role == 'admin' else 0), (role, links)
+            if args.screenshots and role == 'admin':
+                call('screenshot', 'dialog[open]', str(output / 'admin-account-fixture.png'))
+            if role == 'admin':
+                call('click', 'dialog a[href="/admin/crawl"]')
+                call('wait', '#workspace', '--state', 'visible')
+                checks.append('admin account menu action opens the crawl workspace')
+                call('open', base)
+                call('wait', '--fn', "document.querySelector('.header-actions button')?.textContent === 'QA fixture'")
             call('press', 'Escape')
             checks.append(f'{role or "guest"}: admin links gated in header and account menu')
         for width, height in ((1440, 1000), (1280, 900), (390, 844)):
             call('set', 'viewport', str(width), str(height))
             assert evaluate('document.documentElement.scrollWidth <= window.innerWidth'), width
         checks.append('admin header fits 1440, 1280 and 390 px')
+        if args.screenshots:
+            call('screenshot', str(output / 'admin-nav-mobile-fixture.png'))
         call('click', 'nav a[href="/admin/crawl"]')
         call('wait', '#workspace', '--state', 'visible')
         assert evaluate("!document.getElementById('token')")
         assert evaluate("document.querySelectorAll('#crawl select,#crawl input,#crawl textarea').length === 8")
+        if args.screenshots:
+            call('screenshot', '--full', str(output / 'crawl-mobile-fixture.png'))
+            call('set', 'viewport', '1440', '1000')
+            call('screenshot', '--full', str(output / 'crawl-desktop-fixture.png'))
         call('select', '#command', 'ingest')
         assert evaluate("document.getElementById('metadata').required && !document.getElementById('ingest').hidden")
         call('select', '#command', 'discover')
@@ -135,11 +162,9 @@ def main():
         call('open', base + '/login?next=/admin/crawl')
         call('wait', '#workspace', '--state', 'visible')
         checks.append('signed-in admin returns to server-rendered crawl via full navigation')
-        output = ROOT / 'artifacts/admin-ui'
-        output.mkdir(parents=True, exist_ok=True)
         (output / 'results.json').write_text(json.dumps({'mode': 'synthetic-ui-only-no-auth-sessions', 'checks': checks},
                                                       ensure_ascii=False, indent=2), encoding='utf-8')
-        print(f'PASS: {len(checks)} UI groups; synthetic API only; no screenshots or real login claims.')
+        print(f'PASS: {len(checks)} UI groups; synthetic API only; screenshots={args.screenshots}; no real login claims.')
     finally:
         try:
             call('close')
