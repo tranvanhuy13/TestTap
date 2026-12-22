@@ -10,8 +10,8 @@
     "dev": "node scripts/dev.mjs",
     "build": "tsc -b && vite build",
     "preview": "node scripts/dev.mjs --preview",
-    "test": "node --test mock/server.test.mjs",
-    "test:coverage": "node --experimental-test-coverage --test mock/server.test.mjs",
+    "test": "node --experimental-strip-types --test mock/server.test.mjs tests/study-rhythm.test.mjs",
+    "test:coverage": "node --experimental-strip-types --experimental-test-coverage --test mock/server.test.mjs tests/study-rhythm.test.mjs",
     "typecheck": "tsc -b"
   },
   "dependencies": {
