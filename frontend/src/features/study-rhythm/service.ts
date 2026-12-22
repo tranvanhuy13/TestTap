@@ -1,16 +1,21 @@
-import { dateKey } from './model'
-import type { MockScenario, StudyRhythmData } from './types'
+import { ApiError } from '../../lib/api'
+import { fetchStudyRhythm } from './api'
+import type { StudyRhythmData } from './types'
 
-// No real adapter yet: /me/statistics only reports wall-clock elapsed time on
-// submitted attempts, without certified completions or per-day active practice.
-export async function loadStudyRhythm(scenario: MockScenario, signal: AbortSignal): Promise<StudyRhythmData> {
-  await new Promise<void>((resolve, reject) => {
-    const abort = () => { clearTimeout(timer); reject(new DOMException('Aborted', 'AbortError')) }
-    const timer = setTimeout(() => { signal.removeEventListener('abort', abort); resolve() }, 350)
-    if (signal.aborted) abort()
-    else signal.addEventListener('abort', abort, { once: true })
-  })
-  if (scenario === 'error') throw new Error('Lỗi tải dữ liệu minh họa. Bạn có thể thử lại hoặc chọn trạng thái khác.')
-  const { createFixture } = await import('./fixture')
-  return createFixture(dateKey(new Date()), scenario === 'empty')
+const key = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+const count = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0
+
+export async function loadStudyRhythm(year: number | undefined, signal: AbortSignal): Promise<StudyRhythmData> {
+  const data = await fetchStudyRhythm(year, signal)
+  const summary = data?.summary
+  if (data?.source !== 'server' || !key(data.today) || !Number.isInteger(data.year)
+    || !Array.isArray(data.availableYears) || !data.availableYears.length || !data.availableYears.every(Number.isInteger)
+    || !summary || ![summary.learned, summary.streak, summary.best].every(count)
+    || !key(summary.weekStart) || !Array.isArray(summary.weekDays) || summary.weekDays.length !== 7 || !summary.weekDays.every(key)
+    || !Array.isArray(data.days) || !data.days.every(day => key(day.date) && Array.isArray(day.activities)
+      && day.activities.every(item => typeof item.id === 'string' && typeof item.title === 'string' && count(item.activeSeconds)
+        && ['completed', 'in-progress', 'ended'].includes(item.status) && typeof item.validCompletion === 'boolean'))) {
+    throw new ApiError('Nhịp học tạm thời chưa khả dụng. Vui lòng thử lại sau.', 502)
+  }
+  return data
 }

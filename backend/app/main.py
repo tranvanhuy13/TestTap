@@ -19,6 +19,7 @@ from .service import grade, public_attempt, public_exam
 from .admin import admin_router
 from .operations import RequestLimiter
 from .statistics import account_results, summarize
+from .study_rhythm import rhythm_router
 
 LOG = logging.getLogger('uvicorn.error.testtap')
 
@@ -46,6 +47,7 @@ def create_app(factory=None, clock=time.time, secure_cookie=True, limiter=None):
         return factory
 
     app.include_router(admin_router(sessions, clock))
+    app.include_router(rhythm_router(sessions, clock))
     register_auth(app, sessions, clock, secure_cookie)
 
     @app.exception_handler(HTTPException)
@@ -149,6 +151,7 @@ def create_app(factory=None, clock=time.time, secure_cookie=True, limiter=None):
             attempt = Attempt(id=str(uuid4()), owner_hash=hashlib.sha256(token.encode()).hexdigest(),
                               user_id=user.id if user else None, version_id=version.id, started_at=now,
                               ends_at=now + version.content["exam"]["duration_seconds"], answers={})
+            attempt.rhythm_eligible_since = now if user else None
             session.add(attempt)
             return public_attempt(attempt, version, clock())
 

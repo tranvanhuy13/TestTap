@@ -53,6 +53,32 @@ class Attempt(Base):
     ends_at: Mapped[float] = mapped_column(Float(53), index=True)
     answers: Mapped[dict] = mapped_column(JSON, default=dict)
     result: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+    rhythm_completed_at: Mapped[float | None] = mapped_column(Float(53), nullable=True)
+    rhythm_eligible_since: Mapped[float | None] = mapped_column(Float(53), nullable=True)
+
+
+class StudyLease(Base):
+    __tablename__ = "study_leases"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    stream: Mapped[str] = mapped_column(String(36))
+    attempt_id: Mapped[str] = mapped_column(String(36))
+    sequence: Mapped[int] = mapped_column(Integer)
+    received_at: Mapped[float] = mapped_column(Float(53))
+    released: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class StudyTime(Base):
+    __tablename__ = "study_times"
+    attempt_id: Mapped[str] = mapped_column(ForeignKey("attempts.id"), primary_key=True)
+    day: Mapped[str] = mapped_column(String(10), primary_key=True)
+    seconds: Mapped[float] = mapped_column(Float(53), default=0)
+
+
+class StudyStream(Base):
+    """Retired stream IDs remain recorded so delayed packets cannot reacquire."""
+    __tablename__ = "study_streams"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    stream: Mapped[str] = mapped_column(String(36), primary_key=True)
 
 
 def database(url=None):

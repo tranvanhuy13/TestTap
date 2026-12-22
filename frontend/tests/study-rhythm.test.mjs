@@ -1,8 +1,26 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { ActiveTime } from '../src/features/study-rhythm/activeTime.ts'
 import { calendarDays, completedFor, dateKey, heatLevel, minutesLabel, secondsFor, summarize } from '../src/features/study-rhythm/model.ts'
 
 const day = (date, completed = true, seconds = 900, validCompletion = true) => ({ date, activities: [{ id: date, title: 'Fixture', status: completed ? 'completed' : 'in-progress', activeSeconds: seconds, validCompletion }] })
+
+test('active clock requires interaction, excludes hidden time, cuts off exactly at idle and drops suspended gaps', () => {
+  const meter = new ActiveTime(0)
+  assert.equal(meter.sample(5000, true), 0)
+  meter.interact(5500)
+  assert.equal(meter.sample(6000, true), .5)
+  assert.equal(meter.sample(10000, false), 0)
+  for (let now = 15000; now <= 65000; now += 5000) meter.sample(now, true)
+  assert.equal(meter.sample(70000, true), .5)
+  assert.equal(meter.active(70000), false)
+  assert.equal(meter.inactiveSeconds(70000), 4.5)
+  meter.interact(71000)
+  assert.equal(meter.sample(72000, true), 1)
+  assert.equal(meter.sample(100000, true), 0)
+  meter.reset(101000)
+  assert.equal(meter.sample(102000, true), 0)
+})
 
 test('UTC+7 crosses midnight independently of device timezone; Monday starts the week', () => {
   assert.equal(dateKey(new Date('2026-12-20T16:59:59Z')), '2026-12-20')
