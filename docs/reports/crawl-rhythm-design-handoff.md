@@ -31,3 +31,9 @@ Ngày 22/12/2026. Nguồn mã kiểm thử: `ea8f3c34cc9d64cb699541f0a828316dda4
 Đã tách worktree riêng dưới `tmp/crawl-rhythm` từ develop mới nhất; giữ nguyên thay đổi ngoài phạm vi ở workspace gốc. PR #33 đã merged; head `7a4a8cf` là ancestor develop, không có PR mở phụ thuộc, remote SHA khớp; đã xóa nguồn bằng lease và đọc lại remote xác nhận không còn. Giữ local vì không cần xóa worktree/nhánh đang dùng. Giữ remote `codex/oracle-offhost-backup` ở `723527e` vì có commit sau merge (ngoài phạm vi). Không sửa bảo vệ nhánh hoặc cấu hình triển khai.
 
 Nhãn dự kiến theo diff: type: feat; risk: medium (thay UI quản trị/ghép dữ liệu lịch, không đổi quyền/schema); priority: p2; area: frontend, backend, docs, test. Phải đọc lại nhãn thực tế sau tạo PR.
+
+## Bằng chứng đã publish trong lượt PR #34
+
+[PR Artifact #1](https://github.com/tranvanhuy13/TestTap/pull/34/artifacts/1) gắn đúng `ea8f3c34cc9d64cb699541f0a828316dda466305`, đã đọc lại đủ 19 attachment. Trang và 19 ảnh trả GET HTTP 200 không cookie/token. Không dùng preview SVG làm bằng chứng chạy thật. Nhãn remote đã xác minh đúng type: feat, risk: medium, priority: p2 và area: frontend/backend/docs/test; PR OPEN, draft=false.
+
+CI trên snapshot tài liệu `48e87c7`: frontend/scope/infra/render đã PASS; backend/MySQL đang chạy lúc chốt. Render DOCX ban đầu bằng LibreOffice CI 24.2 có đoạn cuối tràn sang trang 44; snapshot cuối rút gọn phần bàn giao mới, cần đọc lại render trên HEAD cuối. Trạng thái CI và render cuối ghi trong mô tả PR sau khi đọc thực tế, không coi trạng thái đang chạy là pass.
