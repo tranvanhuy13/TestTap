@@ -20,4 +20,6 @@ Heatmap desktop hiển thị năm, mobile (≤760px) hiển thị quý. Phím m�
 
 Chạy `npm test` và `npm run build` trong `frontend/`. Test logic gồm UTC+7, mốc tuần, bài chưa hoàn thành/không hợp lệ, streak xuyên năm, năm nhuận, các ngưỡng màu và thời gian dưới một phút.
 
-Kiểm tra local ngày 22/12/2026: build/typecheck và 6 test (5 logic, 1 API mẫu) qua. Browser agent-browser mở localhost bị `ERR_CONNECTION_TIMED_OUT`, nên chưa xác minh trực quan, thao tác bàn phím/cảm ứng, responsive bằng trình duyệt hoặc tài khoản thật user/admin. Không có screenshot chạy thật. Chưa push, tạo PR hoặc xác minh CI remote trong lượt này.
+Kiểm tra local ngày 22/12/2026: build/typecheck và 6 test (5 logic, 1 API mẫu) qua. Lượt đầu browser gặp timeout localhost; lượt bổ sung phục vụ bản build bằng HTTP fixture riêng và đã chạy agent-browser thành công.
+
+Sau build, chạy `python scripts/study_rhythm_ui_acceptance.py` từ root. Script tạo server loopback, API fixture user/admin có banner TEST UI, không tạo phiên đăng nhập hoặc ghi DB. Kiểm tra opt-in mock, trạng thái tải/rỗng/lỗi/retry, 4 chỉ số, ngày chỉ có bài đang làm, phím mũi tên/Home/End/Enter/Space, chọn quý/năm, tap và viewport 1440/1280/390 không tràn ngang. Kết quả JSON và 8 ảnh chụp ứng dụng thật nằm trong `artifacts/study-rhythm-ui/`. CI chạy cùng script và upload trong `acceptance-evidence`. Đây là kiểm tra FE bằng fixture, chưa nghiệm thu Google, dữ liệu thật hoặc cảm ứng trên thiết bị vật lý. Trạng thái CI và link PR Artifact theo revision nằm tại PR #32.
