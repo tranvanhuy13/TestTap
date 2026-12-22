@@ -30,6 +30,7 @@ coverage/
 /data/normalized/*
 !/data/normalized/.gitkeep
 /data/admin-jobs/
+/data/ocr/
 
 # Local databases, logs, OS files
 *.sqlite

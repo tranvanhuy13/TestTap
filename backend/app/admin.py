@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from worker.admin_jobs import JobQueue, REPO, sources
 from .auth import SESSION_COOKIE, require_admin
+from .ocr import ocr_router
 
 
 class CrawlBody(BaseModel):
@@ -37,7 +38,7 @@ def admin_router(sessions, clock):
                 raise HTTPException(403, "Nguồn yêu cầu không hợp lệ.")
 
     def queue():
-        return JobQueue(Path(os.environ.get("IMPORT_DATA_ROOT", str(REPO / "data"))))
+        return JobQueue(Path(os.environ.get("IMPORT_DATA_ROOT", str(REPO / "data"))), factory=sessions())
 
     @router.get("/admin/crawl", response_class=HTMLResponse)
     def page(request: Request):
@@ -81,4 +82,17 @@ def admin_router(sessions, clock):
             raise HTTPException(404, "Không tìm thấy tác vụ.")
         return job
 
+    @router.post("/api/admin/crawl/jobs/{job_id}/retry", dependencies=[Depends(authorize)])
+    def retry(job_id: str):
+        job = queue().get(job_id)
+        if job is None:
+            raise HTTPException(404, "Không tìm thấy tác vụ.")
+        if job["status"] != "failed":
+            raise HTTPException(409, "Chỉ thử lại tác vụ đã thất bại.")
+        try:
+            return queue().enqueue(job["request"])
+        except ValueError:
+            raise HTTPException(409, "Hàng đợi đang bận hoặc đầy.") from None
+
+    router.include_router(ocr_router(sessions, authorize))
     return router

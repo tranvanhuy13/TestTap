@@ -8,6 +8,15 @@ class Base(DeclarativeBase):
     pass
 
 
+class OcrJob(Base):
+    __tablename__ = "ocr_jobs"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    created_at: Mapped[float] = mapped_column(Float(53), index=True)
+    status: Mapped[str] = mapped_column(String(32), index=True)
+    fingerprint: Mapped[str] = mapped_column(String(64), index=True)
+    content: Mapped[dict] = mapped_column(JSON)
+
+
 class User(Base):
     __tablename__ = "users"
     id: Mapped[str] = mapped_column(String(36), primary_key=True)

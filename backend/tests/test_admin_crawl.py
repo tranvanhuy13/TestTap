@@ -82,7 +82,7 @@ class AdminCrawlTests(unittest.TestCase):
         for headers in ({}, {'Origin':'https://evil.invalid'},
                         {**self.headers, 'Sec-Fetch-Site':'cross-site'}):
             self.assertEqual(self.client.post('/api/admin/crawl/jobs', json=self.body, headers=headers).status_code, 403)
-        self.assertEqual(JobQueue(self.temp.name).list(), [])
+        self.assertEqual(JobQueue(self.temp.name, self.factory).list(), [])
         self.assertEqual(self.post().status_code, 202)
 
     def test_enqueue_dedup_and_worker_discovery(self):
@@ -94,7 +94,7 @@ class AdminCrawlTests(unittest.TestCase):
             self.assertEqual(job["status"], "queued")
             self.assertEqual(self.post().json()["id"], job["id"])
             crawler.assert_not_called()  # HTTP request must not crawl.
-            result = JobQueue(self.temp.name).run_one()
+            result = JobQueue(self.temp.name, self.factory).run_one()
             self.assertEqual(result["status"], "discovered")
             crawler.return_value.discover.assert_called_once()
             crawler.return_value.close.assert_called_once()
@@ -110,17 +110,17 @@ class AdminCrawlTests(unittest.TestCase):
         response = self.client.post("/api/admin/crawl/jobs", json=self.body,
                                     headers={**self.headers, "Origin": "https://other.invalid"})
         self.assertEqual(response.status_code, 403)
-        self.assertEqual(JobQueue(self.temp.name).list(), [])
+        self.assertEqual(JobQueue(self.temp.name, self.factory).list(), [])
 
     def test_worker_failure_is_durable_and_closes_crawler(self):
         job = self.post().json()
         with patch("worker.admin_jobs.Crawler") as crawler:
             crawler.return_value.discover.side_effect = ValueError("robots denied")
-            result = JobQueue(self.temp.name).run_one()
+            result = JobQueue(self.temp.name, self.factory).run_one()
             crawler.return_value.close.assert_called_once()
         self.assertEqual(result["status"], "failed")
-        self.assertIn("robots denied", JobQueue(self.temp.name).get(job["id"])["error"])
-        self.assertIsNone(JobQueue(self.temp.name).run_one())
+        self.assertIn("robots denied", JobQueue(self.temp.name, self.factory).get(job["id"])["error"])
+        self.assertIsNone(JobQueue(self.temp.name, self.factory).run_one())
 
     def test_ingest_never_publishes(self):
         body = {**self.body, "command": "ingest", "exam_pdf": "https://vqa.moet.gov.vn/exam.pdf",
@@ -130,13 +130,13 @@ class AdminCrawlTests(unittest.TestCase):
                          "scoring_policy": "single-choice-equal-10-v1"}}
         self.assertEqual(self.post(body).status_code, 202)
         with patch("worker.admin_jobs.ingest", return_value={"status": "needs_review"}) as ingest:
-            result = JobQueue(self.temp.name).run_one()
+            result = JobQueue(self.temp.name, self.factory).run_one()
             ingest.assert_called_once()
         self.assertEqual(result["status"], "needs_review")
 
     def test_worker_lock_preserves_pending_job(self):
         job = self.post().json()
-        queue = JobQueue(self.temp.name)
+        queue = JobQueue(self.temp.name, self.factory)
         lock = queue.jobs / ".worker-lock"
         lock.mkdir()
         try:

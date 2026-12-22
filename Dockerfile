@@ -28,6 +28,10 @@ RUN groupadd --gid 10001 testtap \
 
 WORKDIR /app
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-vie \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY --from=builder --chown=testtap:testtap /app/.venv /app/.venv
 COPY --chown=testtap:testtap backend/app ./backend/app
 COPY --chown=testtap:testtap worker ./worker

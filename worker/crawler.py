@@ -88,7 +88,7 @@ class Crawler:
             self.delay = max(self.delay, rate.seconds / rate.requests)
         return self._request(url, self.max_bytes)
 
-    def discover(self, seeds, max_pages=10):
+    def discover(self, seeds, max_pages=10, progress=None):
         queue, visited, pdfs = list(seeds), set(), []
         while queue and len(visited) < max_pages:
             url = queue.pop(0).split("#")[0]
@@ -96,6 +96,8 @@ class Crawler:
                 continue
             visited.add(url)
             body, mime = self.fetch(url)
+            if progress:
+                progress(len(visited))
             if body.startswith(b"%PDF-"):
                 pdfs.append(url)
                 continue
