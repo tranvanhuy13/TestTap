@@ -12,6 +12,23 @@ export function calendarDays(start: string, end: string) {
   for (let date = start; date <= end; date = shiftDay(date, 1)) days.push(date)
   return days
 }
+export function calendarRange(today: string, period: string) {
+  if (period !== 'current') return { start: `${period}-01-01`, end: `${period}-12-31` }
+  const year = Number(today.slice(0, 4)) - 1
+  const month = Number(today.slice(5, 7))
+  const day = Math.min(Number(today.slice(8, 10)), new Date(Date.UTC(year, month, 0)).getUTCDate())
+  return { start: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`, end: today }
+}
+
+export function calendarMonths(start: string, end: string) {
+  const groups: { month: string; dates: string[] }[] = []
+  for (const date of calendarDays(start, end)) {
+    const month = date.slice(0, 7)
+    if (groups.at(-1)?.month !== month) groups.push({ month, dates: [] })
+    groups.at(-1)!.dates.push(date)
+  }
+  return groups
+}
 export function summarize(days: StudyDay[], today: string) {
   const valid = new Set(days.filter(day => day.date <= today && completedFor(day) > 0).map(day => day.date))
   const weekStart = shiftDay(today, -weekday(today))

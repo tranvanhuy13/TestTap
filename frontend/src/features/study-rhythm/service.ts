@@ -17,5 +17,12 @@ export async function loadStudyRhythm(year: number | undefined, signal: AbortSig
         && ['completed', 'in-progress', 'ended'].includes(item.status) && typeof item.validCompletion === 'boolean'))) {
     throw new ApiError('Nhịp học tạm thời chưa khả dụng. Vui lòng thử lại sau.', 502)
   }
+  if (year === undefined) {
+    // Current spans two calendar years. Both requests remain scoped to /me.
+    const previous = await loadStudyRhythm(Number(data.today.slice(0, 4)) - 1, signal)
+    const days = new Map(previous.days.map(day => [day.date, day]))
+    for (const day of data.days) days.set(day.date, day)
+    return { ...data, days: [...days.values()].sort((a, b) => a.date.localeCompare(b.date)) }
+  }
   return data
 }

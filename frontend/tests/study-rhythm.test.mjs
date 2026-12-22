@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { ActiveTime } from '../src/features/study-rhythm/activeTime.ts'
-import { calendarDays, completedFor, dateKey, heatLevel, minutesLabel, secondsFor, summarize } from '../src/features/study-rhythm/model.ts'
+import { calendarDays, calendarRange, calendarMonths, completedFor, dateKey, heatLevel, minutesLabel, secondsFor, summarize } from '../src/features/study-rhythm/model.ts'
 
 const day = (date, completed = true, seconds = 900, validCompletion = true) => ({ date, activities: [{ id: date, title: 'Fixture', status: completed ? 'completed' : 'in-progress', activeSeconds: seconds, validCompletion }] })
 
@@ -51,4 +51,28 @@ test('calendar covers leap year, empty state and duplicate completions', () => {
   assert.equal(calendarDays('2028-01-01', '2028-12-31').length, 366)
   assert.equal(summarize([], '2026-12-20').streak, 0)
   assert.equal(summarize([day('2026-12-20'), day('2026-12-20')], '2026-12-20').learned, 1)
+})
+
+test('Current includes both anniversary endpoints and clamps February 29', () => {
+  assert.deepEqual(calendarRange('2026-12-22', 'current'), { start: '2025-12-22', end: '2026-12-22' })
+  assert.deepEqual(calendarRange('2024-02-29', 'current'), { start: '2023-02-28', end: '2024-02-29' })
+  assert.equal(calendarDays(...Object.values(calendarRange('2026-12-22', 'current'))).length, 366)
+  assert.equal(calendarDays(...Object.values(calendarRange('2025-02-28', 'current'))).length, 367)
+})
+test('full years retain every month including leap-century rules and no duplicate dates', () => {
+  for (const [year, length, february] of [[1900,365,28],[2000,366,29],[2024,366,29],[2025,365,28],[2026,365,28]]) {
+    const { start, end } = calendarRange('2026-12-22', String(year))
+    const months = calendarMonths(start, end)
+    assert.equal(months.length, 12)
+    assert.deepEqual(months.map(m=>m.dates.length), [31,february,31,30,31,30,31,31,30,31,30,31])
+    const dates = months.flatMap(m=>m.dates)
+    assert.equal(dates.length, length)
+    assert.equal(new Set(dates).size, length)
+    assert.equal(dates[0], `${year}-01-01`)
+    assert.equal(dates.at(-1), `${year}-12-31`)
+  }
+  const months = calendarMonths('2025-12-22', '2026-12-22')
+  assert.equal(months.length, 13)
+  assert.equal(months[0].dates.length, 10)
+  assert.equal(months.at(-1).dates.length, 22)
 })

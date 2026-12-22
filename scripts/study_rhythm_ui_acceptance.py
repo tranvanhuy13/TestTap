@@ -49,8 +49,10 @@ def main():
                 days = [] if scenario == 'empty' else [
                     {'date':'2026-12-21', 'activities':[activity('unfinished',1500,'in-progress',False)]},
                     {'date':'2026-12-22', 'activities':[activity('completed',1800,'completed',True),activity('active',300,'in-progress',False)]}]
+                if scenario != 'empty' and year == 2025:
+                    days.append({'date':'2025-12-22','activities':[activity('previous-year',1800,'completed',True)]})
                 payload = json.dumps({'source':'server', 'today':'2026-12-22', 'year':year,
-                    'availableYears':[2026,2025], 'days':days,
+                    'availableYears':[2026,2025,2024], 'days':days,
                     'summary':{'weekStart':'2026-12-21','weekDays':['2026-12-21','2026-12-22','2026-12-23','2026-12-24','2026-12-25','2026-12-26','2026-12-27'],
                                'learned':0 if scenario == 'empty' else 1,'streak':0 if scenario == 'empty' else 1,'best':0 if scenario == 'empty' else 4}}).encode()
                 self.send_response(200)
@@ -146,14 +148,16 @@ def main():
         assert evaluate("document.querySelector('.rhythm-details').textContent.includes('1 bài hoàn thành hợp lệ · 1 bài đang làm')")
         assert evaluate("document.querySelector('.rhythm-duet').textContent.includes('Sắp ra mắt')")
         assert_no_overflow()
+        assert evaluate("document.querySelector('[data-date=\"2025-12-22\"]').classList.contains('heat-level-3')")
+        assert evaluate("document.querySelectorAll('[data-date]').length === 366")
         picture('rhythm-populated-1440', 1440, 1000, 'User UI fixture, real API adapter')
         checks.append('Loading, four metrics, today 35 minutes, completed/in-progress split, Duet upcoming')
 
         # Roving focus follows calendar order; Enter/Space selects instead of just focusing.
-        active = '.rhythm-year-view .rhythm-heat button[tabindex="0"]'
+        active = '.rhythm-month-days button[tabindex="0"]'
         call('focus', active)
         before = evaluate('document.activeElement.getAttribute("aria-label")')
-        call('press', 'ArrowUp')
+        call('press', 'ArrowLeft')
         after = evaluate('document.activeElement.getAttribute("aria-label")')
         assert before != after
         call('press', 'Enter')
@@ -166,33 +170,41 @@ def main():
         call('press', 'End')
         call('press', 'ArrowLeft')
         call('press', 'ArrowRight')
-        assert evaluate("document.querySelectorAll('.rhythm-year-view .rhythm-heat button[tabindex=\"0\"]').length === 1")
-        assert evaluate("Array.from(document.querySelectorAll('.rhythm-year-view .rhythm-heat button:disabled')).every(b=>b.tabIndex===-1)")
+        assert evaluate("document.querySelectorAll('.rhythm-month-days button[tabindex=\"0\"]').length === 1")
+        assert evaluate("Array.from(document.querySelectorAll('.rhythm-month-days button:disabled')).every(b=>b.tabIndex===-1)")
         checks.append('Keyboard arrows/Home/End, Enter/Space selection, unfinished-only day and future-day disabling')
 
         call('set', 'viewport', '1280', '900')
         assert_no_overflow()
         picture('rhythm-populated-1280', 1280, 900, 'Desktop, selected calendar day')
         call('set', 'viewport', '390', '844')
-        assert evaluate("getComputedStyle(document.querySelector('.rhythm-year-view')).display === 'none'")
-        assert evaluate("getComputedStyle(document.querySelector('.rhythm-quarter-view')).display !== 'none'")
+        assert evaluate("document.querySelectorAll('[data-date]').length === 366")
         assert_no_overflow()
-        picture('rhythm-populated-390', 390, 844, 'Mobile quarter calendar, real API adapter')
-        call('select', '.rhythm-quarter select', '1')
-        assert evaluate("document.querySelector('.rhythm-quarter-view .rhythm-heat').children.length < 100")
+        picture('rhythm-current-390', 390, 844, 'Mobile full Current calendar, horizontal scroll')
+        call('select', '.rhythm-calendar-heading select', '2024')
+        wait_text('2024-01-01')
+        assert evaluate("document.querySelectorAll('[data-date]').length === 366 && !!document.querySelector('[data-date=\"2024-02-29\"]')")
         call('snapshot', '-i')
-        call('tap', '.rhythm-quarter-view .rhythm-heat button:not(:disabled)')
-        assert evaluate("document.querySelector('.rhythm-quarter-view .rhythm-heat button[aria-pressed=true]') !== null")
-        call('select', '.rhythm-calendar-heading label:not(.rhythm-quarter) select', str(int(evaluate('document.querySelector(".rhythm-calendar-heading select").value')) - 1))
+        call('tap', '.rhythm-month-days button:not(:disabled)')
+        assert evaluate("!!document.querySelector('.rhythm-month-days button[aria-pressed=true]')")
         assert_no_overflow()
-        picture('rhythm-quarter-390', 390, 844, 'Mobile, previous year and first quarter, tap selection')
-        checks.append('Desktop 1440/1280, mobile 390, no horizontal overflow, year/quarter changes and tap selection')
+        picture('rhythm-leap-390', 390, 844, 'Mobile full leap year, tap selection')
+        call('set', 'viewport', '1440', '1000')
+        for year, count in [('2025',365), ('2026',365)]:
+            call('select', '.rhythm-calendar-heading select', year)
+            wait_text(year+'-01-01')
+            assert evaluate(f"document.querySelectorAll('[data-date]').length === {count}")
+        assert evaluate("Array.from(document.querySelectorAll('[data-date]:disabled')).length === 9")
+        picture('rhythm-year-2026-1440',1440,1000,'Full 2026 with future days preserved')
+        call('set', 'viewport', '390', '844')
+        checks.append('Current 366 days, leap 2024 366, 2025/2026 365; mobile full calendar and tap')
 
         state['scenario'] = 'empty'
         call('open', base + '/progress?view=rhythm')
         wait_text('Mỗi bài hoàn thành là một bước tiến')
         assert evaluate("Array.from(document.querySelectorAll('.rhythm-metrics strong')).every(e=>/^0 /.test(e.textContent))")
         assert_no_overflow()
+        assert evaluate("document.querySelectorAll('[data-date]').length === 366")
         picture('rhythm-empty-390', 390, 844, 'Mobile empty mock state with zero metrics')
         state['scenario'] = 'error'
         call('open', base + '/progress?view=rhythm')

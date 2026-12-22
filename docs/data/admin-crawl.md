@@ -34,3 +34,20 @@ API và worker dùng cùng thư mục dữ liệu. API đọc `IMPORT_DATA_ROOT`
 Hàng đợi giới hạn 20 job chờ/chạy, gộp request giống nhau khi còn hoạt động, trả tối đa 100 job gần đây. Một worker giữ lock thư mục để không chạy đồng thời. Nếu process bị dừng đột ngột, job `running` và lock có thể còn: dừng/xác minh không còn process, kiểm tra dữ liệu, khôi phục lock `.worker-lock`/`.enqueue-lock` và trạng thái job bằng công cụ nội bộ trước khi gửi lại; không tự retry tác vụ không rõ đã hoàn tất. Chưa có tự phục hồi lock, hủy job, dashboard sửa candidate hoặc dashboard quản lý vai trò người dùng. Không dùng hàng đợi file trên nhiều máy/NFS.
 
 Nguồn Cục Quản lý chất lượng/Báo Chính phủ/trường Hà Nội/TOANMATH kế thừa danh mục đã khảo sát. Không xác nhận lại quyền hay khả năng tải thực tế trong thay đổi này. Drive/redirect, OCR, dạng câu mới và bảng đáp án nhiều mã chưa được hỗ trợ. Kiểm thử bằng mẫu tự tạo và mock mạng, chưa nghiệm thu PDF THPT thật có quyền.
+
+## Giao diện theo SVG ngày 22/12/2026
+
+Nguồn thiết kế local: `docs/design/admin-crawl/v2/` và các SVG trong `fig-handoff/`. Số liệu trong thiết kế không được đưa vào UI như dữ liệu thật. Thanh điều hướng giữ **Crawl dữ liệu** sau **Tiến bộ**, chỉ admin; trang server vẫn kiểm tra quyền trước khi trả HTML và từng API vẫn kiểm tra phiên/quyền/Origin.
+
+Form giữ đủ nguồn, thao tác, căn cứ quyền, giới hạn trang 1–20, URL PDF đề/đáp án cùng mã đề, số câu dự kiến và JSON metadata theo contract. Chọn liên kết discovery làm đề/đáp án chỉ điền form, chưa tạo tác vụ mới. Mã đề nằm trong `exam.exam_code` của JSON, không thêm trường ngoài contract. Khi nhập cặp PDF, giới hạn trang discovery bị khóa vì không áp dụng.
+
+| Giao diện | Hoạt động hiện có | Cần API/worker bổ sung |
+| --- | --- | --- |
+| Tạo crawl/nhập PDF | POST tác vụ; worker riêng xử lý, không xuất bản | Chưa nghiệm thu nguồn/PDF thật có quyền |
+| Tiến độ | Trạng thái queued/running/discovered/needs_review/failed từ server | Chưa có số trang/ảnh hoàn thành và tổng, ETA; không hiển thị phần trăm giả |
+| Hàng đợi | Sắp FIFO theo created_at, tìm tên/ID, lọc trạng thái, mở chi tiết; giới hạn 20 chờ/chạy | Hủy/retry, daemon, phục hồi lock, vận hành nhiều máy chưa có |
+| OCR đối chiếu | Chọn tối đa 10 PNG/JPEG/WebP, 10 MB/ảnh để xem local theo thứ tự; xoay/phóng to, báo lỗi; giải phóng object URL | Upload/lưu ảnh server, job OCR, confidence/vùng cảnh báo, chỉnh và lưu text, TXT, xác nhận mọi ảnh và chuyển kiểm duyệt chưa có; các nút này bị khóa |
+
+Giới hạn ảnh chỉ áp dụng xem local trong phiên này, chưa phải contract upload. Ảnh không được gửi lên server. Không tự suy đoán văn bản/đáp án. Trạng thái `needs_review` vẫn bàn giao bằng candidate/CLI như trước, chưa có dashboard duyệt. Tải lại trạng thái là thao tác thủ công; API trả tối đa 100 tác vụ gần đây. Khi hết quyền/phiên, UI ẩn workspace và xóa nội dung ảnh preview, dữ liệu trong bộ nhớ.
+
+QA dùng ứng dụng build thật với API fixture có banner; chứng minh tương tác và responsive, không thay kiểm thử OAuth/MySQL/worker với tài liệu thật. Báo cáo và screenshot publish qua PR Artifacts.

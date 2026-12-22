@@ -4,8 +4,13 @@
 <title>TestTap · Nhập đề thi</title>
 <style>
 :root{font:16px system-ui;color:#182c35;background:#f3f6f7}*{box-sizing:border-box}body{margin:0}main{max-width:1100px;margin:auto;padding:32px 24px}h1{font-size:30px}h2{font-size:20px}section{background:white;border:1px solid #ccd8dc;border-radius:12px;padding:24px;margin:20px 0}label{display:block;font-weight:600;margin:14px 0 6px}input,select,textarea,button{font:inherit;min-height:44px;border:1px solid #8a9da5;border-radius:6px;padding:10px;width:100%}textarea{min-height:90px}button{background:#126454;color:white;border:0;cursor:pointer;font-weight:600;margin-top:16px}button:disabled{opacity:.6;cursor:wait}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #d09000;outline-offset:3px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}.muted{color:#4a606a;line-height:1.6}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef4f3;padding:16px;border-radius:6px;max-height:550px;overflow:auto}#message{color:#9a2525;min-height:24px}small{display:block;margin-top:8px}a{color:#126454}@media(max-width:700px){.grid{grid-template-columns:1fr}main{padding:16px}section{padding:18px}}
-.admin-session{padding:18px 24px;background:#edf7f1;color:#07503d;border:1px solid #cee3d5;border-radius:8px}button:disabled{cursor:not-allowed}#reload{max-width:220px}input,select,textarea{min-width:0}select{max-width:100%}body{overflow-wrap:anywhere}</style>
-<main>
+.admin-session{padding:18px 24px;background:#edf7f1;color:#07503d;border:1px solid #cee3d5;border-radius:8px}button:disabled{cursor:not-allowed}#reload{max-width:220px}input,select,textarea{min-width:0}select{max-width:100%}body{overflow-wrap:anywhere}
+:root{color:#202923;background:#f6f8f6;font-family:Inter,"Segoe UI",sans-serif}header{display:flex;align-items:center;gap:34px;padding:20px 48px;background:#fff;border-bottom:1px solid #e2e7e3}header nav{display:flex;gap:28px;flex:1}header a{text-decoration:none;font-size:14px}header>button{width:auto;margin:0;background:white;color:#0b6b50;border:1px solid #cee3d5}dialog{max-width:440px;width:calc(100% - 32px);border:1px solid #cee3d5;border-radius:12px;padding:28px}dialog::backdrop{background:#182c3566}header .brand{font-size:24px;font-weight:750}header a[aria-current]{font-weight:700;border-bottom:3px solid #0b6b50;padding-block:12px}main{max-width:1440px;padding:32px 48px}h1{margin:14px 0}h2{margin:0 0 20px}.eyebrow{font-size:11px;letter-spacing:1px;color:#0b6b50;font-weight:700}.workspace-tabs{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0}.workspace-tabs a{padding:14px 22px;border:1px solid #cee3d5;border-radius:8px;text-decoration:none;background:white}section{border-color:#e2e7e3;border-radius:8px}input,select,textarea{border-color:#bac8bf}button{background:#0b6b50}button:disabled{opacity:1;background:#e7ece9;color:#59665f}.notice{padding:16px;background:#fff8e8;color:#69511d;line-height:1.7}.queue-row{display:flex;align-items:center;gap:20px;padding:16px 0;border-bottom:1px solid #e2e7e3}.queue-row span{flex:1}.queue-row button{width:auto;margin:0;background:white;border:1px solid #b8cfc1;color:#0b6b50}.queue-row small{font-size:12px}.pdf-row{display:flex;align-items:center;gap:12px;margin:12px 0}.pdf-row a{flex:1;overflow-wrap:anywhere}.pdf-row button{width:auto;margin:0}.image-tools{display:flex;gap:12px}.image-tools button{margin:0}.image-preview{max-height:500px;overflow:auto;background:#f6f8f6;margin-top:16px;min-height:180px;display:grid;place-items:center}.image-preview img{max-width:100%;max-height:420px;object-fit:contain}.image-preview img.zoomed{max-width:none;max-height:none;width:150%}#ocr-text{min-height:260px}#ocr-panel input[type=checkbox]{width:20px;vertical-align:middle}#ocr-error{color:#9a2525}#ocr-files-list button{width:auto;margin:6px;background:white;color:#0b6b50;border:1px solid #b8cfc1}details{margin-top:24px}summary{cursor:pointer;color:#0b6b50}
+@media(max-width:700px){header{padding:16px;gap:16px;flex-wrap:wrap}header nav{order:3;flex-basis:100%;gap:16px;flex-wrap:wrap}header>button{margin-left:auto}main{padding:24px 16px}.workspace-tabs{gap:8px}.workspace-tabs a{padding:12px;font-size:13px}.queue-row,.pdf-row{flex-wrap:wrap}.queue-row span{flex-basis:100%}.pdf-row a{flex-basis:100%}}
+[hidden]{display:none!important}
+</style>
+<header><a class="brand" href="/">▣ TestTap.</a><nav aria-label="Điều hướng chính"><a href="/">Thư viện đề</a><a href="/history">Lịch sử</a><a href="/progress">Tiến bộ</a><a href="/admin/crawl" aria-current="page">Crawl dữ liệu</a></nav><button id="account-open" type="button">Tài khoản admin</button></header>
+<dialog id="account-dialog"><h2>Tài khoản admin</h2><p>Quản trị viên · Phiên được kiểm tra phía server</p><p><a href="/history">Lịch sử làm bài</a></p><p><a href="/progress">Tiến bộ của tôi</a></p><form method="dialog"><button>Đóng</button></form></dialog><main id="main"><p class="eyebrow">QUẢN TRỊ / CRAWL DỮ LIỆU</p>
 <a href="/">Về thư viện đề</a><h1>Nhập đề từ nguồn tin cậy</h1>
 <p class="muted">Tìm PDF → chọn đúng cặp đề và đáp án → nhập để kiểm duyệt. Đề chỉ được xuất bản qua quy trình duyệt riêng.</p>
 <p id="admin-session" class="admin-session">Quản trị viên · Đã đăng nhập bằng Google</p>
@@ -13,7 +18,8 @@
 <button id="reload" hidden>Thử tải lại</button>
 <p id="message" role="status" aria-live="polite"></p>
 <div id="workspace" hidden>
-<section><h2>Tạo tác vụ</h2><form id="crawl">
+<nav class="workspace-tabs" aria-label="Công cụ nhập đề"><a href="#crawl-panel">Crawl dữ liệu</a><a href="#queue-panel">Hàng đợi</a><a href="#ocr-panel">Hình ảnh → văn bản</a></nav>
+<section id="crawl-panel"><h2>Tạo tác vụ crawl</h2><form id="crawl">
 <div class="grid"><div><label for="source">Nguồn đề</label><select id="source" required></select></div><div><label for="command">Thao tác</label><select id="command"><option value="discover">Tìm liên kết PDF</option><option value="ingest">Nhập cặp PDF để duyệt</option></select></div></div>
 <p id="source-note" class="muted"></p>
 <label for="rights">Căn cứ cho phép tải và chuyển đổi nội dung</label><textarea id="rights" required minlength="10" maxlength="4000" placeholder="Ghi bằng chứng hoặc đường dẫn điều khoản áp dụng cho tài liệu cụ thể"></textarea>
@@ -25,45 +31,75 @@
 <label for="metadata">Thông tin đề (JSON theo contract)</label><textarea id="metadata" spellcheck="false" placeholder='{"id":"english-2025","version":1,"title":"…","subject":"english","exam_code":"…","duration_seconds":3000,"scoring_policy":"single-choice-equal-10-v1"}'></textarea>
 <small class="muted">Chọn PDF cùng host nguồn. Chưa hỗ trợ Google Drive, OCR, bảng đáp án nhiều mã hoặc dạng Toán mới.</small>
 </div><button id="submit" type="submit">Đưa vào hàng đợi</button></form></section>
-<section><h2>Theo dõi tác vụ</h2><p class="muted">Worker phải được chạy riêng. “Chờ” chưa có nghĩa đã crawl. Chọn tác vụ để xem liên kết PDF, cảnh báo hoặc lỗi.</p><button id="refresh">Tải lại trạng thái</button><label for="jobs">Tác vụ gần đây</label><select id="jobs"></select><pre id="detail" aria-live="polite">Chưa có tác vụ.</pre></section>
+<section id="queue-panel"><h2>Tiến độ và hàng đợi</h2><p id="queue-count" role="status"></p><div class="grid"><label>Tìm tác vụ<input id="job-search" type="search" placeholder="Tên nguồn hoặc mã tác vụ"></label><label>Trạng thái<select id="job-filter"><option value="">Tất cả</option><option value="queued">Chờ worker</option><option value="running">Đang chạy</option><option value="needs_review">Cần kiểm duyệt</option><option value="discovered">Đã tìm liên kết</option><option value="failed">Thất bại</option></select></label></div><div id="queue-list"></div><p class="muted">Worker phải được chạy riêng. “Chờ” chưa có nghĩa đã crawl. Chọn tác vụ để xem liên kết PDF, cảnh báo hoặc lỗi.</p><button id="refresh">Tải lại trạng thái</button><label for="jobs">Tác vụ gần đây</label><select id="jobs"></select><p id="job-progress" role="status"></p><div id="pdf-results"></div><details><summary>Chi tiết kỹ thuật</summary><pre id="detail" aria-live="polite">Chưa có tác vụ.</pre></details></section>
+<section id="ocr-panel"><h2>Hình ảnh → văn bản</h2><p class="notice">Chưa có API/worker OCR. Bạn có thể xem ảnh local để đối chiếu; không tải ảnh lên server. Nhận dạng, lưu sửa và chuyển kiểm duyệt chưa khả dụng.</p><label for="ocr-files">Chọn ảnh gốc (tối đa 10 ảnh, 10 MB/ảnh)</label><input id="ocr-files" type="file" accept="image/png,image/jpeg,image/webp" multiple><p id="ocr-error" role="alert"></p><div id="ocr-files-list"></div><div class="grid compare"><div><h3>Ảnh gốc</h3><div class="image-tools"><button id="rotate" type="button" disabled>Xoay 90°</button><button id="zoom" type="button" disabled>Phóng to / thu nhỏ</button></div><div class="image-preview"><img id="ocr-image" alt="Ảnh được chọn để đối chiếu" hidden></div></div><div><h3>Văn bản nhận dạng</h3><label for="ocr-text">Nội dung OCR</label><textarea id="ocr-text" disabled placeholder="Chưa có kết quả nhận dạng. Cần bổ sung API/worker OCR."></textarea><label><input type="checkbox" disabled> Đã đối chiếu mọi ảnh và xử lý cảnh báo</label></div></div><div class="grid"><button disabled>Đưa vào hàng đợi OCR · Chưa hỗ trợ</button><button disabled>Tải TXT · Chưa có kết quả</button></div><button disabled>Chuyển kiểm duyệt · Cần API OCR</button></section>
 </div>
 </main>
 <script>
 const el=id=>document.getElementById(id);
-let catalog=[],jobs=[];
+let catalog=[],jobs=[],authorized=false,busy=false;
+el('account-open').onclick=()=>el('account-dialog').showModal();
 const labels={queued:'Chờ worker',running:'Đang chạy',discovered:'Đã tìm liên kết',needs_review:'Cần kiểm duyệt',failed:'Thất bại'};
 async function api(path,body){
  const response=await fetch('/api/admin/crawl/'+path,{method:body?'POST':'GET',credentials:'same-origin',headers:body?{'Content-Type':'application/json'}:{},...(body?{body:JSON.stringify(body)}:{})});
  const data=await response.json();
  if(!response.ok){
-  if(response.status===401||response.status===403){el('workspace').hidden=true;el('admin-session').hidden=true;el('auth-action').hidden=false;el('detail').textContent='';catalog=[];jobs=[];}
-  throw new Error(data.message||'Yêu cầu thất bại.');
+  if(response.status===401||response.status===403){authorized=false;el('account-dialog').close();clearImages();el('ocr-files').value='';el('workspace').hidden=true;el('admin-session').hidden=true;el('auth-action').hidden=false;el('detail').textContent='';catalog=[];jobs=[];}
+  throw new Error(data.message||data.detail||'Yêu cầu thất bại.');
  }
  return data;
 }
 function note(){el('source-note').textContent=catalog.find(x=>x.id===el('source').value)?.notes||'';}
-function show(){const job=jobs.find(x=>x.id===el('jobs').value);el('detail').textContent=job?JSON.stringify(job,null,2):'Chưa có tác vụ.';}
-async function refresh(){jobs=await api('jobs');el('jobs').replaceChildren(...jobs.map(job=>new Option(`${labels[job.status]||job.status} · ${job.config.name} · ${job.created_at}`,job.id)));show();}
-async function act(button,task){button.disabled=true;el('message').textContent='Đang xử lý…';try{await task();el('message').textContent='Đã cập nhật.';}catch(error){el('message').textContent=error.message;}finally{button.disabled=false;}}
+function show(){
+ const job=jobs.find(x=>x.id===el('jobs').value);el('detail').textContent=job?JSON.stringify(job,null,2):'Chưa có tác vụ.';
+ el('job-progress').textContent=job?`${labels[job.status]||job.status} · ${job.status==='queued'?'Chưa bắt đầu xử lý.':job.status==='running'?'Worker đang xử lý; chưa có số trang hoàn thành/tổng hoặc thời gian ước tính.':'Worker đã kết thúc tác vụ.'}`:'Chưa có tác vụ. Tạo tác vụ để bắt đầu.';
+ el('pdf-results').replaceChildren();
+ for(const url of job?.result?.pdf_urls||[]){
+  try{const parsed=new URL(url);if(parsed.protocol!=='https:')continue;}catch{continue;}
+  const row=document.createElement('div');row.className='pdf-row';const link=document.createElement('a');link.href=url;link.textContent=url;link.target='_blank';link.rel='noopener noreferrer';row.append(link);
+  for(const [label,id] of [['Dùng làm đề','exam-url'],['Dùng làm đáp án','answer-url']]){const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=()=>{el('command').value='ingest';el('command').onchange();el(id).value=url;if(job.request?.source_id){el('source').value=job.request.source_id;note();}el('crawl-panel').scrollIntoView();};row.append(button);}el('pdf-results').append(row);
+ }
+}
+function capacity(){const active=jobs.filter(job=>['queued','running'].includes(job.status)).length;el('queue-count').textContent=`${active}/20 tác vụ đang chờ/chạy · Xử lý FIFO. ${active>=20?'Hàng đợi đầy; chờ worker hoàn thành trước khi thêm.':''}`;el('submit').disabled=busy||active>=20||!authorized;}
+function renderQueue(){
+ const selected=el('jobs').value;el('jobs').replaceChildren(...jobs.map(job=>new Option(`${labels[job.status]||job.status} · ${job.config.name} · ${job.created_at}`,job.id)));if(jobs.some(job=>job.id===selected))el('jobs').value=selected;
+ const search=el('job-search').value.trim().toLocaleLowerCase('vi');const filter=el('job-filter').value;el('queue-list').replaceChildren();
+ const ordered=[...jobs].sort((a,b)=>a.created_at.localeCompare(b.created_at));const pending=ordered.filter(job=>job.status==='queued');
+ const visible=ordered.filter(job=>(!filter||job.status===filter)&&`${job.config.name} ${job.id}`.toLocaleLowerCase('vi').includes(search));
+ for(const job of visible){const row=document.createElement('div');row.className='queue-row';const text=document.createElement('span');text.textContent=`${job.status==='queued'?`Chờ #${pending.indexOf(job)+1} · `:''}${job.config.name} · ${labels[job.status]||job.status}`;const info=document.createElement('small');info.textContent=job.error||job.created_at;text.append(info);const button=document.createElement('button');button.textContent='Mở';button.onclick=()=>{el('jobs').value=job.id;show();el('job-progress').scrollIntoView();};row.append(text,button);el('queue-list').append(row);}
+ if(!visible.length)el('queue-list').textContent=jobs.length?'Không có tác vụ phù hợp bộ lọc.':'Chưa có tác vụ. Tạo tác vụ crawl để bắt đầu.';capacity();show();
+}
+async function refresh(){jobs=await api('jobs');renderQueue();}
+async function act(button,task){busy=true;button.disabled=true;el('message').textContent='Đang xử lý…';try{await task();el('message').textContent='Đã cập nhật.';}catch(error){el('message').textContent=error.message;}finally{busy=false;button.disabled=false;capacity();}}
 async function loadWorkspace(){
  el('workspace').hidden=true;el('auth-action').hidden=true;el('reload').hidden=true;
  try{
   const [loadedCatalog,loadedJobs]=await Promise.all([api('sources'),api('jobs')]);
-  catalog=loadedCatalog;jobs=loadedJobs;
+  catalog=loadedCatalog;jobs=loadedJobs;authorized=true;
   el('source').replaceChildren(...catalog.map(s=>new Option(s.name,s.id)));note();
   el('jobs').replaceChildren(...jobs.map(job=>new Option(`${labels[job.status]||job.status} · ${job.config.name} · ${job.created_at}`,job.id)));show();
-  el('workspace').hidden=false;
+  el('admin-session').hidden=false;renderQueue();el('workspace').hidden=false;
  }catch(error){el('reload').hidden=false;throw error;}
 }
 el('reload').onclick=()=>act(el('reload'),loadWorkspace);
+el('job-search').oninput=renderQueue;el('job-filter').onchange=renderQueue;
 el('source').onchange=note;el('jobs').onchange=show;
-el('command').onchange=()=>{const enabled=el('command').value==='ingest';el('ingest').hidden=!enabled;for(const id of ['exam-url','answer-url','count','metadata'])el(id).required=enabled;};
+el('command').onchange=()=>{const enabled=el('command').value==='ingest';el('ingest').hidden=!enabled;el('pages').disabled=enabled;el('pages').required=!enabled;for(const id of ['exam-url','answer-url','count','metadata'])el(id).required=enabled;};
 el('refresh').onclick=()=>act(el('refresh'),refresh);
 el('crawl').onsubmit=event=>{event.preventDefault();act(el('submit'),async()=>{
  const body={source_id:el('source').value,command:el('command').value,rights_evidence:el('rights').value,max_pages:Number(el('pages').value)};
  if(body.command==='ingest'){Object.assign(body,{exam_pdf:el('exam-url').value,answer_pdf:el('answer-url').value,expected_count:Number(el('count').value),exam:JSON.parse(el('metadata').value)});}
  const created=await api('jobs',body);await refresh();el('jobs').value=created.id;show();
 });};
+let imageUrls=[],rotation=0;
+function clearImages(){for(const url of imageUrls)URL.revokeObjectURL(url);imageUrls=[];el('ocr-image').hidden=true;el('ocr-image').removeAttribute('src');el('ocr-files-list').replaceChildren();el('rotate').disabled=true;el('zoom').disabled=true;}
+el('ocr-files').onchange=()=>{
+ clearImages();el('ocr-error').textContent='';const files=[...el('ocr-files').files];
+ if(files.length>10||files.some(file=>!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>10*1024*1024)){el('ocr-error').textContent='Chọn tối đa 10 ảnh PNG/JPEG/WebP, mỗi ảnh không quá 10 MB.';el('ocr-files').value='';return;}
+ files.forEach((file,index)=>{const url=URL.createObjectURL(file);imageUrls.push(url);const button=document.createElement('button');button.textContent=`${index+1}. ${file.name}`;button.onclick=()=>{rotation=0;el('ocr-image').style.transform='';el('ocr-image').classList.remove('zoomed');el('ocr-image').src=url;el('ocr-image').hidden=false;el('rotate').disabled=false;el('zoom').disabled=false;};el('ocr-files-list').append(button);if(index===0)button.click();});
+};
+el('rotate').onclick=()=>{rotation=(rotation+90)%360;el('ocr-image').style.transform=`rotate(${rotation}deg)`;};el('zoom').onclick=()=>el('ocr-image').classList.toggle('zoomed');el('ocr-image').onerror=()=>{el('ocr-error').textContent='Không đọc được ảnh đã chọn. Chọn ảnh khác.';};
+window.addEventListener('pagehide',clearImages);
 void act(el('reload'),loadWorkspace);
 </script>
 </html>
