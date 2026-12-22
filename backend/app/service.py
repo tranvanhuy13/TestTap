@@ -43,6 +43,11 @@ def grade(attempt, version, now):
     correct = sum(q["chosenOption"] == q["correctOption"] for q in reviewed)
     unanswered = sum(q["chosenOption"] is None for q in reviewed)
     end = min(now, attempt.ends_at)
+    # Only newly graded, account-owned, non-empty valid answers certify a day.
+    # Existing result snapshots return above and are deliberately not backfilled.
+    if (attempt.user_id and attempt.rhythm_eligible_since is not None and end >= attempt.rhythm_eligible_since
+            and any(q["chosenOption"] in {o["id"] for o in q["options"]} for q in reviewed)):
+        attempt.rhythm_completed_at = end
     attempt.result = {"id": attempt.id, "exam": public_exam(version), "questions": reviewed,
                       "passage": "\n\n".join(p["text"] for p in version.content["passages"]),
                       "correct": correct, "incorrect": len(reviewed) - correct - unanswered,

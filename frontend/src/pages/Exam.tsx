@@ -5,6 +5,7 @@ import { api, ApiError, timeLabel } from '../lib/api'
 import { useResource } from '../lib/useResource'
 import { ErrorState, Loading, Modal } from '../components/UI'
 import type { Attempt } from '../types'
+import { useActiveStudy } from '../features/study-rhythm/useActiveStudy'
 
 function Clock({ endsAt, serverNow, onExpire }: { endsAt: string; serverNow?: string; onExpire: () => void }) {
   const [baseline] = useState(() => ({ remaining: Date.parse(endsAt) - (serverNow ? Date.parse(serverNow) : Date.now()), tick: performance.now() }))
@@ -35,6 +36,9 @@ function ExamWorkspace({ initial }: { initial: Attempt }) {
   const submitLock = useRef(false)
   const requestVersion = useRef(0)
   const pendingSave = useRef<Promise<unknown> | null>(null)
+  const study = useActiveStudy(initial.id, initial.accountOwned === true && !initial.submitted)
+  const flushStudy = useRef(study.flush)
+  flushStudy.current = study.flush
   const question = initial.questions[index]
   const answered = Object.keys(answers).length
   const blank = initial.questions.length - answered
@@ -42,7 +46,7 @@ function ExamWorkspace({ initial }: { initial: Attempt }) {
   const submit = useCallback(async () => {
     if (submitLock.current) return
     submitLock.current = true; setSubmitting(true); setSubmitError(''); setConfirming(false)
-    try { await pendingSave.current; await api.submit(initial.id); navigate(`/results/${initial.id}`, { replace: true }) }
+    try { await pendingSave.current; await flushStudy.current(); await api.submit(initial.id); navigate(`/results/${initial.id}`, { replace: true }) }
     catch (error) { setSubmitError((error as Error).message); submitLock.current = false; setSubmitting(false) }
   }, [initial.id, navigate])
   const expire = useCallback(() => { setExpired(true); void submit() }, [submit])
@@ -72,7 +76,7 @@ function ExamWorkspace({ initial }: { initial: Attempt }) {
         <div className="question-navigation"><button className="button button-secondary" disabled={index === 0 || saving} onClick={() => setIndex(value => value - 1)}><ArrowLeft size={16} />Câu trước</button><button className="button button-primary" disabled={index === initial.questions.length - 1 || saving} onClick={() => setIndex(value => value + 1)}>Câu tiếp<ArrowRight size={16} /></button></div>
         {saveError ? <p className="inline-error" role="alert">{saveError}</p> : <p className="save-status" role="status"><CheckCircle2 size={14} />{saving ? 'Đang lưu lựa chọn…' : answered ? 'Các lựa chọn đã được lưu.' : 'Lựa chọn được lưu khi bạn chọn đáp án.'}</p>}
         {submitError ? <div className="notice notice-error" role="alert"><p>{submitError}</p><button className="button button-secondary" onClick={() => void submit()}>Kiểm tra / nộp lại</button></div> : null}
-        <div className="question-help"><h3>Một chút tập trung, một bước tiến.</h3><p>Bạn có thể đổi đáp án trước khi nộp. Dùng bảng số câu để xem lại những câu còn trống.</p></div>
+        <div className="question-help"><h3>Một chút tập trung, một bước tiến.</h3><p>Bạn có thể đổi đáp án trước khi nộp. Dùng bảng số câu để xem lại những câu còn trống.</p>{initial.accountOwned ? <p role="status">{study.status} Tạm dừng sau 60 giây không tương tác hoặc khi rời tab.</p> : null}</div>
       </section>
       <aside className="exam-controls" aria-label="Thời gian và điều hướng câu"><div className="timer-label"><Clock3 size={15} />THỜI GIAN CÒN LẠI</div><Clock endsAt={initial.endsAt} serverNow={initial.serverNow} onExpire={expire} /><div className="completion-label"><strong>{answered}/{initial.questions.length}</strong> câu đã trả lời</div><progress aria-label="Tiến độ trả lời" value={answered} max={initial.questions.length} />
         <div className="question-grid" aria-label="Chọn câu hỏi">{initial.questions.map((q, i) => <button key={q.id} className={`${answers[q.id] ? 'answered ' : ''}${index === i ? 'current ' : ''}${marked.includes(q.id) ? 'marked' : ''}`} aria-current={index === i ? 'step' : undefined} aria-label={`Câu ${i + 1}, ${answers[q.id] ? 'đã trả lời' : 'chưa làm'}${marked.includes(q.id) ? ', đã đánh dấu' : ''}`} disabled={saving} onClick={() => setIndex(i)}>{String(i + 1).padStart(2, '0')}</button>)}</div>

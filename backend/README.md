@@ -72,3 +72,7 @@ uv run --locked python -m unittest discover -s tests -v
 ```
 
 Mặc định dùng SQLite tạm để kiểm tra contract/quyền/chấm điểm và lưu dữ liệu qua session mới; không thay thế kiểm chứng lock MySQL. Test nộp đồng thời chỉ chạy với MySQL. Test tạo đề ID ngẫu nhiên và chỉ xóa dữ liệu của test đó. CI có MySQL riêng; kết quả local không phải CI remote.
+
+## Nhịp học
+
+API cá nhân, telemetry chủ động và migration bảo toàn dữ liệu: [contract/vận hành Nhịp học](../docs/engineering/study-rhythm.md). Khi nâng cấp schema hiện có, dừng API/worker và dùng `migrate`; không dùng riêng `init-db`. Không backfill thời gian chủ động từ `elapsedSeconds`.

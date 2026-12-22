@@ -5,7 +5,8 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import subprocess
 import threading
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
+import time
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,7 +15,7 @@ OUTPUT = ROOT / 'artifacts/study-rhythm-ui'
 
 def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    state = {'role': 'user'}
+    state = {'role': 'user', 'scenario': 'populated', 'expired': False, 'heartbeats': []}
     checks, pictures = [], []
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
 
@@ -28,8 +29,40 @@ def main():
         def do_GET(self):
             path = urlparse(self.path).path
             if path == '/api/auth/me':
-                payload = json.dumps({'user': {'id': 'synthetic-rhythm-ui', 'name': 'QA fixture',
+                payload = json.dumps({'user': None if state['expired'] else {'id': 'synthetic-rhythm-ui', 'name': 'QA fixture',
                     'email': 'qa@example.test', 'role': state['role']}}).encode()
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+            elif path == '/api/me/study-rhythm':
+                time.sleep(.4)
+                scenario = state['scenario']
+                if scenario in {'error', 'expired'}:
+                    if scenario == 'expired':
+                        state['expired'] = True
+                    self.send_response(401 if scenario == 'expired' else 503)
+                    self.send_header('Content-Type', 'application/json')
+                    self.end_headers()
+                    self.wfile.write(json.dumps({'message': 'Phiên đã hết hạn' if scenario == 'expired' else 'Lỗi tải Nhịp học thử nghiệm'}).encode())
+                    return
+                year = int(parse_qs(urlparse(self.path).query).get('year', ['2026'])[0])
+                activity = lambda id, seconds, status, valid: {'id': id, 'title': 'QA bài luyện ' + id, 'activeSeconds': seconds, 'status': status, 'validCompletion': valid}
+                days = [] if scenario == 'empty' else [
+                    {'date':'2026-12-21', 'activities':[activity('unfinished',1500,'in-progress',False)]},
+                    {'date':'2026-12-22', 'activities':[activity('completed',1800,'completed',True),activity('active',300,'in-progress',False)]}]
+                payload = json.dumps({'source':'server', 'today':'2026-12-22', 'year':year,
+                    'availableYears':[2026,2025], 'days':days,
+                    'summary':{'weekStart':'2026-12-21','weekDays':['2026-12-21','2026-12-22','2026-12-23','2026-12-24','2026-12-25','2026-12-26','2026-12-27'],
+                               'learned':0 if scenario == 'empty' else 1,'streak':0 if scenario == 'empty' else 1,'best':0 if scenario == 'empty' else 4}}).encode()
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+            elif path == '/api/attempts/qa-active':
+                from datetime import datetime, timedelta, timezone
+                now = datetime.now(timezone.utc)
+                payload = json.dumps({'id':'qa-active', 'accountOwned':True, 'submitted':False,
+                    'startedAt':now.isoformat(), 'endsAt':(now+timedelta(minutes=15)).isoformat(), 'serverNow':now.isoformat(),
+                    'answers':{}, 'passage':'Nội dung tổng hợp để kiểm tra đo thời gian.',
+                    'exam':{'id':'qa','title':'QA đo thời gian chủ động','category':'reading','source':'Synthetic QA'},
+                    'questions':[{'id':'q1','stem':'Chọn một đáp án để kiểm tra tương tác.','options':[{'id':'A','text':'Lựa chọn A'},{'id':'B','text':'Lựa chọn B'}]}]}).encode()
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json')
             elif path == '/api/me/statistics':
@@ -49,6 +82,19 @@ def main():
             self.send_header('Cache-Control', 'no-store')
             self.end_headers()
             self.wfile.write(payload)
+
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))) or '{}')
+            if self.path == '/api/attempts/qa-active/study-heartbeat':
+                state['heartbeats'].append(body)
+                payload = {'accepted':True, 'creditedSeconds':body['activeSeconds']}
+            else:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.end_headers()
+            self.wfile.write(json.dumps(payload).encode())
 
     server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -81,7 +127,8 @@ def main():
         assert evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Page overflows horizontally'
 
     def populated():
-        call('select', '.rhythm-demo select', 'populated')
+        state['scenario'] = 'populated'
+        call('open', base + '/progress?view=rhythm')
         wait_text('Lịch học của bạn')
 
     outcome = {'mode': 'synthetic-api-fixtures-no-auth-sessions', 'revision': revision,
@@ -90,22 +137,16 @@ def main():
         base = f'http://127.0.0.1:{server.server_port}'
         call('set', 'viewport', '1440', '1000')
         call('open', base + '/progress?view=rhythm')
-        wait_text('Xem bản minh họa')
-        call('snapshot', '-i')
-        assert not evaluate("!!document.querySelector('.rhythm-metrics')")
-        picture('rhythm-unavailable-1440', 1440, 1000, 'API unavailable, mock not enabled')
-        checks.append('No invented account statistics before explicit mock opt-in')
-        evaluate("window.__sawLoading=false; window.__loadingObserver=new MutationObserver(()=>{if(document.querySelector('.report-loading'))window.__sawLoading=true}); window.__loadingObserver.observe(document.body,{childList:true,subtree:true})")
-        call('click', '.rhythm-unavailable button')
         wait_text('Lịch học của bạn')
-        assert evaluate('window.__sawLoading'), 'Loading placeholder was not observed'
-        evaluate('window.__loadingObserver.disconnect()')
+        call('snapshot', '-i')
+        assert not evaluate("!!document.querySelector('.rhythm-demo')")
+        checks.append('Real API adapter by default; synthetic API fixture banner labels test evidence')
         assert evaluate("document.querySelectorAll('.rhythm-metrics>div').length === 4")
         assert evaluate("document.querySelector('.rhythm-day-time').textContent.includes('35 phút')")
         assert evaluate("document.querySelector('.rhythm-details').textContent.includes('1 bài hoàn thành hợp lệ · 1 bài đang làm')")
         assert evaluate("document.querySelector('.rhythm-duet').textContent.includes('Sắp ra mắt')")
         assert_no_overflow()
-        picture('rhythm-populated-1440', 1440, 1000, 'User UI fixture, populated explicit mock')
+        picture('rhythm-populated-1440', 1440, 1000, 'User UI fixture, real API adapter')
         checks.append('Loading, four metrics, today 35 minutes, completed/in-progress split, Duet upcoming')
 
         # Roving focus follows calendar order; Enter/Space selects instead of just focusing.
@@ -136,7 +177,7 @@ def main():
         assert evaluate("getComputedStyle(document.querySelector('.rhythm-year-view')).display === 'none'")
         assert evaluate("getComputedStyle(document.querySelector('.rhythm-quarter-view')).display !== 'none'")
         assert_no_overflow()
-        picture('rhythm-populated-390', 390, 844, 'Mobile quarter calendar, populated mock')
+        picture('rhythm-populated-390', 390, 844, 'Mobile quarter calendar, real API adapter')
         call('select', '.rhythm-quarter select', '1')
         assert evaluate("document.querySelector('.rhythm-quarter-view .rhythm-heat').children.length < 100")
         call('snapshot', '-i')
@@ -147,37 +188,62 @@ def main():
         picture('rhythm-quarter-390', 390, 844, 'Mobile, previous year and first quarter, tap selection')
         checks.append('Desktop 1440/1280, mobile 390, no horizontal overflow, year/quarter changes and tap selection')
 
-        call('select', '.rhythm-demo select', 'empty')
+        state['scenario'] = 'empty'
+        call('open', base + '/progress?view=rhythm')
         wait_text('Mỗi bài hoàn thành là một bước tiến')
         assert evaluate("Array.from(document.querySelectorAll('.rhythm-metrics strong')).every(e=>/^0 /.test(e.textContent))")
         assert_no_overflow()
         picture('rhythm-empty-390', 390, 844, 'Mobile empty mock state with zero metrics')
-        call('select', '.rhythm-demo select', 'error')
-        wait_text('Lỗi tải dữ liệu minh họa')
+        state['scenario'] = 'error'
+        call('open', base + '/progress?view=rhythm')
+        wait_text('Lỗi tải Nhịp học thử nghiệm')
         call('snapshot', '-i')
         picture('rhythm-error-390', 390, 844, 'Mobile simulated load error')
         call('find', 'role', 'button', 'click', '--name', 'Thử lại')
-        wait_text('Lỗi tải dữ liệu minh họa')
+        wait_text('Lỗi tải Nhịp học thử nghiệm')
         populated()
         checks.append('Empty metrics, error, retry while error fixture remains active, recovery to populated')
 
-        call('click', '.rhythm-demo button')
-        wait_text('Xem bản minh họa')
-        assert not evaluate("!!document.querySelector('.rhythm-metrics')")
         call('click', '.rhythm-tabs a:first-child')
         wait_text('Chưa có kết quả trong khoảng này')
         assert evaluate("!!document.querySelector('.report-filters')")
-        checks.append('Closing mock removes statistics; Overview tab and existing filters still work')
+        checks.append('Overview tab and existing filters still work')
 
         state['role'] = 'admin'
         call('set', 'viewport', '1440', '1000')
         call('open', base + '/progress?view=rhythm')
-        wait_text('Xem bản minh họa')
+        wait_text('Lịch học của bạn')
         assert evaluate("!!document.querySelector('a[href=\"/admin/crawl\"]')")
-        call('click', '.rhythm-unavailable button')
         wait_text('Lịch học của bạn')
         picture('rhythm-admin-1440', 1440, 1000, 'Admin UI fixture only; no real Google session')
         checks.append('Same personal rhythm UI with synthetic admin role and preserved Crawl navigation')
+        call('open', base + '/attempts/qa-active')
+        wait_text('QA đo thời gian chủ động')
+        call('wait', '5500')
+        assert not state['heartbeats'], 'Opening practice must not record time'
+        call('click', '.mark-button')
+        call('wait', '5500')
+        assert any(x['activeSeconds'] > 0 for x in state['heartbeats']), 'Interaction should record time'
+        picture('rhythm-active-practice-1440', 1440, 1000, 'Synthetic API account attempt, trusted interaction starts heartbeat')
+        # Advance the monotonic QA clock to exercise the actual effect's idle branch.
+        evaluate("window.__qaNow=performance.now.bind(performance); Object.defineProperty(performance,'now',{value:()=>window.__qaNow()+61000,configurable:true})")
+        call('wait', '5500')
+        assert state['heartbeats'][-1]['release'], 'Idle must release the lease'
+        before = len(state['heartbeats'])
+        call('wait', '5500')
+        assert len(state['heartbeats']) == before, 'Idle should stop heartbeats'
+        retired = state['heartbeats'][-1]['stream']
+        call('click', '.mark-button')
+        call('wait', '5500')
+        assert state['heartbeats'][-1]['stream'] != retired, 'Resuming must acquire a fresh stream'
+        assert state['heartbeats'][-1]['activeSeconds'] > 0, 'Resuming should record time again'
+        checks.append('Practice opening records nothing; interaction starts; simulated 61s idle releases and stops')
+        state['scenario'] = 'expired'
+        call('open', base + '/progress?view=rhythm')
+        wait_text('Đăng ký / Đăng nhập')
+        assert not evaluate("!!document.querySelector('.rhythm-metrics')")
+        picture('rhythm-expired-1440', 1440, 1000, 'API 401 clears private rhythm and opens sign-in')
+        checks.append('Expired session does not retain personal statistics')
         errors = call('errors').get('errors', [])
         assert not errors, errors
         outcome['status'] = 'passed'
