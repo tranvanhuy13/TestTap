@@ -45,6 +45,17 @@ def prepare(body):
     return config
 
 
+def ocr_is_next(ocr, pending):
+    """Compare FIFO timestamps only after checking that each candidate exists."""
+    if ocr is None:
+        return False
+    if not pending:
+        return True
+    ocr_timestamp = ocr.created_at
+    pending_timestamp = datetime.fromisoformat(pending[0]["created_at"]).timestamp()
+    return ocr_timestamp <= pending_timestamp
+
+
 class JobQueue:
     def __init__(self, root, factory=None):
         self.root = Path(root)
@@ -116,8 +127,7 @@ class JobQueue:
             with factory() as session:
                 ocr = session.scalar(select(OcrJob).where(OcrJob.status == "queued")
                                      .order_by(OcrJob.created_at).limit(1))
-                if ocr is not None and (not pending or ocr.created_at <=
-                        datetime.fromisoformat(pending[0]["created_at"]).timestamp()):
+                if ocr_is_next(ocr, pending):
                     ocr.status = "running"
                     session.commit()
                     content = copy.deepcopy(ocr.content)

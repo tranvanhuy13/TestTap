@@ -1,12 +1,43 @@
 import os
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
+from types import SimpleNamespace
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 from worker.ocr import bounded, images, engine, process, signature
+from worker.admin_jobs import ocr_is_next
 
 
 class OcrTests(unittest.TestCase):
+    def test_fifo_missing_candidates_and_timestamp_order(self):
+        pending = [{'created_at': '1970-01-01T00:00:10+00:00'}]
+        self.assertFalse(ocr_is_next(None, []))
+        self.assertFalse(ocr_is_next(None, pending))
+        self.assertTrue(ocr_is_next(SimpleNamespace(created_at=20), []))
+        for timestamp, expected in ((9, True), (10, True), (11, False)):
+            self.assertEqual(ocr_is_next(SimpleNamespace(created_at=timestamp), pending), expected)
+
+    def test_each_image_closed_once_and_no_duplicate_processing(self):
+        for retained, limit in ((False, 20), (True, 20), (False, 0)):
+            with self.subTest(retained=retained, limit=limit), tempfile.TemporaryDirectory() as directory:
+                image = Mock()
+                original = {'index': 0, 'file': 'input.png', 'source_page': 0,
+                            'error': None, 'edited_text': 'Edited', 'confirmed': True}
+                content = {'files': ['input.png'], 'pages': [original] if retained else []}
+                with patch('worker.ocr.engine', return_value='fixture'), \
+                     patch('worker.ocr.images', return_value=iter([(image, None)])), \
+                     patch('worker.ocr.recognize', return_value='Recognized') as recognize, \
+                     patch('worker.ocr.MAX_PAGES', limit), patch('pathlib.Path.chmod'):
+                    status = process(content, Path(directory), lambda value: None)
+                image.close.assert_called_once()
+                self.assertEqual(recognize.call_count, int(not retained and limit > 0))
+                self.assertEqual(len(content['pages']), int(limit > 0))
+                self.assertEqual(status, 'partial_failed' if limit == 0 else 'needs_review')
+                if retained:
+                    self.assertEqual(content['pages'][0]['edited_text'], 'Edited')
+                    self.assertTrue(content['pages'][0]['confirmed'])
+
     def test_signature_and_pixel_limits(self):
         for data in (b"<script>bad</script>", b"", b"not-an-image"):
             with self.assertRaises(ValueError):

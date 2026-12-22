@@ -105,8 +105,6 @@ def process(content, root, persist):
                     index = len(pages)
                     retained = previous.get((file, source_page))
                     if retained is not None:
-                        if image is not None:
-                            image.close()
                         retained["index"] = index
                         pages.append(retained)
                         continue
@@ -132,37 +130,6 @@ def process(content, root, persist):
                 finally:
                     if image is not None:
                         image.close()
-                if len(pages) >= MAX_PAGES:
-                    raise ValueError("Tổng số trang vượt 20; cần tạo lại tác vụ với ít trang hơn.")
-                index = len(pages)
-                retained = previous.get((file, source_page))
-                if retained is not None:
-                    if image is not None:
-                        image.close()
-                    retained["index"] = index
-                    pages.append(retained)
-                    continue
-                page = {"index": index, "original_text": "", "edited_text": "",
-                        "confirmed": False, "error": error, "file": file, "source_page": source_page}
-                if image is not None:
-                    try:
-                        preview = root / f"page-{uuid4().hex}.png"
-                        image.save(preview)
-                        preview.chmod(0o600)
-                        page["image"] = preview.name
-                        page["original_text"] = recognize(image, executable)
-                        page["edited_text"] = page["original_text"]
-                        if not page["original_text"].strip():
-                            page["error"] = "OCR không nhận dạng được chữ; cần thay ảnh rõ hơn."
-                    except subprocess.TimeoutExpired:
-                        page["error"] = "OCR quá thời gian 90 giây."
-                    except Exception:
-                        page["error"] = "OCR không đọc được trang; cần thử lại hoặc thay file."
-                    finally:
-                        image.close()
-                pages.append(page)
-                content.update(pages=pages, completed=len(pages), total=None)
-                persist(content)
         except Exception as error:
             content.setdefault("errors", []).append(str(error) if isinstance(error, ValueError)
                                                      else "File hỏng hoặc không giải mã được.")
