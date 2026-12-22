@@ -21,6 +21,21 @@ class OcrTests(unittest.TestCase):
             with self.assertRaises(Exception):
                 list(images(path))
 
+    def test_jpeg_webp_and_page_limit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            image = Image.new('RGB', (100, 100), 'white')
+            for extension in ('jpeg', 'webp'):
+                path = Path(directory) / f'image.{extension}'
+                image.save(path)
+                pages = list(images(path))
+                self.assertEqual(len(pages), 1)
+                self.assertIsNone(pages[0][1])
+                pages[0][0].close()
+            path = Path(directory) / 'long.pdf'
+            image.save(path, save_all=True, append_images=[image]*20)
+            with self.assertRaisesRegex(ValueError, '20'):
+                list(images(path))
+
     def test_real_engine_vietnamese_english_multipage_partial_failure(self):
         try:
             engine()

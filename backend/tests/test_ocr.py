@@ -80,3 +80,16 @@ class OcrApiTests(AdminCrawlTests):
         page = self.client.get(url).json()['pages'][0]
         self.assertEqual(page['edited_text'], 'Edited')
         self.assertTrue(page['confirmed'])
+
+    def test_limits_and_shared_queue_capacity(self):
+        payload = {'rights_evidence': 'Self-created fixture',
+                   'files': [{'data': base64.b64encode(b'\x89PNG\r\n\x1a\nx').decode()}] * 11}
+        self.assertEqual(self.client.post('/api/admin/crawl/ocr', json=payload, headers=self.headers).status_code, 422)
+        with patch('app.ocr.MAX_BYTES', 8):
+            self.assertEqual(self.upload().status_code, 413)
+        with self.factory.begin() as session:
+            for index in range(20):
+                session.add(OcrJob(id=f'capacity-{index}', created_at=index, status='queued',
+                                  fingerprint=str(index), content={}))
+        self.assertEqual(self.upload().status_code, 409)
+        self.assertEqual(self.post().status_code, 422)

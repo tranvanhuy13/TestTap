@@ -51,7 +51,10 @@ def ocr_router(sessions, authorize):
     @router.get("")
     def listing():
         with sessions()() as session:
-            return [view(job) for job in session.scalars(select(OcrJob).order_by(OcrJob.created_at.desc()).limit(100))]
+            # Do not load up to 100 full OCR documents into an HTTP response.
+            return [{"id": row.id, "status": row.status, "created_at": row.created_at}
+                    for row in session.execute(select(OcrJob.id, OcrJob.status, OcrJob.created_at)
+                                               .order_by(OcrJob.created_at.desc()).limit(100))]
 
     @router.post("", status_code=202)
     async def upload(request: Request):
