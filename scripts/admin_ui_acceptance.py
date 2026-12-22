@@ -47,6 +47,17 @@ def main():
             if path.startswith('/api/admin/crawl/'):
                 if state['status'] != 200:
                     return self.reply({'message': 'Synthetic API failure'}, state['status'])
+                if path.endswith('/ocr/capabilities'):
+                    return self.reply({'available': False, 'message': 'Fixture: engine unavailable; upload locked'})
+                if path.endswith('/image') and state.get('ocr_image'):
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'image/png')
+                    self.end_headers()
+                    return self.wfile.write(Path(state['ocr_image']).read_bytes())
+                if path.endswith('/ocr'):
+                    return self.reply([state['ocr']] if state.get('ocr') else [])
+                if '/ocr/' in path:
+                    return self.reply(state['ocr'])
                 return self.reply([{'id': 'synthetic', 'name': 'Nguồn tổng hợp', 'notes': 'Fixture only'}]
                                   if path.endswith('/sources') else state['jobs'])
             if path == '/api/exams':
@@ -68,6 +79,13 @@ def main():
 
         def do_POST(self):
             state['submitted'] = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+            if '/ocr/' in self.path:
+                job = state['ocr']
+                if self.path.endswith('/pages/0'):
+                    job['pages'][0].update(edited_text=state['submitted']['text'], confirmed=state['submitted']['confirmed'])
+                elif self.path.endswith('/review'):
+                    job['status'] = 'text_review'
+                return self.reply(job)
             job = {'id': 'synthetic-job', 'status': 'queued', 'config': {'name': 'Fixture only'}, 'created_at': 'Synthetic time'}
             state['jobs'] = [job]
             self.reply(job, 202)
@@ -190,14 +208,30 @@ def main():
             return struct.pack('!I',len(data))+kind+data+struct.pack('!I',zlib.crc32(kind+data))
         image.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('!2I5B',600,800,8,2,0,0,0))+chunk(b'IDAT',zlib.compress((b'\0'+bytes([224,238,229])*600)*800))+chunk(b'IEND',b''))
         call('upload','#ocr-files',str(image))
+        assert evaluate("document.getElementById('ocr-upload').disabled && document.getElementById('ocr-image').hidden")
+        state['ocr_image'] = str(image)
+        state['ocr'] = {'id':'ocr-fixture','created_at':1,'status':'needs_review','completed':1,'total':1,'errors':[],
+                        'pages':[{'index':0,'original_text':'Synthetic OCR text','edited_text':'Synthetic OCR text',
+                                  'confirmed':False,'error':None,'image':'synthetic.png'}]}
+        call('reload')
         call('wait','#ocr-image','--state','visible')
         call('click','#rotate')
         call('click','#zoom')
         assert evaluate("document.getElementById('ocr-image').style.transform==='rotate(90deg)'")
-        assert evaluate("document.getElementById('ocr-text').disabled")
+        assert evaluate("!document.getElementById('ocr-text').disabled && document.getElementById('ocr-review').disabled")
+        call('fill','#ocr-text','Edited fixture text')
+        assert evaluate("!document.getElementById('ocr-confirmed').checked")
+        call('click','#ocr-confirmed')
+        call('click','#ocr-save')
+        call('wait','--fn',"!document.getElementById('ocr-review').disabled")
+        assert state['ocr']['pages'][0]['edited_text'] == 'Edited fixture text'
+        assert state['ocr']['pages'][0]['original_text'] == 'Synthetic OCR text'
         if args.screenshots:
-            call('screenshot','--full',str(output / 'crawl-ocr-local-preview.png'))
-        checks.append('Local image preview, rotation/zoom; OCR server actions explicitly unavailable')
+            call('screenshot','--full',str(output / 'crawl-ocr-result-fixture.png'))
+        call('click','#ocr-review')
+        call('wait','--fn',"document.getElementById('ocr-text').disabled")
+        assert state['ocr']['status'] == 'text_review'
+        checks.append('OCR unavailable upload lock; completed page preview, rotation/zoom, separate original/edit, confirmation and text review using fixtures')
         state['status'] = 503
         call('reload')
         call('wait', '#reload', '--state', 'visible')

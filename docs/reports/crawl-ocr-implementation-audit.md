@@ -29,3 +29,5 @@ Nguồn: develop `c34d9a1`, đã gồm PR #34. Worktree riêng `artifacts/crawl-
 ## Cập nhật triển khai
 
 Đã thêm API/worker/UI OCR thật, MySQL ocr_jobs, dependency Pillow/PDFium, Tesseract container và worker one-shot. Đã chạy OCR thật trong Ubuntu local; xem docs/data/ocr-local.md để biết contract và giới hạn hiện tại. Các ghi chú “chưa sửa mã/chưa OCR” bên trên là snapshot rà soát ban đầu. CI/PR artifact theo HEAD cuối được ghi trong mô tả PR.
+
+Browser acceptance cập nhật PASS 14 nhóm trên mã sản phẩm b600b4c (fixture API có nhãn, không phiên Google thật). Đã sửa test preview local cũ sang luồng kết quả OCR, không bỏ assertion về quyền, form, hàng đợi hoặc hết phiên. #34 merged: SHA remote 2608eca khớp head, ancestor origin/develop, không PR mở dùng head/base; đã xóa remote bằng lease và đọc lại không còn. Giữ local/worktree.
