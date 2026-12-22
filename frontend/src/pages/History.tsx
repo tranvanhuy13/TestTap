@@ -2,7 +2,8 @@ import { useCallback } from 'react'
 import { ArrowRight, Search } from 'lucide-react'
 import type { Result } from '../types'
 import { ReportLoading } from '../components/ReportLoading'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { StudyRhythm } from '../features/study-rhythm/StudyRhythm'
 import { api, timeLabel } from '../lib/api'
 import { useResource } from '../lib/useResource'
 import { ReportFilters, subjectLabel, useReportFilters } from '../components/ReportFilters'
@@ -47,12 +48,25 @@ export function HistoryPage() {
   </main>
 }
 
+function ProgressTabs() {
+  const [params] = useSearchParams()
+  const rhythm = params.get('view') === 'rhythm'
+  const target = (view: string) => { const next = new URLSearchParams(params); next.set('view', view); return `/progress?${next}` }
+  return <nav className="rhythm-tabs" aria-label="Mục tiến bộ"><Link to={target('overview')} aria-current={!rhythm ? 'page' : undefined}>Tổng quan</Link><Link to={target('rhythm')} aria-current={rhythm ? 'page' : undefined}>Nhịp học</Link></nav>
+}
+
 export function ProgressPage() {
+  const [params] = useSearchParams()
+  return params.get('view') === 'rhythm' ? <main id="main" className="page-container account-page"><PageHeading eyebrow="TIẾN BỘ / NHỊP HỌC" title="Nhịp học của bạn" description="Nhìn lại những bài đã hoàn thành và nhịp học trong tuần của bạn." /><ProgressTabs /><StudyRhythm /></main> : <ProgressOverview />
+}
+
+function ProgressOverview() {
   const filters = useReportFilters()
   const { query } = filters
   const loader = useCallback((signal: AbortSignal) => api.statistics(signal, query), [query])
   const { data, error, retry } = useResource(loader)
   return <main id="main" className="page-container account-page"><PageHeading eyebrow="TIẾN BỘ TỪNG CHÚT" title="Tiến bộ học tập" description="Nhìn lại kết quả luyện tập của bạn, theo môn và khoảng thời gian." action={<Link className="button button-primary" to="/">Luyện thêm một bài</Link>} />
+    <ProgressTabs />
     <ReportFilters {...filters} subjects={data?.availableSubjects ?? []} />
     {error ? <ErrorState message={error} retry={retry} /> : !data ? <ReportLoading /> : !data.submittedCount ? <EmptyState title="Chưa có kết quả trong khoảng này" description="Thử đổi bộ lọc hoặc hoàn thành một bài mới. Chưa có dữ liệu khác với điểm bằng 0." action={<Link className="button button-primary" to="/">Bắt đầu luyện tập</Link>} /> : <>
       <section className="progress-summary" aria-label="Thống kê tài khoản"><div><span>Lượt đã kết thúc</span><strong>{data.submittedCount}<small>lượt</small></strong></div><div><span>Điểm trung bình</span><strong>{data.averageScore?.toLocaleString('vi-VN')}<small>/ 10</small></strong></div><div><span>Tổng thời gian</span><strong>{Math.round(data.totalSeconds / 60)}<small>phút</small></strong></div><div><span>Câu đã luyện</span><strong>{data.totalQuestions}<small>câu</small></strong></div></section>
