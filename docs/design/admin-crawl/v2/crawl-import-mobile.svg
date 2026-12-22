@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="1770" viewBox="0 0 390 1770" role="img"><title>TestTap — Crawl dữ liệu mobile / Nhập PDF</title>
+<rect x="0" y="0" width="390" height="1770" rx="0" fill="#f6f8f6" stroke="#f6f8f6"/>
+<rect x="0" y="0" width="390" height="118" rx="0" fill="white" stroke="#e2e7e3"/>
+<text x="20" y="38" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="24" font-weight="800" fill="#0b6b50">TestTap</text>
+<rect x="20" y="58" width="166" height="44" rx="8" fill="#0b6b50" stroke="#0b6b50"/>
+<text x="36" y="86" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="white">Crawl dữ liệu</text>
+<rect x="198" y="58" width="172" height="44" rx="8" fill="white" stroke="#e2e7e3"/>
+<text x="214" y="86" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#202923">Tài khoản admin</text>
+<text x="20" y="158" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="23" font-weight="700" fill="#202923">Nhập đề từ nguồn tin cậy</text>
+<text x="20" y="188" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="400" fill="#59675f">Tìm PDF → nhập cặp đề–đáp án → duyệt</text>
+<rect x="20" y="210" width="350" height="56" rx="8" fill="#edf7f1" stroke="#cee3d5"/>
+<text x="34" y="244" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#0b6b50">Quản trị viên · Đã đăng nhập Google</text>
+<rect x="20" y="286" width="350" height="1024" rx="12" fill="white" stroke="#e2e7e3"/>
+<text x="36" y="324" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#202923">Tạo tác vụ crawl</text>
+<text x="36" y="362" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#59675f">Nguồn đề</text>
+<rect x="36" y="374" width="318" height="46" rx="8" fill="white" stroke="#e2e7e3"/>
+<text x="50" y="403" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="400" fill="#202923">Nguồn trong danh mục  ▾</text>
+<text x="36" y="452" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#59675f">Thao tác</text>
+<rect x="36" y="464" width="318" height="46" rx="8" fill="white" stroke="#e2e7e3"/>
+<text x="50" y="493" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="400" fill="#202923">Nhập cặp PDF để duyệt  ▾</text>
+<text x="36" y="544" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#59675f">Căn cứ cho phép tải và chuyển đổi</text>
+<rect x="36" y="558" width="318" height="92" rx="12" fill="white" stroke="#e2e7e3"/>
+<text x="50" y="590" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="400" fill="#59675f">Ghi bằng chứng hoặc điều khoản</text>
+<text x="36" y="692" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#59675f">URL PDF đề</text>
+<rect x="36" y="704" width="318" height="46" rx="8" fill="white" stroke="#e2e7e3"/>
+<text x="50" y="733" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="400" fill="#202923">Dán URL từ nguồn được phép</text>
+<text x="36" y="782" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#59675f">URL PDF đáp án cùng mã đề</text>
+<rect x="36" y="794" width="318" height="46" rx="8" fill="white" stroke="#e2e7e3"/>
+<text x="50" y="823" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="400" fill="#202923">Dán URL đáp án</text>
+<text x="36" y="872" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#59675f">Số câu dự kiến (1–200)</text>
+<rect x="36" y="884" width="318" height="46" rx="8" fill="white" stroke="#e2e7e3"/>
+<text x="50" y="913" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="400" fill="#202923">40</text>
+<text x="36" y="964" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#59675f">Thông tin đề (JSON theo contract)</text>
+<rect x="36" y="978" width="318" height="120" rx="8" fill="#f6f8f6" stroke="#e2e7e3"/>
+<text x="50" y="1008" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" fill="#202923">{ &quot;id&quot;: &quot;english-demo-001&quot;,</text>
+<text x="50" y="1034" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" fill="#202923">  &quot;version&quot;: 1, &quot;exam_code&quot;: &quot;001&quot;,</text>
+<text x="50" y="1060" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" fill="#202923">  … }</text>
+<rect x="36" y="1120" width="318" height="44" rx="8" fill="#0b6b50" stroke="#0b6b50"/>
+<text x="52" y="1148" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="white">Đưa tác vụ vào hàng đợi</text>
+<text x="36" y="1200" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#202923">Khi chọn Tìm liên kết PDF:</text>
+<text x="36" y="1226" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="400" fill="#59675f">hiện số trang web tối đa (1–20),</text>
+<text x="36" y="1252" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="400" fill="#59675f">ẩn nhóm nhập cặp PDF và JSON.</text>
+<rect x="20" y="1330" width="350" height="184" rx="12" fill="white" stroke="#e2e7e3"/>
+<text x="36" y="1366" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#202923">Theo dõi tác vụ · 65%</text>
+<text x="36" y="1400" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="400" fill="#59675f">Đang trích xuất · 13 / 20 trang</text>
+<rect x="36" y="1420" width="318" height="8" rx="4" fill="#e8eeea" stroke="#e8eeea"/>
+<rect x="36" y="1420" width="206.7" height="8" rx="4" fill="#0b6b50" stroke="#0b6b50"/>
+<rect x="36" y="1450" width="318" height="44" rx="8" fill="white" stroke="#e2e7e3"/>
+<text x="52" y="1478" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#202923">Tải lại trạng thái</text>
+<rect x="20" y="1536" width="350" height="44" rx="8" fill="white" stroke="#e2e7e3"/>
+<text x="36" y="1564" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#202923">Hàng đợi · 3 tác vụ đang chờ</text>
+<rect x="20" y="1596" width="350" height="44" rx="8" fill="white" stroke="#e2e7e3"/>
+<text x="36" y="1624" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#202923">Hình ảnh → văn bản (OCR)</text>
+<text x="20" y="1680" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" fill="#59675f">OCR bổ sung bên cạnh luồng crawl hiện có.</text>
+<text x="20" y="1710" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" fill="#59675f">Thiết kế đề xuất · Dữ liệu minh họa</text>
+</svg>

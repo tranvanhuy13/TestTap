@@ -4,6 +4,7 @@ Backend admin authorization is covered separately by MySQL integration tests.
 This fixture server only exercises rendering and interactions in the built UI.
 """
 import json
+import os
 import argparse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -78,7 +79,7 @@ def main():
 
     def call(*args):
         response = subprocess.run(['node', str(browser), '--session', session, '--json', *args],
-                                  capture_output=True, encoding='utf-8', timeout=60)
+                                  capture_output=True, encoding='utf-8', timeout=60, env={**os.environ, 'NO_PROXY':'127.0.0.1,localhost'})
         if response.returncode:
             raise AssertionError(response.stderr or response.stdout)
         result = json.loads(response.stdout)
@@ -145,6 +146,58 @@ def main():
         assert state['submitted']['source_id'] == 'synthetic'
         assert state['submitted']['max_pages'] == 10
         checks.append('form fields, ingest toggle and discover payload preserved; no token control')
+        call('select', '#command', 'ingest')
+        call('fill', '#exam-url', 'https://example.test/exam.pdf')
+        call('fill', '#answer-url', 'https://example.test/answers.pdf')
+        call('fill', '#count', '40')
+        call('fill', '#metadata', json.dumps({'id':'qa','version':1,'title':'QA English','subject':'english','exam_code':'101','duration_seconds':3000,'scoring_policy':'single-choice-equal-10-v1'}))
+        if args.screenshots:
+            call('screenshot', '--full', str(output / 'crawl-import-desktop-fixture.png'))
+            call('set','viewport','390','844')
+            assert evaluate('document.documentElement.scrollWidth <= innerWidth')
+            call('screenshot','--full',str(output / 'crawl-import-mobile-fixture.png'))
+        call('click','#submit')
+        call('wait','--fn',"!document.getElementById('submit').disabled")
+        assert state['submitted']['expected_count'] == 40
+        assert state['submitted']['exam']['exam_code'] == '101'
+        checks.append('Complete ingest payload: PDF pair, metadata, expected count; desktop/mobile form')
+        state['jobs'] = [{'id':f'qa-{i}','status':'queued','config':{'name':f'Fixture {i}'},'created_at':f'2026-12-22T00:{i:02d}:00Z'} for i in range(20)]
+        call('click','#refresh')
+        call('wait','--fn',"document.querySelectorAll('.queue-row').length===20")
+        assert evaluate("document.getElementById('submit').disabled")
+        assert evaluate("document.querySelector('.queue-row').textContent.includes('Chờ #1')")
+        call('fill','#job-search','Fixture 19')
+        assert evaluate("document.querySelectorAll('.queue-row').length===1")
+        call('fill','#job-search','')
+        call('select','#job-filter','failed')
+        assert evaluate("document.getElementById('queue-list').textContent.includes('Không có tác vụ')")
+        call('select','#job-filter','')
+        if args.screenshots:
+            call('set','viewport','1440','1000')
+            call('screenshot','--full',str(output / 'crawl-queue-full-fixture.png'))
+        checks.append('FIFO order, 20-job capacity guard, search and status filter')
+        state['jobs']=[{'id':'done','status':'discovered','config':{'name':'PDF fixture'},'request':{'source_id':'synthetic'},'created_at':'2026-12-22','result':{'pdf_urls':['https://example.test/exam.pdf','javascript:alert(1)']}}]
+        call('click','#refresh')
+        call('wait','.pdf-row')
+        assert evaluate("document.querySelectorAll('.pdf-row').length===1")
+        call('click','.pdf-row button')
+        assert evaluate("document.getElementById('exam-url').value==='https://example.test/exam.pdf'")
+        checks.append('Discovered PDF assignment and unsafe URL rejection')
+        # Synthetic image generated locally; preview never uploads it.
+        import struct, zlib
+        image = output / 'ocr-input.png'
+        def chunk(kind, data):
+            return struct.pack('!I',len(data))+kind+data+struct.pack('!I',zlib.crc32(kind+data))
+        image.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('!2I5B',600,800,8,2,0,0,0))+chunk(b'IDAT',zlib.compress((b'\0'+bytes([224,238,229])*600)*800))+chunk(b'IEND',b''))
+        call('upload','#ocr-files',str(image))
+        call('wait','#ocr-image','--state','visible')
+        call('click','#rotate')
+        call('click','#zoom')
+        assert evaluate("document.getElementById('ocr-image').style.transform==='rotate(90deg)'")
+        assert evaluate("document.getElementById('ocr-text').disabled")
+        if args.screenshots:
+            call('screenshot','--full',str(output / 'crawl-ocr-local-preview.png'))
+        checks.append('Local image preview, rotation/zoom; OCR server actions explicitly unavailable')
         state['status'] = 503
         call('reload')
         call('wait', '#reload', '--state', 'visible')
@@ -162,7 +215,7 @@ def main():
         call('open', base + '/login?next=/admin/crawl')
         call('wait', '#workspace', '--state', 'visible')
         checks.append('signed-in admin returns to server-rendered crawl via full navigation')
-        (output / 'results.json').write_text(json.dumps({'mode': 'synthetic-ui-only-no-auth-sessions', 'checks': checks},
+        (output / 'results.json').write_text(json.dumps({'mode': 'synthetic-ui-only-no-auth-sessions', 'revision': subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(), 'checks': checks},
                                                       ensure_ascii=False, indent=2), encoding='utf-8')
         print(f'PASS: {len(checks)} UI groups; synthetic API only; screenshots={args.screenshots}; no real login claims.')
     finally:

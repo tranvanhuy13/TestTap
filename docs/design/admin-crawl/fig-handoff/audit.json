@@ -1,0 +1,678 @@
+{
+  "pages": [
+    {
+      "id": "77:1",
+      "name": "00 · Hướng dẫn & phạm vi",
+      "screens": [
+        {
+          "id": "77:14335",
+          "name": "Bắt đầu tại đây",
+          "size": {
+            "x": 1440,
+            "y": 1100
+          }
+        }
+      ]
+    },
+    {
+      "id": "17:155",
+      "name": "01 · Khách — Chọn đề & làm bài",
+      "screens": [
+        {
+          "id": "8:218",
+          "name": "Khách / Thư viện bài / 390",
+          "size": {
+            "x": 390,
+            "y": 1065
+          }
+        },
+        {
+          "id": "8:264",
+          "name": "Khách / Thông tin bài / 390",
+          "size": {
+            "x": 390,
+            "y": 974
+          }
+        },
+        {
+          "id": "8:298",
+          "name": "Khách / Đang làm bài / 390",
+          "size": {
+            "x": 390,
+            "y": 1043
+          }
+        },
+        {
+          "id": "8:346",
+          "name": "Khách / Kết quả / 390",
+          "size": {
+            "x": 390,
+            "y": 1147.5
+          }
+        },
+        {
+          "id": "8:397",
+          "name": "Khách / Lời giải / 390",
+          "size": {
+            "x": 390,
+            "y": 1065
+          }
+        },
+        {
+          "id": "8:437",
+          "name": "Khách / Đăng nhập để lưu / 390",
+          "size": {
+            "x": 390,
+            "y": 974
+          }
+        },
+        {
+          "id": "8:559",
+          "name": "Khách / Mất kết nối / Hộp thoại",
+          "size": {
+            "x": 420,
+            "y": 195
+          }
+        },
+        {
+          "id": "8:569",
+          "name": "Khách / Bạn còn 2 câu trống / Hộp thoại",
+          "size": {
+            "x": 420,
+            "y": 255
+          }
+        },
+        {
+          "id": "8:585",
+          "name": "Khách / Đã hết thời gian / Hộp thoại",
+          "size": {
+            "x": 420,
+            "y": 195
+          }
+        },
+        {
+          "id": "8:595",
+          "name": "Khách / Không tìm thấy bài / Hộp thoại",
+          "size": {
+            "x": 420,
+            "y": 195
+          }
+        },
+        {
+          "id": "17:159",
+          "name": "Khách / Thư viện đề / 1440",
+          "size": {
+            "x": 1440,
+            "y": 915
+          }
+        },
+        {
+          "id": "17:302",
+          "name": "Khách / Làm bài / 1440",
+          "size": {
+            "x": 1440,
+            "y": 900
+          }
+        },
+        {
+          "id": "17:398",
+          "name": "Khách / Làm bài / 1280",
+          "size": {
+            "x": 1280,
+            "y": 900
+          }
+        },
+        {
+          "id": "17:494",
+          "name": "Khách / Kết quả và đối chiếu / 1440",
+          "size": {
+            "x": 1440,
+            "y": 901
+          }
+        },
+        {
+          "id": "17:735",
+          "name": "Khách / Đăng nhập lưu kết quả / 1440",
+          "size": {
+            "x": 1440,
+            "y": 900
+          }
+        }
+      ]
+    },
+    {
+      "id": "0:1",
+      "name": "02 · Học viên — Lịch sử & tiến bộ",
+      "screens": [
+        {
+          "id": "8:467",
+          "name": "Học viên / Lịch sử / 390",
+          "size": {
+            "x": 390,
+            "y": 1061
+          }
+        },
+        {
+          "id": "17:607",
+          "name": "Học viên / Lịch sử dạng bảng / 1440",
+          "size": {
+            "x": 1440,
+            "y": 900
+          }
+        },
+        {
+          "id": "17:679",
+          "name": "Học viên / Tiến bộ / 1440",
+          "size": {
+            "x": 1440,
+            "y": 900
+          }
+        },
+        {
+          "id": "46:200",
+          "name": "Học viên / Tài khoản / Hộp thoại",
+          "size": {
+            "x": 540,
+            "y": 332
+          }
+        },
+        {
+          "id": "60:2492",
+          "name": "Học viên / Nhịp học / 390 / Current",
+          "size": {
+            "x": 390,
+            "y": 2285
+          }
+        },
+        {
+          "id": "60:2707",
+          "name": "Học viên / Nhịp học / 1280 / Current",
+          "size": {
+            "x": 1280,
+            "y": 1470
+          }
+        },
+        {
+          "id": "60:3200",
+          "name": "Học viên / Nhịp học / 1440 / Current",
+          "size": {
+            "x": 1440,
+            "y": 1470
+          }
+        },
+        {
+          "id": "60:3693",
+          "name": "Học viên / Nhịp học / 390 / Current / Chưa có hoạt động",
+          "size": {
+            "x": 390,
+            "y": 2285
+          }
+        },
+        {
+          "id": "77:50",
+          "name": "Học viên / Thư viện đề / 1440",
+          "size": {
+            "x": 1440,
+            "y": 915
+          }
+        },
+        {
+          "id": "77:1502",
+          "name": "Học viên / Nhịp học / 1440 / Năm 2026",
+          "size": {
+            "x": 1440,
+            "y": 1470
+          }
+        },
+        {
+          "id": "77:1990",
+          "name": "Học viên / Nhịp học / 1440 / Năm 2025",
+          "size": {
+            "x": 1440,
+            "y": 1470
+          }
+        },
+        {
+          "id": "77:2478",
+          "name": "Học viên / Nhịp học / 1440 / Năm 2024",
+          "size": {
+            "x": 1440,
+            "y": 1470
+          }
+        },
+        {
+          "id": "77:2966",
+          "name": "Học viên / Nhịp học / 1280 / Năm 2026",
+          "size": {
+            "x": 1280,
+            "y": 1470
+          }
+        },
+        {
+          "id": "77:3454",
+          "name": "Học viên / Nhịp học / 1280 / Năm 2025",
+          "size": {
+            "x": 1280,
+            "y": 1470
+          }
+        },
+        {
+          "id": "77:3942",
+          "name": "Học viên / Nhịp học / 1280 / Năm 2024",
+          "size": {
+            "x": 1280,
+            "y": 1470
+          }
+        },
+        {
+          "id": "77:4430",
+          "name": "Học viên / Nhịp học / 390 / Năm 2026",
+          "size": {
+            "x": 390,
+            "y": 2285
+          }
+        },
+        {
+          "id": "77:4640",
+          "name": "Học viên / Nhịp học / 390 / Năm 2025",
+          "size": {
+            "x": 390,
+            "y": 2285
+          }
+        },
+        {
+          "id": "77:4850",
+          "name": "Học viên / Nhịp học / 390 / Năm 2024",
+          "size": {
+            "x": 390,
+            "y": 2285
+          }
+        },
+        {
+          "id": "77:6527",
+          "name": "Học viên / Nhịp học / 1440 / Current / Chưa có hoạt động",
+          "size": {
+            "x": 1440,
+            "y": 1470
+          }
+        },
+        {
+          "id": "77:7015",
+          "name": "Học viên / Chọn khoảng thời gian / 1440",
+          "size": {
+            "x": 260,
+            "y": 304
+          }
+        },
+        {
+          "id": "77:8640",
+          "name": "Học viên / Chọn khoảng thời gian / 1280",
+          "size": {
+            "x": 260,
+            "y": 304
+          }
+        },
+        {
+          "id": "77:10265",
+          "name": "Học viên / Chọn khoảng thời gian / 390",
+          "size": {
+            "x": 260,
+            "y": 304
+          }
+        }
+      ]
+    },
+    {
+      "id": "77:2",
+      "name": "03 · Quản trị viên — Crawl, hàng đợi & OCR",
+      "screens": [
+        {
+          "id": "41:166",
+          "name": "Quản trị viên / Crawl / Desktop / Empty",
+          "size": {
+            "x": 1440,
+            "y": 1210
+          }
+        },
+        {
+          "id": "41:167",
+          "name": "Quản trị viên / Crawl / Mobile / Empty",
+          "size": {
+            "x": 390,
+            "y": 1300
+          }
+        },
+        {
+          "id": "41:168",
+          "name": "Quản trị viên / Library / Desktop",
+          "size": {
+            "x": 1440,
+            "y": 1000
+          }
+        },
+        {
+          "id": "41:169",
+          "name": "Quản trị viên / Library / Mobile",
+          "size": {
+            "x": 390,
+            "y": 860
+          }
+        },
+        {
+          "id": "41:170",
+          "name": "Quản trị viên / Account / Dialog",
+          "size": {
+            "x": 540,
+            "y": 388
+          }
+        },
+        {
+          "id": "46:224",
+          "name": "Quản trị viên / Crawl / Desktop / Loading",
+          "size": {
+            "x": 1440,
+            "y": 900
+          }
+        },
+        {
+          "id": "46:300",
+          "name": "Quản trị viên / Crawl / Mobile / Loading",
+          "size": {
+            "x": 390,
+            "y": 844
+          }
+        },
+        {
+          "id": "46:372",
+          "name": "Quản trị viên / Crawl / Desktop / Queued",
+          "size": {
+            "x": 1440,
+            "y": 1000
+          }
+        },
+        {
+          "id": "46:448",
+          "name": "Quản trị viên / Crawl / Mobile / Queued",
+          "size": {
+            "x": 390,
+            "y": 844
+          }
+        },
+        {
+          "id": "46:520",
+          "name": "Quản trị viên / Crawl / Desktop / Load error",
+          "size": {
+            "x": 1440,
+            "y": 900
+          }
+        },
+        {
+          "id": "46:599",
+          "name": "Quản trị viên / Crawl / Mobile / Load error",
+          "size": {
+            "x": 390,
+            "y": 844
+          }
+        },
+        {
+          "id": "46:674",
+          "name": "Quản trị viên / Crawl / Desktop / Guest",
+          "size": {
+            "x": 1440,
+            "y": 900
+          }
+        },
+        {
+          "id": "46:752",
+          "name": "Quản trị viên / Crawl / Mobile / Guest",
+          "size": {
+            "x": 390,
+            "y": 844
+          }
+        },
+        {
+          "id": "46:826",
+          "name": "Quản trị viên / Crawl / Desktop / Forbidden",
+          "size": {
+            "x": 1440,
+            "y": 900
+          }
+        },
+        {
+          "id": "46:905",
+          "name": "Quản trị viên / Crawl / Mobile / Forbidden",
+          "size": {
+            "x": 390,
+            "y": 844
+          }
+        },
+        {
+          "id": "46:980",
+          "name": "Quản trị viên / Crawl / Desktop / Session expired",
+          "size": {
+            "x": 1440,
+            "y": 900
+          }
+        },
+        {
+          "id": "46:1058",
+          "name": "Quản trị viên / Crawl / Mobile / Session expired",
+          "size": {
+            "x": 390,
+            "y": 844
+          }
+        },
+        {
+          "id": "60:3906",
+          "name": "Quản trị viên / Nhịp học / 1440 / Current",
+          "size": {
+            "x": 1440,
+            "y": 1470
+          }
+        },
+        {
+          "id": "77:38",
+          "name": "Quản trị viên / Crawl / Kết quả tìm PDF / 1440",
+          "size": {
+            "x": 1440,
+            "y": 1450
+          }
+        },
+        {
+          "id": "77:39",
+          "name": "Quản trị viên / Crawl / Nhập cặp PDF / 1440",
+          "size": {
+            "x": 1440,
+            "y": 1450
+          }
+        },
+        {
+          "id": "77:40",
+          "name": "Quản trị viên / Crawl / Đang xử lý / 1440",
+          "size": {
+            "x": 1440,
+            "y": 1000
+          }
+        },
+        {
+          "id": "77:41",
+          "name": "Quản trị viên / Hàng đợi / Danh sách / 1440",
+          "size": {
+            "x": 1440,
+            "y": 1100
+          }
+        },
+        {
+          "id": "77:42",
+          "name": "Quản trị viên / OCR / Tải ảnh / 1440",
+          "size": {
+            "x": 1440,
+            "y": 1000
+          }
+        },
+        {
+          "id": "77:43",
+          "name": "Quản trị viên / OCR / Đang nhận dạng / 1440",
+          "size": {
+            "x": 1440,
+            "y": 1000
+          }
+        },
+        {
+          "id": "77:44",
+          "name": "Quản trị viên / OCR / Đối chiếu kết quả / 1440",
+          "size": {
+            "x": 1440,
+            "y": 1320
+          }
+        },
+        {
+          "id": "77:45",
+          "name": "Quản trị viên / Kiểm duyệt / Danh sách / 1440",
+          "size": {
+            "x": 1440,
+            "y": 1100
+          }
+        },
+        {
+          "id": "77:46",
+          "name": "Quản trị viên / Crawl / Nhập cặp PDF / 390",
+          "size": {
+            "x": 390,
+            "y": 1720
+          }
+        },
+        {
+          "id": "77:47",
+          "name": "Quản trị viên / Hàng đợi / Danh sách / 390",
+          "size": {
+            "x": 390,
+            "y": 1100
+          }
+        },
+        {
+          "id": "77:48",
+          "name": "Quản trị viên / OCR / Tải ảnh / 390",
+          "size": {
+            "x": 390,
+            "y": 1000
+          }
+        },
+        {
+          "id": "77:49",
+          "name": "Quản trị viên / OCR / Đối chiếu kết quả / 390",
+          "size": {
+            "x": 390,
+            "y": 1300
+          }
+        },
+        {
+          "id": "77:92",
+          "name": "Quản trị viên / Lịch sử cá nhân / 1440",
+          "size": {
+            "x": 1440,
+            "y": 900
+          }
+        },
+        {
+          "id": "77:139",
+          "name": "Quản trị viên / Tổng quan tiến bộ / 1440",
+          "size": {
+            "x": 1440,
+            "y": 900
+          }
+        },
+        {
+          "id": "77:5060",
+          "name": "Quản trị viên / Nhịp học / 1440 / Năm 2026",
+          "size": {
+            "x": 1440,
+            "y": 1470
+          }
+        },
+        {
+          "id": "77:5549",
+          "name": "Quản trị viên / Nhịp học / 1440 / Năm 2025",
+          "size": {
+            "x": 1440,
+            "y": 1470
+          }
+        },
+        {
+          "id": "77:6038",
+          "name": "Quản trị viên / Nhịp học / 1440 / Năm 2024",
+          "size": {
+            "x": 1440,
+            "y": 1470
+          }
+        },
+        {
+          "id": "77:11898",
+          "name": "Quản trị viên / Chọn khoảng thời gian / 1440",
+          "size": {
+            "x": 260,
+            "y": 304
+          }
+        }
+      ]
+    },
+    {
+      "id": "51:217",
+      "name": "90 · Hệ thống thiết kế — Components",
+      "screens": [
+        {
+          "id": "8:192",
+          "name": "Components / Cơ sở",
+          "size": {
+            "x": 380,
+            "y": 542.5
+          }
+        },
+        {
+          "id": "17:156",
+          "name": "Components / Desktop",
+          "size": {
+            "x": 400,
+            "y": 44
+          }
+        },
+        {
+          "id": "51:236",
+          "name": "Components / Nhịp học",
+          "size": {
+            "x": 1344,
+            "y": 332
+          }
+        }
+      ]
+    }
+  ],
+  "nodes": 11164,
+  "blobs": 1243,
+  "removedNodes": 7097,
+  "originalHoverNodesPreserved": 49,
+  "prototypeSources": 453,
+  "newInteractions": 405,
+  "validation": {
+    "binaryRoundtrip": true,
+    "uniqueGuids": true,
+    "parentReferences": true,
+    "prototypeDestinations": true,
+    "samePageNavigation": true,
+    "originalHoverUnchanged": true,
+    "calendarDates": true,
+    "figmaImportVerified": false
+  },
+  "previewIds": {
+    "cover": "77:14335",
+    "crawl": "41:166",
+    "queue": "77:41",
+    "ocr": "77:44",
+    "rhythm": "60:3906",
+    "mobile": "77:46",
+    "heatmapCurrent": "60:3200",
+    "heatmap2024": "77:2478",
+    "heatmapEmpty": "77:6527",
+    "heatmapMobile": "60:2492"
+  }
+}
