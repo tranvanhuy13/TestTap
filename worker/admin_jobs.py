@@ -46,8 +46,9 @@ def prepare(body):
 
 
 class JobQueue:
-    def __init__(self, root):
+    def __init__(self, root, factory=None):
         self.root = Path(root)
+        self.factory = factory
         self.jobs = self.root / "admin-jobs"
 
     def list(self):
@@ -76,10 +77,18 @@ class JobQueue:
             raise ValueError("Hàng đợi đang bận; thử lại sau.") from None
         try:
             active = [job for job in self.list() if job["status"] in {"queued", "running"}]
+            from backend.app.database import OcrJob, database
+            from sqlalchemy import select
+            factory = self.factory
+            if factory is None:
+                _, factory = database()
+            with factory() as session:
+                ocr_active = len(list(session.scalars(select(OcrJob.id).where(
+                    OcrJob.status.in_(["queued", "running"])))))
             for job in active:
                 if job["request"] == body:
                     return job
-            if len(active) >= 20:
+            if len(active) + ocr_active >= 20:
                 raise ValueError("Đã có 20 tác vụ đang chờ/chạy.")
             job = {"id": str(uuid4()), "created_at": datetime.now(timezone.utc).isoformat(),
                    "status": "queued", "request": body, "config": config}
@@ -98,18 +107,47 @@ class JobQueue:
             raise ValueError("Worker khác đang chạy hoặc cần khôi phục lock sau sự cố.") from None
         try:
             pending = [job for job in reversed(self.list()) if job["status"] == "queued"]
+            from backend.app.database import OcrJob, database
+            from sqlalchemy import select
+            from .ocr import process
+            factory = self.factory
+            if factory is None:
+                _, factory = database()
+            with factory() as session:
+                ocr = session.scalar(select(OcrJob).where(OcrJob.status == "queued")
+                                     .order_by(OcrJob.created_at).limit(1))
+                if ocr is not None and (not pending or ocr.created_at <=
+                        datetime.fromisoformat(pending[0]["created_at"]).timestamp()):
+                    ocr.status = "running"
+                    session.commit()
+                    content = copy.deepcopy(ocr.content)
+                    def persist(value):
+                        ocr.content = copy.deepcopy(value)
+                        session.commit()
+                    try:
+                        ocr.status = process(content, self.root / "ocr" / ocr.id, persist)
+                    except Exception:
+                        content.setdefault("errors", []).append(
+                            "Worker OCR lỗi; kiểm tra engine vie+eng, file và tài nguyên trước khi tạo lại tác vụ.")
+                        ocr.status = "failed"
+                    persist(content)
+                    return {"id": ocr.id, "status": ocr.status}
             if not pending:
                 return None
             job = pending[0]
             path = self.jobs / f"{job['id']}.json"
             job["status"] = "running"
+            job["progress"] = {"completed": 0, "total": None, "unit": "page"}
             write_json(path, job)
             try:
                 if job["request"]["command"] == "discover":
                     crawler = Crawler(job["config"]["allowed_hosts"])
+                    def progress(completed):
+                        job["progress"]["completed"] = completed
+                        write_json(path, job)
                     try:
                         job["result"] = {"pdf_urls": crawler.discover(
-                            job["config"]["seed_urls"], job["request"]["max_pages"])}
+                            job["config"]["seed_urls"], job["request"]["max_pages"], progress=progress)}
                     finally:
                         crawler.close()
                     job["status"] = "discovered"
@@ -119,6 +157,8 @@ class JobQueue:
             except Exception as error:
                 job.update(status="failed", error=f"{type(error).__name__}: {error}")
             job["finished_at"] = datetime.now(timezone.utc).isoformat()
+            if job["status"] == "discovered":
+                job["progress"]["total"] = job["progress"]["completed"]
             write_json(path, job)
             return job
         finally:

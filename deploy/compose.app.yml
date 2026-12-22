@@ -48,6 +48,18 @@ services:
       disable: true
     mem_limit: 512m
 
+  # Explicit one-shot worker only; never scale replicas or remove stale locks automatically.
+  import-worker:
+    <<: *app-common
+    profiles: ["ops"]
+    restart: "no"
+    command: ["python", "-m", "worker.admin_jobs"]
+    healthcheck:
+      disable: true
+    mem_limit: 1g
+    cpus: 1
+    pids_limit: 64
+
   caddy:
     image: caddy:2.9-alpine
     restart: unless-stopped

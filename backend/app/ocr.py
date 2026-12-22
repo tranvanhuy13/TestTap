@@ -1,0 +1,199 @@
+"""Private admin OCR endpoints; HTTP only stores bounded input, never decodes it."""
+import base64
+import hashlib
+import json
+import os
+import shutil
+import time
+from pathlib import Path
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import FileResponse, Response
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
+
+from .database import OcrJob
+from worker.admin_jobs import JobQueue, REPO
+from worker.ocr import MAX_BYTES, MAX_FILES, MAX_TOTAL, engine, signature
+
+
+class EditBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(max_length=2_000_000)
+    confirmed: bool
+
+
+def ocr_router(sessions, authorize):
+    router = APIRouter(prefix="/api/admin/crawl/ocr", dependencies=[Depends(authorize)])
+
+    def root():
+        return Path(os.environ.get("IMPORT_DATA_ROOT", str(REPO / "data")))
+
+    def find(session, job_id, lock=False):
+        query = select(OcrJob).where(OcrJob.id == job_id)
+        job = session.scalar(query.with_for_update() if lock else query)
+        if job is None:
+            raise HTTPException(404, "Không tìm thấy tác vụ OCR.")
+        return job
+
+    def view(job):
+        return {"id": job.id, "status": job.status, "created_at": job.created_at, **job.content}
+
+    @router.get("/capabilities")
+    def capabilities():
+        try:
+            engine()
+            return {"available": True}
+        except Exception:
+            return {"available": False, "message": "Cần cài Tesseract và bộ ngôn ngữ vie+eng trên worker."}
+
+    @router.get("")
+    def listing():
+        with sessions()() as session:
+            return [view(job) for job in session.scalars(select(OcrJob).order_by(OcrJob.created_at.desc()).limit(100))]
+
+    @router.post("", status_code=202)
+    async def upload(request: Request):
+        # Base64 JSON has a documented 70 MiB wire limit, independently enforced while streaming.
+        payload = bytearray()
+        async for chunk in request.stream():
+            payload.extend(chunk)
+            if len(payload) > 70 * 1024 * 1024:
+                raise HTTPException(413, "Yêu cầu vượt 70 MiB truyền tải.")
+        try:
+            body = json.loads(payload)
+            rights = body["rights_evidence"].strip()
+            files = body["files"]
+            if not 10 <= len(rights) <= 4000 or not 1 <= len(files) <= MAX_FILES:
+                raise ValueError()
+            decoded = [base64.b64decode(file["data"], validate=True) for file in files]
+            if any(not data or len(data) > MAX_BYTES for data in decoded) or sum(map(len, decoded)) > MAX_TOTAL:
+                raise HTTPException(413, "Tối đa 10 MiB/file và 50 MiB/tác vụ.")
+            kinds = [signature(data) for data in decoded]
+        except HTTPException:
+            raise
+        except (ValueError, KeyError, TypeError):
+            raise HTTPException(422, "File, dữ liệu base64 hoặc căn cứ quyền sử dụng không hợp lệ.") from None
+        queue = JobQueue(root())
+        queue.jobs.mkdir(parents=True, exist_ok=True)
+        lock = queue.jobs / ".enqueue-lock"
+        try:
+            lock.mkdir()
+        except FileExistsError:
+            raise HTTPException(409, "Hàng đợi đang bận.") from None
+        folder = None
+        try:
+            fingerprint = hashlib.sha256(rights.encode() + b"".join(hashlib.sha256(data).digest() for data in decoded)).hexdigest()
+            with sessions()() as session:
+                active = list(session.scalars(select(OcrJob).where(OcrJob.status.in_(["queued", "running"]))))
+                duplicate = next((job for job in active if job.fingerprint == fingerprint), None)
+                if duplicate:
+                    return view(duplicate)
+                if len(active) + sum(job["status"] in {"queued", "running"} for job in queue.list()) >= 20:
+                    raise HTTPException(409, "Đã có 20 tác vụ chờ/chạy.")
+                job_id = str(uuid4())
+                folder = root() / "ocr" / job_id
+                folder.mkdir(parents=True, mode=0o700)
+                names = []
+                for index, (data, kind) in enumerate(zip(decoded, kinds)):
+                    name = f"input-{index}.{kind}"
+                    (folder / name).write_bytes(data)
+                    (folder / name).chmod(0o600)
+                    names.append(name)
+                job = OcrJob(id=job_id, created_at=time.time(), status="queued", fingerprint=fingerprint,
+                             content={"files": names, "rights_evidence": rights, "pages": [],
+                                      "completed": 0, "total": None, "errors": []})
+                session.add(job)
+                session.commit()
+                folder = None
+                return view(job)
+        finally:
+            if folder is not None:
+                shutil.rmtree(folder)
+            lock.rmdir()
+
+    @router.get("/{job_id}")
+    def detail(job_id: str):
+        with sessions()() as session:
+            return view(find(session, job_id))
+
+    @router.get("/{job_id}/files/{index}")
+    def original(job_id: str, index: int):
+        with sessions()() as session:
+            job = find(session, job_id)
+            if not 0 <= index < len(job.content["files"]):
+                raise HTTPException(404, "Không có file.")
+            return FileResponse(root() / "ocr" / job.id / job.content["files"][index],
+                                filename=f"original-{index}", headers={"X-Content-Type-Options": "nosniff"})
+
+    @router.get("/{job_id}/pages/{index}/image")
+    def image(job_id: str, index: int):
+        with sessions()() as session:
+            job = find(session, job_id)
+            pages = job.content["pages"]
+            if not 0 <= index < len(pages) or not pages[index].get("image"):
+                raise HTTPException(404, "Không có ảnh trang.")
+            return FileResponse(root() / "ocr" / job.id / pages[index]["image"], media_type="image/png",
+                                headers={"X-Content-Type-Options": "nosniff"})
+
+    @router.post("/{job_id}/pages/{index}")
+    def edit(job_id: str, index: int, body: EditBody):
+        with sessions()() as session:
+            job = find(session, job_id, True)
+            content = json.loads(json.dumps(job.content))
+            if job.status not in {"needs_review", "partial_failed"} or not 0 <= index < len(content["pages"]):
+                raise HTTPException(409, "Trang chưa sẵn sàng để sửa.")
+            page = content["pages"][index]
+            if page["error"]:
+                raise HTTPException(409, "Cần xử lý lỗi OCR bằng tác vụ mới trước khi xác nhận.")
+            page.update(edited_text=body.text, confirmed=body.confirmed)
+            job.content = content
+            session.commit()
+            return view(job)
+
+    @router.get("/{job_id}/text")
+    def txt(job_id: str):
+        with sessions()() as session:
+            job = find(session, job_id)
+            if not job.content["pages"]:
+                raise HTTPException(409, "Chưa có kết quả.")
+            text = "\n\f\n".join(page["edited_text"] for page in job.content["pages"])
+            return Response(text, media_type="text/plain; charset=utf-8",
+                            headers={"Content-Disposition": 'attachment; filename="ocr.txt"'})
+
+    @router.post("/{job_id}/review")
+    def review(job_id: str):
+        with sessions()() as session:
+            job = find(session, job_id, True)
+            if (job.status != "needs_review" or job.content.get("errors") or not job.content["pages"]
+                    or any(page["error"] or not page["confirmed"] for page in job.content["pages"])):
+                raise HTTPException(409, "Cần đối chiếu/xác nhận mọi trang và xử lý mọi lỗi.")
+            job.status = "text_review"
+            session.commit()
+            return view(job)
+
+    @router.post("/{job_id}/retry")
+    def retry(job_id: str):
+        queue = JobQueue(root())
+        queue.jobs.mkdir(parents=True, exist_ok=True)
+        lock = queue.jobs / ".enqueue-lock"
+        try:
+            lock.mkdir()
+        except FileExistsError:
+            raise HTTPException(409, "Hàng đợi đang bận.") from None
+        try:
+            with sessions()() as session:
+                job = find(session, job_id, True)
+                if job.status not in {"failed", "partial_failed"}:
+                    raise HTTPException(409, "Chỉ thử lại tác vụ OCR lỗi.")
+                active = len(list(session.scalars(select(OcrJob.id).where(OcrJob.status.in_(["queued", "running"])))))
+                if active + sum(item["status"] in {"queued", "running"} for item in queue.list()) >= 20:
+                    raise HTTPException(409, "Hàng đợi đầy.")
+                job.status = "queued"
+                session.commit()
+                return view(job)
+        finally:
+            lock.rmdir()
+
+    return router

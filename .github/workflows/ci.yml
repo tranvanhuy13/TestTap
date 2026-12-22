@@ -123,6 +123,8 @@ jobs:
       - name: Worker PDF and crawler tests
         run: |
           uv run --locked python -m unittest discover -s worker/tests -v
+      - name: Install local OCR engine for real integration tests
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-vie fonts-dejavu-core
       - name: Coverage on MySQL and worker
         env:
           PYTHONPATH: backend:.
