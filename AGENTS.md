@@ -4,6 +4,9 @@ Trạng thái ngày 15/12/2026: PR #1–#12 đã merge vào develop tại f5ba6f
 
 ## Trạng thái và quyền thao tác
 
+- Quyền triển khai hiện hành: backend tại VPS `161.248.147.14` (Ubuntu 24.04 x86_64, 4 vCPU/4 GB/30 GB), frontend giữ Vercel `testtap.io.vn`; proxy server-side `/api/*` gọi HTTPS `api.testtap.io.vn` bằng gateway token. Không đổi CNAME gốc Vercel. Chưa triển khai database/migration/worker; MySQL dự kiến Aiven sau, không tự tạo dịch vụ trả phí hoặc đổi/xóa OCI.
+- Chủ dự án yêu cầu tự động hóa: frontend Git integration từ `develop`; backend sau push CI thành công của HEAD `develop`. Workflow/config được review qua PR, không tự merge. Xem `deploy/vps/README.md` và `docs/engineering/vps-deployment.md`.
+
 - Dự án có frontend React + TypeScript + Vite, backend FastAPI/SQLAlchemy/MySQL, worker PDF text và admin crawl. Auth đã tích hợp, có test MySQL80 8.0.46 nhưng chưa có OAuth client thật; chưa triển khai production.
 - Được tạo, chỉnh sửa tài liệu và bộ khung trong workspace.
 - Chủ dự án đã cho phép first commit trên main và tạo develop ngày 14/12/2026. Ngoại lệ bootstrap này chỉ áp dụng commit khởi đầu; các thay đổi tiếp theo theo Git Flow và chỉ dẫn của chủ dự án. Chưa cho phép triển khai.

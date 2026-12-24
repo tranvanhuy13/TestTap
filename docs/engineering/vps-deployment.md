@@ -1,0 +1,30 @@
+# Trạng thái triển khai Vercel và VPS
+
+## Snapshot ngày 24/12/2026
+
+Frontend public: `https://testtap.io.vn` trên Vercel. Backend: `https://api.testtap.io.vn` trên VPS `161.248.147.14`. Giữ CNAME gốc Vercel và A `api` về VPS, DNS only. Backend/public frontend đang dùng nguồn `cdcffb37df31a7f624968582940bf46dd5dd25f2`; không suy revision này đã merge develop. Chưa deploy database, migration hoặc worker, chưa nghiệm thu OAuth, luồng làm bài hoặc backup/restore.
+
+Probe HTTPS trước thay đổi CD: trang chủ/live qua Vercel 200; readiness/data 503; admin 404; gọi API host không token 404. Gateway token chỉ nằm ở secret runtime Vercel/VPS. Release VPS trước CD: `/home/deploy/testtap/releases/cdcffb3`, image API `sha256:7854e1b5b079ec155d09cfabfaf140c092950ad009bf6fd1c1b33b608acddb29`, edge `sha256:bcf827a02d06eeb4e25a21ebaef430be535b865899b1d81a73990531192c05f8`.
+
+## Tự động hóa đang đưa qua PR
+
+- Nguồn triển khai cấu hình: nhánh `codex/vps-auto-deploy`, tách từ remote develop `6074e386673e8f4aa071ea52223874a0a63095a8` (CI push `51082515041` success). Worktree cô lập, không gom thay đổi chưa commit trong checkout chính.
+- Đã cấu hình/xác minh Vercel project `testtap` nối GitHub `tranvanhuy13/TestTap`, Root Directory `frontend`, Production Branch `develop`, Vite/build `npm run build`/output `dist`. Không đổi domain hoặc giá trị gateway; Git deployments tự build frontend, không chờ toàn bộ GitHub CI.
+- Đã tạo GitHub environment `production`, chỉ cho `develop`, vars `VPS_HOST`/`VPS_USER`, secrets `VPS_CI_SSH_KEY`/`VPS_KNOWN_HOSTS`. Không lưu giá trị secret trong tài liệu. GitHub connector chỉ có quyền đọc; dùng GitHub CLI tài khoản `tranvanhuy13` có quyền repo/workflow để cấu hình.
+- SSH key CD riêng: public fingerprint `SHA256:BX4HKn9NqzuBEGznA88eSQq3XqxSm1mUMF2lMRTeIGU`; `restrict` và forced command tại `shared/ci-entrypoint.sh`. Test thật: lệnh `whoami` bị từ chối exit 64; deploy SHA cũ `cdcffb3…` bị từ chối exit 75. Host keys lấy từ known_hosts đã tin cậy, không dùng ssh-keyscan để tin host mới.
+- Đã cài receiver vào VPS và tạo `current` trỏ release `cdcffb3` làm rollback ban đầu. Chưa chuyển API sang release CD mới. Workflow chưa có trên default branch nên auto backend chưa được coi hoạt động trước khi PR được merge.
+- Workflow mới chỉ deploy sau CI push success của HEAD develop; manual run cũng cùng điều kiện. Giữ lock server, kiểm tra HEAD lại trước rollout, healthcheck, rollback App khi rollout/smoke lỗi. Không dùng GHCR hoặc quyền packages write.
+
+## Kiểm chứng
+
+- actionlint 1.7.12 (binary trong artifacts, SHA256 đối chiếu checksums release): hai workflow CI/CD không lỗi.
+- Bash syntax và Python preflight syntax đạt. Windows chạy 3 smoke unit test, skip rõ 6 shell integration test.
+- Container Linux Python 3.12 cô lập, không mount Docker socket: **9/9 test đạt**, gồm build failure, rollout failure, smoke failure/rollback, DB guard, stale SHA và health body/header.
+- Trên VPS, Compose config và Caddy validate từ `compose.ci.yml` đạt; gateway thật 6 probe đạt. Các bước này không thay container API đang chạy.
+- Còn chờ: CI remote trên HEAD PR, review/merge và lượt workflow_run backend đầu tiên; chưa nghiệm thu lỗi production bằng fault injection, chưa diễn tập rollback production hoặc kiểm chứng FE/BE update nguyên tử.
+
+## Rà soát sau merge cũ
+
+PR #35 đã merge tại `6074e38`; head remote `bcc22864fd52e2443d0fc29a4fcde3046983a3e8` khớp head PR, là ancestor develop và không có PR mở dùng head/base. Đã xóa remote `codex/feature/crawl-ocr` rồi đọc lại branches xác nhận không còn. Không xóa branch local/worktree công việc khác. Giữ `develop`, `main` và `codex/oracle-offhost-backup` ngoài phạm vi dọn này.
+
+Chi tiết vận hành và bước kích hoạt sau merge: [deploy/vps/README.md](../../deploy/vps/README.md). Không tự merge để kích hoạt CD.

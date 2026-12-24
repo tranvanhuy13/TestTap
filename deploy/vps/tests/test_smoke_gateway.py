@@ -1,0 +1,50 @@
+"""Check that process health cannot hide broken readiness or gateway policy."""
+from contextlib import redirect_stdout
+import importlib.util
+import io
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+spec = importlib.util.spec_from_file_location('smoke_gateway', Path(__file__).resolve().parents[1] / 'smoke_gateway.py')
+gateway = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(gateway)
+
+
+class Response(io.BytesIO):
+    def __init__(self, code, body=b''):
+        super().__init__(body)
+        self.code = code
+
+
+class GatewayTests(unittest.TestCase):
+    def responses(self):
+        return [Response(404), Response(200, b'{"status":"alive"}'),
+                Response(503, b'{"status":"unavailable"}'), Response(503),
+                Response(404), Response(404)]
+
+    def test_valid_no_database_contract_and_private_header(self):
+        output = io.StringIO()
+        with patch.object(gateway, 'urlopen', side_effect=self.responses()) as request, redirect_stdout(output):
+            gateway.probe('https://example.test', 'fixture-secret')
+        self.assertFalse(request.call_args_list[0].args[0].headers)
+        self.assertEqual(request.call_args_list[1].args[0].get_header('X-testtap-gateway'), 'fixture-secret')
+        self.assertNotIn('fixture-secret', output.getvalue())
+
+    def test_unexpected_ready_database_fails_no_database_gate(self):
+        responses = self.responses()
+        responses[2] = Response(200, b'{"status":"ready"}')
+        with patch.object(gateway, 'urlopen', side_effect=responses), redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(RuntimeError, 'expected 503'):
+                gateway.probe('https://example.test', 'fixture-secret')
+
+    def test_live_status_code_without_alive_body_fails(self):
+        responses = self.responses()
+        responses[1] = Response(200, b'{"status":"unavailable"}')
+        with patch.object(gateway, 'urlopen', side_effect=responses), redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(RuntimeError, 'unexpected health response'):
+                gateway.probe('https://example.test', 'fixture-secret')
+
+
+if __name__ == '__main__':
+    unittest.main()

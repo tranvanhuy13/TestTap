@@ -1,0 +1,35 @@
+{
+ admin off
+}
+
+(application) {
+ header {
+  X-Content-Type-Options nosniff
+  Referrer-Policy same-origin
+  -Server
+ }
+ @blocked path /admin /admin/* /api/admin /api/admin/*
+ handle @blocked {
+  respond 404
+ }
+ @health path /api/health/live /api/health/ready
+ handle @health {
+  reverse_proxy api:8000
+ }
+ handle /api/* {
+  header Content-Type application/json
+  header Cache-Control no-store
+  respond `{"message":"Dịch vụ dữ liệu chưa được triển khai. Vui lòng quay lại sau."}` 503
+ }
+ handle {
+  root * /srv
+  try_files {path} /index.html
+  file_server
+ }
+}
+
+:8080 {
+ import application
+}
+
+import sites/*.caddy
