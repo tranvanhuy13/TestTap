@@ -16,7 +16,7 @@ from .ocr import ocr_router
 class CrawlBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     source_id: str = Field(min_length=1, max_length=128)
-    command: Literal["discover", "ingest"] = "discover"
+    command: Literal["discover", "ingest", "site_import"] = "discover"
     rights_evidence: str = Field(default="", max_length=4000)
     page_url: str = Field(min_length=1, max_length=2000)
     max_pages: int = Field(default=1, ge=1, le=1)
@@ -74,7 +74,7 @@ def admin_router(sessions, clock):
         try:
             return queue().enqueue(body.model_dump())
         except (ValueError, KeyError, TypeError):
-            raise HTTPException(422, "Kiểm tra nguồn, quyền sử dụng, host PDF và metadata đề.") from None
+            raise HTTPException(422, "Kiểm tra nguồn, URL được hỗ trợ, host PDF và metadata đề.") from None
 
     @router.get("/api/admin/crawl/jobs/{job_id}", dependencies=[Depends(authorize)])
     def detail(job_id: str):
@@ -88,7 +88,7 @@ def admin_router(sessions, clock):
         job = queue().get(job_id)
         if job is None:
             raise HTTPException(404, "Không tìm thấy tác vụ.")
-        if job["status"] != "failed":
+        if job["status"] not in {"failed", "partial_failed"}:
             raise HTTPException(409, "Chỉ thử lại tác vụ đã thất bại.")
         try:
             return queue().enqueue(job["request"])

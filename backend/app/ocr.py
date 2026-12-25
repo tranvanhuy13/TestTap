@@ -24,6 +24,13 @@ class EditBody(BaseModel):
     confirmed: bool
 
 
+class NormalizedBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(max_length=2_000_000)
+    answer_reference: str = Field(min_length=1, max_length=2000)
+    verification_notes: str = Field(min_length=1, max_length=4000)
+
+
 def ocr_router(sessions, authorize):
     router = APIRouter(prefix="/api/admin/crawl/ocr", dependencies=[Depends(authorize)])
 
@@ -151,6 +158,8 @@ def ocr_router(sessions, authorize):
             if page["error"]:
                 raise HTTPException(409, "Cần xử lý lỗi OCR bằng tác vụ mới trước khi xác nhận.")
             page.update(edited_text=body.text, confirmed=body.confirmed)
+            if content.get("site_import"):
+                content["site_import"].update(normalized_package=None, answer_verification="pending")
             job.content = content
             session.commit()
             return view(job)
@@ -173,6 +182,38 @@ def ocr_router(sessions, authorize):
                     or any(page["error"] or not page["confirmed"] for page in job.content["pages"])):
                 raise HTTPException(409, "Cần đối chiếu/xác nhận mọi trang và xử lý mọi lỗi.")
             job.status = "text_review"
+            session.commit()
+            return view(job)
+
+    @router.post("/{job_id}/normalized")
+    def normalized(job_id: str, body: NormalizedBody):
+        from jsonschema.exceptions import ValidationError
+        from worker.site_draft import normalize_draft
+        with sessions()() as session:
+            job = find(session, job_id, True)
+            if job.status not in {"needs_review", "text_review"}:
+                raise HTTPException(409, "Bản nháp chưa sẵn sàng chuẩn hóa.")
+            try:
+                job.content = normalize_draft(job.content, body.text, body.answer_reference,
+                                              body.verification_notes)
+            except (ValueError, KeyError, TypeError, ValidationError):
+                raise HTTPException(422, "JSON chưa hợp lệ: kiểm tra mã 401, đủ 50 câu A–D, đáp án, đoạn đọc, xác nhận trang và nguồn đối chiếu.") from None
+            session.commit()
+            return view(job)
+
+    @router.post("/{job_id}/normalized/review")
+    def normalized_review(job_id: str):
+        with sessions()() as session:
+            job = find(session, job_id, True)
+            site = job.content.get("site_import", {})
+            if not site.get("normalized_package") or site.get("answer_verification") != "admin_confirmed":
+                raise HTTPException(409, "Cần lưu JSON hợp lệ và xác minh đáp án trước.")
+            content = json.loads(json.dumps(job.content))
+            if job.status not in {"needs_review", "text_review"} or content.get("errors") or any(
+                    p["error"] or not p["confirmed"] for p in content["pages"]):
+                raise HTTPException(409, "Cần xác nhận mọi trang và xử lý lỗi trước.")
+            content["site_import"]["normalized_package"]["review"]["status"] = "needs_review"
+            job.content = content
             session.commit()
             return view(job)
 

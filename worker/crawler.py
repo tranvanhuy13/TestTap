@@ -48,12 +48,16 @@ class Crawler:
             raise ValueError("Không tải địa chỉ nội bộ hoặc đặc biệt.")
         return parsed
 
-    def _request(self, url, limit):
+    def _request(self, url, limit, missing_robots=False):
         for attempt in range(3):
             time.sleep(max(0, self.delay - (time.monotonic() - self.last_request)))
             self.last_request = time.monotonic()
             try:
                 with self.client.stream("GET", url) as response:
+                    # RFC 9309 §2.3.1.3: a missing policy is not a Disallow rule.
+                    # Only this exact robots fetch accepts 404/410; access denials stay errors.
+                    if missing_robots and response.status_code in {404, 410}:
+                        return b"", "text/plain"
                     if response.status_code in {429, 500, 502, 503, 504} and attempt < 2:
                         time.sleep(2 ** attempt)
                         continue
@@ -75,7 +79,7 @@ class Crawler:
         parsed = self.check_url(url)
         origin = f"https://{parsed.netloc}"
         if origin not in self.robots:
-            raw, _ = self._request(origin + "/robots.txt", 512_000)
+            raw, _ = self._request(origin + "/robots.txt", 512_000, missing_robots=True)
             robot = RobotFileParser()
             robot.parse(raw.decode("utf-8", errors="replace").splitlines())
             self.robots[origin] = robot

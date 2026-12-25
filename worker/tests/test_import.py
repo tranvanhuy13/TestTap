@@ -167,6 +167,22 @@ class CrawlTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.crawler._request('https://school.example.edu.vn/', 4)
 
+    def test_missing_robots_404_410_only_and_document_404_still_fails(self):
+        for status in (404, 410):
+            self.crawler.robots.clear()
+            self.transport(lambda r: httpx.Response(status) if r.url.path == '/robots.txt'
+                           else httpx.Response(200, content=b'public'))
+            self.assertEqual(self.crawler.fetch('https://school.example.edu.vn/page')[0], b'public')
+        for status in (401, 403, 302, 503):
+            self.crawler.robots.clear()
+            self.transport(lambda r: httpx.Response(status))
+            with self.assertRaises(ValueError):
+                self.crawler.fetch('https://school.example.edu.vn/page')
+        self.crawler.robots.clear()
+        self.transport(lambda r: httpx.Response(404))
+        with self.assertRaises(ValueError):
+            self.crawler.fetch('https://school.example.edu.vn/page')
+
 
 if __name__ == '__main__':
     unittest.main()

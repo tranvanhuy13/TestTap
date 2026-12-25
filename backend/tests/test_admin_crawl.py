@@ -145,3 +145,39 @@ class AdminCrawlTests(unittest.TestCase):
             self.assertEqual(queue.get(job["id"])["status"], "queued")
         finally:
             lock.rmdir()
+
+    def test_site_command_exact_url_and_no_network_in_http(self):
+        from worker.site_adapters import ZIM_URL
+        body = {**self.body, "source_id": "zim-english-2024", "command": "site_import", "page_url": ZIM_URL}
+        with patch('worker.site_import.Crawler') as crawler:
+            response = self.post(body)
+            self.assertEqual(response.status_code, 202)
+            crawler.assert_not_called()
+        self.assertEqual(self.post(body).json()['id'], response.json()['id'])
+        for url in (ZIM_URL + '?next=localhost', 'https://media.zim.vn/arbitrary.jpg'):
+            self.assertEqual(self.post({**body, 'page_url': url}).status_code, 422)
+
+    def test_normalized_routes_admin_origin_and_review_gate(self):
+        from app.database import OcrJob
+        job_id = str(uuid4())
+        with self.factory.begin() as session:
+            session.add(OcrJob(id=job_id, created_at=self.now, status='needs_review',
+                              fingerprint='a'*64, content={'files': [], 'pages': [], 'errors': []}))
+        self.addCleanup(self.remove_site_ocr, job_id)
+        paths = [f'/api/admin/crawl/ocr/{job_id}/normalized', f'/api/admin/crawl/ocr/{job_id}/normalized/review']
+        body = {'text': '{}', 'answer_reference': 'https://example.org/key', 'verification_notes': 'Synthetic'}
+        for path in paths:
+            self.assertEqual(self.client.post(path, json=body).status_code, 403)
+            with TestClient(self.app) as other:
+                self.assertEqual(other.post(path, json=body, headers=self.headers).status_code, 401)
+                other.cookies.set('testtap_auth', self.user_token)
+                self.assertEqual(other.post(path, json=body, headers=self.headers).status_code, 403)
+        self.assertEqual(self.client.post(paths[0], json=body, headers=self.headers).status_code, 422)
+        self.assertEqual(self.client.post(paths[1], json={}, headers=self.headers).status_code, 409)
+        self.now += 601
+        self.assertEqual(self.client.post(paths[1], json={}, headers=self.headers).status_code, 401)
+
+    def remove_site_ocr(self, job_id):
+        from app.database import OcrJob
+        with self.factory.begin() as session:
+            session.execute(delete(OcrJob).where(OcrJob.id == job_id))

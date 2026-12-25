@@ -58,7 +58,7 @@ def main():
                     return self.reply([state['ocr']] if state.get('ocr') else [])
                 if '/ocr/' in path:
                     return self.reply(state['ocr'])
-                return self.reply([{'id': 'synthetic', 'name': 'Nguồn tổng hợp', 'notes': 'Fixture only'}]
+                return self.reply(state.get('catalog', [{'id': 'synthetic', 'name': 'Nguồn tổng hợp', 'notes': 'Fixture only'}])
                                   if path.endswith('/sources') else state['jobs'])
             if path == '/api/exams':
                 return self.reply([])
@@ -233,6 +233,28 @@ def main():
         call('wait','--fn',"document.getElementById('ocr-text').disabled")
         assert state['ocr']['status'] == 'text_review'
         checks.append('OCR unavailable upload lock; completed page preview, rotation/zoom, separate original/edit, confirmation and text review using fixtures')
+        from worker.site_adapters import ZIM_URL
+        state['catalog'] = [{'id': 'zim-english-2024', 'name': 'ZIM adapter — API FIXTURE',
+                             'adapter': 'article-401-v1', 'seed_urls': [ZIM_URL], 'notes': 'Synthetic UI only'}]
+        state['ocr']['site_import'] = {'page_url': ZIM_URL, 'adapter_version': 'article-401-v1',
+            'article_sha256': 'a'*64, 'assets': [], 'answer_verification': 'pending',
+            'answer_candidates': {'49': 'B'}, 'article_text': 'Self-authored fixture text.',
+            'warnings': ['Đáp án ứng viên chưa xác minh.'], 'normalized_package': None}
+        call('reload')
+        call('wait', '#workspace', '--state', 'visible')
+        call('click', '#use-source-page')
+        assert evaluate("document.getElementById('page-url').value") == ZIM_URL
+        assert evaluate("document.getElementById('command').value") == 'site_import'
+        call('click', '#submit')
+        call('wait', '--fn', "!document.getElementById('submit').disabled")
+        assert state['submitted']['command'] == 'site_import'
+        assert evaluate("!document.getElementById('site-draft').hidden && !document.getElementById('site-save').disabled && document.getElementById('site-review').disabled")
+        for width, height in ((1440, 1000), (1280, 900), (390, 844)):
+            call('set', 'viewport', str(width), str(height))
+            assert evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+            if args.screenshots:
+                call('screenshot', '--full', str(output / f'site-adapter-{width}-fixture.png'))
+        checks.append('Site adapter URL preset, site_import payload, manual JSON/review gate; 1440/1280/390 fixture UI')
         state['status'] = 503
         call('reload')
         call('wait', '#reload', '--state', 'visible')

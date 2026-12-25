@@ -35,6 +35,9 @@ def prepare(body):
             or parsed_page.username or parsed_page.password or parsed_page.port not in {None, 443}):
         raise ValueError("URL trang phải là HTTPS trên host nguồn đã chọn.")
     config["seed_urls"] = [page_url.split("#")[0]]
+    if body["command"] == "site_import":
+        from .site_adapters import validate_site
+        validate_site(body["source_id"], page_url)
     if body["command"] == "ingest":
         for role in ("exam_pdf", "answer_pdf"):
             url = body.get(role) or ""
@@ -156,7 +159,10 @@ class JobQueue:
             job["progress"] = {"completed": 0, "total": None, "unit": "page"}
             write_json(path, job)
             try:
-                if job["request"]["command"] == "discover":
+                if job["request"]["command"] == "site_import":
+                    from .site_import import run_site
+                    run_site(job, self.root, factory, lambda: write_json(path, job))
+                elif job["request"]["command"] == "discover":
                     crawler = Crawler(job["config"]["allowed_hosts"])
                     def progress(completed):
                         job["progress"]["completed"] = completed
