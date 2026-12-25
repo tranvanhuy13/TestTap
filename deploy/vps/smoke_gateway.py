@@ -5,7 +5,7 @@ from urllib.request import Request, urlopen
 import json
 
 
-def probe(origin, token):
+def probe(origin, token, revision=None):
     checks = [
         ('/api/health/live', False, 404, None),
         ('/api/health/live', True, 200, 'alive'),
@@ -24,6 +24,8 @@ def probe(origin, token):
         with response:
             if response.code != expected:
                 raise RuntimeError(f'{path}: expected {expected}, received {response.code}')
+            if revision is not None and response.headers.get('X-TestTap-Release') != revision:
+                raise RuntimeError(f'{path}: traffic is not reaching the selected release')
             if status is not None and json.load(response).get('status') != status:
                 raise RuntimeError(f'{path}: unexpected health response')
         print(f'PASS {path} gateway={authenticated} status={expected}')

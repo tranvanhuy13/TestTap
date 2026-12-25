@@ -1,5 +1,13 @@
 # Trạng thái triển khai Vercel và VPS
 
+## Thiết kế thay thế ngày 25/12/2026 — GHCR và blue-green
+
+Theo yêu cầu mới, PR #36 thay toàn bộ build-on-VPS: runner GitHub build/push `ghcr.io/tranvanhuy13/testtap-api:sha-<SHA>`, VPS nhận SHA/digest/user qua forced SSH command, token ngắn hạn qua stdin, pull bằng digest. Candidate API chạy song song, kiểm health/revision/HEAD, reload Caddy chuyển route, HTTPS probe và drain 35 giây rồi stop/remove container cũ. Giữ image/release/volume, có rollback route cũ trước khi dọn candidate và journal phục hồi lượt gián đoạn. FE Vercel không đổi; chưa DB/migration/worker/OCI.
+
+Đã kiểm tra Linux **17/17 test đạt**, gồm hai test release header. QA Docker thật trên network riêng đạt switch/new khi old vẫn chạy, rollback old, reject bad config vẫn giữ route, stop old vẫn gọi new; không restart edge trong QA. Bootstrap edge production một lần thành công: chỉ recreate Caddy để mount shared/edge và Unix admin socket; API `testtap-vps-web-api-1` vẫn image cdcffb3. Sáu probe HTTPS đúng status/release header; health qua Vercel 200. Không mở TCP admin và không đổi/xóa data volume.
+
+Receiver shared đã cài giao thức mới `deploy SHA sha256:digest registry-user`, runtime credentials tạm; GitHub secrets/key cũ dùng lại. Chưa publish image GHCR hoặc deploy candidate production mới trước merge. Cần CI HEAD mới, PR review/merge và nghiệm thu lượt registry→VPS đầu tiên. Snapshot 24/12 bên dưới giữ lịch sử, không phải thiết kế hiện hành.
+
 ## Snapshot ngày 24/12/2026
 
 Frontend public: `https://testtap.io.vn` trên Vercel. Backend: `https://api.testtap.io.vn` trên VPS `161.248.147.14`. Giữ CNAME gốc Vercel và A `api` về VPS, DNS only. Backend/public frontend đang dùng nguồn `cdcffb37df31a7f624968582940bf46dd5dd25f2`; không suy revision này đã merge develop. Chưa deploy database, migration hoặc worker, chưa nghiệm thu OAuth, luồng làm bài hoặc backup/restore.

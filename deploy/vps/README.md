@@ -1,75 +1,72 @@
-# Deploy tự động Vercel và VPS
+# GitHub build → GHCR → VPS pull → chuyển traffic
 
-Phạm vi hiện hành: frontend public ở Vercel (`testtap.io.vn`), backend tại VPS `161.248.147.14` qua `api.testtap.io.vn`. **Chưa triển khai database, migration hoặc worker.** MySQL dự kiến dùng Aiven sau; không tự tạo dịch vụ. OCI giữ nguyên.
-
-## Sau khi merge vào develop
+Thiết kế ngày 25/12/2026 thay phương án build trên VPS trước đây. Frontend giữ trên Vercel (`testtap.io.vn`); backend tại `api.testtap.io.vn` trên VPS `161.248.147.14`. **Chưa triển khai DB, migration hoặc worker**; dự kiến Aiven MySQL sau, không tự tạo dịch vụ. OCI giữ nguyên.
 
 ```mermaid
 flowchart LR
-    Merge[PR merge vào develop] --> FE[Vercel Git Integration]
-    FE --> Build[Build frontend/]
-    Build --> Domain[testtap.io.vn]
-    Merge --> CI[GitHub Actions CI]
-    CI -->|push CI thành công, đúng HEAD develop| CD[Deploy VPS API]
-    CD --> SSH[SSH key riêng, forced command]
-    SSH --> Source[Lấy archive đúng SHA từ GitHub]
-    Source --> Docker[Build API linux/amd64 trên VPS]
-    Docker --> Compose[Compose chỉ api và caddy]
-    Compose --> Probe[HTTPS smoke test]
-    Probe -->|đạt| Current[Cập nhật current]
-    Probe -->|lỗi| Previous[Khôi phục release App trước]
+    Merge[PR merge vào develop] --> CI[Push CI thành công]
+    CI --> Build[GitHub runner build linux/amd64]
+    Build --> GHCR[Push GHCR tag sha-COMMIT]
+    GHCR --> Digest[Resolve image digest]
+    Digest --> SSH[SSH trigger SHA + digest]
+    SSH --> Pull[VPS docker pull bằng digest]
+    Pull --> Candidate[Chạy candidate song song bản cũ]
+    Candidate --> Health[Kiểm tra health và revision]
+    Health --> Switch[Caddy graceful reload sang candidate]
+    Switch --> Probe[HTTPS probe và drain 35 giây]
+    Probe -->|đạt| Cleanup[Dừng và xóa container cũ]
+    Probe -->|lỗi| Rollback[Khôi phục route cũ trước khi dọn candidate]
 ```
 
-Frontend dùng build gate của Vercel, **không chờ toàn bộ GitHub CI**. Backend chỉ chạy sau workflow `CI` thành công cho sự kiện `push` vào `develop`; CI PR, fork, nhánh khác hoặc commit cũ không cấp quyền deploy. Hai phần hoàn tất độc lập, không phải giao dịch release nguyên tử. Thay đổi contract cần giữ tương thích giữa các revision trong thời gian chuyển tiếp.
+## GitHub Actions
 
-Vercel project `testtap` nối repository `tranvanhuy13/TestTap`, Production Branch `develop`, Root Directory `frontend`, Vite, Build `npm run build`, Output `dist`. Đây là nguồn Git toàn repo; khác các deployment CLI cũ chỉ upload nội dung `frontend`, dùng Root Directory trống. Không redeploy nguồn CLI cũ sau khi đổi cấu hình sang Git nếu chưa chuẩn bị đúng cấu trúc. Giữ hai biến **Production** `TESTTAP_API_ORIGIN=https://api.testtap.io.vn` và `TESTTAP_GATEWAY_TOKEN`; không dùng tiền tố `VITE_`.
+`Deploy VPS API` chạy sau `CI` thành công cho **push** ở HEAD `develop`; PR/fork/nhánh khác hoặc workflow cũ không được deploy. Manual dispatch cũng chỉ nhận develop và push CI success. Workflow chỉ có trên default branch sau merge; không tự merge để kích hoạt.
 
-## Cấu hình một lần
+Runner checkout đúng SHA đã kiểm tra, build `Dockerfile --target runtime --platform linux/amd64`, thêm OCI labels source/revision rồi push `ghcr.io/tranvanhuy13/testtap-api:sha-<full SHA>`. Tag giúp tra cứu; VPS thực tế dùng `ghcr.io/tranvanhuy13/testtap-api@sha256:<digest>`, không dùng `latest`. Job cần `packages: write`; quyền contents/actions vẫn read. Không chạy mã PR trong job có production secrets.
+
+GITHUB_TOKEN ngắn hạn dùng login GHCR trên runner và được gửi qua **stdin của SSH** cho receiver login/pull trên VPS. Không đưa token vào remote command, log, source hoặc Docker image. Docker config dùng thư mục tạm, được xóa sau lượt chạy. Không cần PAT registry lâu dài hoặc key cá nhân. GHCR package được liên kết repo qua workflow/source label; nếu package cùng tên đã tồn tại và không cấp quyền repo, lượt push/pull đầu có thể bị chặn và phải sửa quyền package, không tăng quyền token tùy tiện.
 
 GitHub environment `production` chỉ cho branch `develop`:
 
-| Loại | Tên | Nội dung |
+| Loại | Tên | Giá trị/chức năng |
 | --- | --- | --- |
 | Variable | `VPS_HOST` | `161.248.147.14` |
 | Variable | `VPS_USER` | `deploy` |
-| Secret | `VPS_CI_SSH_KEY` | Private key riêng cho CD, không dùng key cá nhân |
-| Secret | `VPS_KNOWN_HOSTS` | Host keys lấy từ known_hosts đã tin cậy; StrictHostKeyChecking=yes |
+| Secret | `VPS_CI_SSH_KEY` | Key riêng cho CD, không dùng key cá nhân |
+| Secret | `VPS_KNOWN_HOSTS` | Host keys đã tin cậy; StrictHostKeyChecking=yes |
 
-Không cần GHCR, package write token hoặc Vercel token trong GitHub. Job CD chỉ có `contents: read` và `actions: read`, không checkout/chạy mã PR. SSH server dùng dòng authorized_keys `restrict,command="/home/deploy/testtap/shared/ci-entrypoint.sh" ...`. Forced command chỉ nhận `deploy <40 ký tự SHA hex>`, đối chiếu HEAD `develop`, giữ lock chống deploy chồng nhau và tải source qua HTTPS. CI và server kiểm tra lại SHA để tránh workflow cũ ghi đè bản mới. Việc cập nhật receiver ở `shared/ci-entrypoint.sh` phải được operator đồng bộ riêng sau khi review; receiver không tự thay đổi từ archive tải về.
+## Receiver và vòng đời API trên VPS
 
-File thật trên VPS, quyền 600 và ngoài Git/log:
+`shared/ci-entrypoint.sh` là forced command cho key có `restrict`; chỉ nhận `deploy <40-hex SHA> <sha256:64-hex digest> <registry-user>`. Giữ lock chống deploy chồng, xác minh current develop và tải archive đúng SHA qua HTTPS **chỉ để lấy script triển khai**. VPS không build ứng dụng. Receiver ở shared được operator cài riêng, không tự thay từ archive; sau khi đổi giao thức cần đồng bộ receiver trước workflow.
 
-- `/home/deploy/testtap/shared/app.env`: `DATABASE_URL=` trống, `APP_ORIGIN=https://testtap.io.vn`, `COOKIE_SECURE=true`.
-- `/home/deploy/testtap/shared/gateway.env`: `TESTTAP_GATEWAY_TOKEN`, giống giá trị trên Vercel.
+`blue_green.py` kiểm tra DATABASE_URL trống, origin/cookie Secure, token hợp lệ; pull image bằng digest, kiểm tra linux/amd64 và label revision trùng SHA. Candidate có tên riêng, không publish host port, chạy trên `testtap-vps-web_default`, giới hạn RAM 768 MiB, cùng volume App hiện hữu. Chỉ API mặc định trong image được chạy. Health candidate phải đạt trước khi route đổi; HEAD develop được kiểm lại ngay trước switch.
 
-`/home/deploy/testtap/current` trỏ release thành công gần nhất. Bootstrap hiện trỏ `/home/deploy/testtap/releases/cdcffb3`; runtime đó dùng `compose.web.yml` + `compose.gateway.yml`. CD tạo release mới `releases/ci-<SHA>-<suffix>`, dùng `deploy/vps/compose.ci.yml` và giữ project `testtap-vps-web`, các volume hiện có. Caddy/static preview dùng image local đã có, pin image ID `sha256:bcf827a02d06eeb4e25a21ebaef430be535b865899b1d81a73990531192c05f8`; không thể dùng cấu hình này trên VPS trống nếu chưa chuẩn bị image tương ứng. Static preview nội bộ vẫn ở revision cũ, không phải frontend Production Vercel.
+Caddy dùng image edge local hiện có `sha256:bcf827a02d06eeb4e25a21ebaef430be535b865899b1d81a73990531192c05f8`; không recreate edge mỗi release. Cấu hình đọc từ directory mount `shared/edge`, ghi file nguyên tử; reload qua **Unix socket trong container** `unix//run/caddy-admin.sock`, không mở TCP admin. Cả listener preview loopback và public API đổi cùng upstream. Public health thêm `X-TestTap-Release` để probe xác nhận cấu hình route đúng revision (không phải secret, Vercel proxy không chuyển header này ra client).
 
-## Tiêu chí hoàn tất một lượt backend
+Sau switch, probe HTTPS: live có token 200/alive, ready 503/unavailable, exams 503, admin/thiếu token 404; mọi probe phải có release header đúng SHA. Giữ API cũ chạy thêm 35 giây (response timeout proxy 30 giây), probe lần nữa rồi commit `shared/active-api.json` và symlink `current`. Khi đó mới stop container cũ với grace 35 giây và remove container đó; **giữ image/release/volume cũ**, không prune hoặc `down -v`. Nếu cleanup thất bại, bản mới vẫn active và log yêu cầu operator xử lý.
 
-- Build API từ đúng commit thành công; lưu Docker image ID tại release.
-- Compose và Caddy validate trước rollout; chỉ cập nhật `api`, `caddy`.
-- HTTPS live có token: 200 và `status=alive`.
-- Readiness có token: 503 và `status=unavailable`; data API: 503.
-- Thiếu token và admin: 404. Token được bỏ trước khi chuyển health tới FastAPI.
-- Chỉ sau smoke thành công mới chuyển symlink `current`; lỗi rollout/smoke thì thử khôi phục App từ release trước, job vẫn báo failed. Chưa nghiệm thu rollback production bằng gây lỗi thật; test dùng stub Docker trong container cô lập.
+Lỗi trước switch không đổi traffic. Lỗi sau switch: khôi phục file route cũ, reload và probe bản cũ trước khi remove candidate. Nếu rollback lỗi thì giữ cả hai container và journal để operator can thiệp. `pending-api.json` lưu giao dịch chưa hoàn tất; lượt deploy sau khôi phục route/state/current cũ trước pull mới. Máy mất điện/SIGKILL không bảo đảm không gián đoạn; recovery cần lượt chạy tiếp hoặc operator.
 
-Compose có thể gián đoạn ngắn khi recreate container; chưa có rolling deploy. Không tự xóa release/image/volume; cần theo dõi dung lượng và lập chính sách giữ bản sau. Không dùng `down -v`. Build dùng base image theo Dockerfile hiện hành; SHA nguồn không có nghĩa base image/dependency bên ngoài đã được pin bất biến hoàn toàn.
+Trong giai đoạn không DB, hai process API chạy đồng thời nhưng không migrate/ghi DB. Khi nối Aiven sau này, cần thiết kế lại readiness, migration và khả năng tương thích schema/multi-process trước; không bỏ guard chỉ bằng cách điền URL. Compose không còn quản lý vòng đời candidate API; không dùng compose cũ hoặc `--remove-orphans` để dọn vì có thể xóa API đang phục vụ.
 
-## Chạy lại và điều tra
+## Bootstrap edge một lần
 
-Sau khi workflow đã merge vào default branch, mở GitHub Actions → **Deploy VPS API** → **Run workflow**, chọn `develop`. Lệnh tương đương:
+`bootstrap_edge.py` giữ API đang chạy, render route về tên container cũ, validate Caddy, recreate **riêng edge một lần** để mount directory và mở Unix socket. Có thể gián đoạn ngắn ở bước chuyển đổi ban đầu; lỗi smoke sẽ thử áp lại cấu hình edge cũ. Sau bootstrap, mỗi release chỉ reload và không restart edge. Không chạy bootstrap lần nữa khi `active-api.json` đã tồn tại.
 
-```bash
-gh workflow run deploy.yml --ref develop
-```
+VPS hiện đã bootstrap với API `testtap-vps-web-api-1`, revision `cdcffb37df31a7f624968582940bf46dd5dd25f2`; state/current vẫn release này. `shared/compose.edge.yml` dùng cho operator quản lý Caddy; network và volume có sẵn từ bootstrap cũ. Không dùng trực tiếp trên VPS trống nếu chưa chuẩn bị image edge/network/volume.
 
-Chạy tay vẫn yêu cầu CI push xanh cho HEAD hiện tại. Xem log Actions và symlink `~/testtap/current`; chưa có DB nên không dùng readiness 503 làm bằng chứng API chết. `smoke_gateway.py` xác minh contract không DB bằng secret file trên server mà không in token.
+Secret thật ở shared, quyền 600: `app.env` giữ DATABASE_URL trống, APP_ORIGIN=https://testtap.io.vn, COOKIE_SECURE=true; `gateway.env` chứa token khớp Production env Vercel. Không đưa chúng vào Git/ảnh/log. Theo dõi dung lượng image/release vì chưa có chính sách retention tự động.
 
-CI thêm job VPS: syntax Bash, test guard/rollback/gateway và Compose/Caddy validate; check này được nối vào `CI summary`. Test CI dùng file env fixture tạm, không dùng secrets production hoặc tạo DB production.
+## Frontend và kiểm chứng
 
-Khi triển khai Aiven sau này, **phải cập nhật pipeline trước**: preflight hiện chặn DATABASE_URL khác rỗng. Thiết kế riêng TLS, migration, readiness 200, backup/restore và worker trước khi bật; không chỉ điền URL vào env rồi bỏ qua guard.
+Frontend Vercel Git integration giữ repo `tranvanhuy13/TestTap`, Production Branch `develop`, Root Directory `frontend`, Vite, build `npm run build`, output `dist`. Hai biến server-side Production là TESTTAP_API_ORIGIN và TESTTAP_GATEWAY_TOKEN. FE chạy độc lập qua build Vercel, không chờ toàn bộ GitHub CI; chưa có release FE/BE nguyên tử.
 
-## Nguồn tham khảo
+CI chạy unit lifecycle/recovery/gateway, Compose edge validate và **QA Docker thật** với hai HTTP server + một Caddy trên network riêng: switch sang mới khi cũ còn chạy, rollback, reject config lỗi giữ traffic, stop cũ vẫn truy cập mới. Không mount Docker socket vào container test hoặc chạm production. Các unit Docker được stub để test lỗi; QA Docker là xác minh riêng engine routing thật. Chưa nghiệm thu full GHCR push → VPS pull trên default branch trước merge, chưa tuyên bố zero-downtime tuyệt đối hoặc diễn tập lỗi production.
 
-- [GitHub workflow_run](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run): workflow phải có trên default branch; không chạy mã PR không tin cậy trong context có secrets.
-- [Vercel Git integration](https://vercel.com/docs/git/vercel-for-github) và [Project CLI](https://vercel.com/docs/cli/project): Git source, Production Branch và Root Directory.
+Sau merge có thể chạy tay `gh workflow run deploy.yml --ref develop`; vẫn phải có push CI xanh. Xem log Actions, `shared/active-api.json`, symlink current, digest/revision và container đang active để đối chiếu. Không suy deployment thành công chỉ từ image đã push.
+
+## Nguồn
+
+- [GitHub workflow_run](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run), [GHCR](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry).
+- [Caddy reload](https://caddyserver.com/docs/command-line#caddy-reload), [Unix admin socket](https://caddyserver.com/docs/caddyfile/options#admin).
+- [GHCR billing](https://docs.github.com/en/billing/concepts/product-billing/github-packages): tại thời điểm đối chiếu, container storage/bandwidth hiện miễn phí; không cam kết chính sách tương lai hoặc chi phí mọi dịch vụ khác.

@@ -1,5 +1,6 @@
 """Check that process health cannot hide broken readiness or gateway policy."""
 from contextlib import redirect_stdout
+from email.message import Message
 import importlib.util
 import io
 from pathlib import Path
@@ -15,6 +16,7 @@ class Response(io.BytesIO):
     def __init__(self, code, body=b''):
         super().__init__(body)
         self.code = code
+        self.headers = Message()
 
 
 class GatewayTests(unittest.TestCase):
@@ -44,6 +46,18 @@ class GatewayTests(unittest.TestCase):
         with patch.object(gateway, 'urlopen', side_effect=responses), redirect_stdout(io.StringIO()):
             with self.assertRaisesRegex(RuntimeError, 'unexpected health response'):
                 gateway.probe('https://example.test', 'fixture-secret')
+
+    def test_success_statuses_from_wrong_release_fail_after_switch(self):
+        with patch.object(gateway, 'urlopen', side_effect=self.responses()), redirect_stdout(io.StringIO()):
+            with self.assertRaisesRegex(RuntimeError, 'selected release'):
+                gateway.probe('https://example.test', 'fixture-secret', 'a' * 40)
+
+    def test_all_probes_assert_selected_revision(self):
+        responses = self.responses()
+        for response in responses:
+            response.headers['X-TestTap-Release'] = 'a' * 40
+        with patch.object(gateway, 'urlopen', side_effect=responses), redirect_stdout(io.StringIO()):
+            gateway.probe('https://example.test', 'fixture-secret', 'a' * 40)
 
 
 if __name__ == '__main__':
