@@ -19,7 +19,10 @@ def public_exam(version):
 
 
 def questions(content):
-    return [{key: q[key] for key in ("id", "stem", "options")} for q in content["questions"]]
+    passages = {p["id"]: p["text"] for p in content["passages"]}
+    return [{**{key: q[key] for key in ("id", "stem", "options")},
+             "passage": passages.get(q["passage_id"], ""),
+             "formatting": q.get("formatting", {})} for q in content["questions"]]
 
 
 def public_attempt(attempt, version, now):
@@ -34,13 +37,17 @@ def grade(attempt, version, now):
     if attempt.result is not None:
         return attempt.result
     reviewed = []
+    public_questions = {q["id"]: q for q in questions(version.content)}
     for q in version.content["questions"]:
         explanation = q["explanation"]
-        reviewed.append({"id": q["id"], "stem": q["stem"], "options": q["options"],
+        accepted = q.get("accepted_answers", [q["answer"]])
+        reviewed.append({**public_questions[q["id"]],
                          "correctOption": q["answer"], "chosenOption": attempt.answers.get(q["id"]),
+                         "correctOptions": accepted,
+                         "isCorrect": attempt.answers.get(q["id"]) in accepted,
                          "explanation": explanation["why_correct"],
                          "alternatives": explanation["alternatives"], "evidence": explanation["evidence"]})
-    correct = sum(q["chosenOption"] == q["correctOption"] for q in reviewed)
+    correct = sum(q["isCorrect"] for q in reviewed)
     unanswered = sum(q["chosenOption"] is None for q in reviewed)
     end = min(now, attempt.ends_at)
     # Only newly graded, account-owned, non-empty valid answers certify a day.
