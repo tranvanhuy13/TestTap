@@ -94,7 +94,7 @@ def process(content, root, persist):
     executable = engine()
     previous = {(page.get("file"), page.get("source_page")): page
                 for page in content.get("pages", []) if not page["error"]}
-    content["errors"] = []
+    content["errors"] = list(content.get("download_errors", []))
     pages = []
     for file in content["files"]:
         try:

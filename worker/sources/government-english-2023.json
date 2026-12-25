@@ -1,0 +1,12 @@
+{
+  "id": "government-english-2023",
+  "name": "Báo Chính phủ — Tiếng Anh 2023 / 401",
+  "category": "official",
+  "source_role": "primary",
+  "adapter": "article-401-v1",
+  "allowed_hosts": ["xaydungchinhsach.chinhphu.vn", "xdcs.cdnchinhphu.vn"],
+  "seed_urls": ["https://xaydungchinhsach.chinhphu.vn/thi-tot-nghiep-thpt-nam-2023-de-thi-mon-tieng-anh-va-goi-y-loi-giai-119230629185515019.htm"],
+  "download_allowed": false,
+  "rights_evidence": "",
+  "notes": "Adapter riêng: 4 ảnh đề 401 và bảng đáp án; OCR rồi đối chiếu. Bảng nhiều mã cần kiểm tra cột 401 và đính chính 5/7/2023. Không tự xuất bản."
+}

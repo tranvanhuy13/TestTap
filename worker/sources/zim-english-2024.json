@@ -1,0 +1,12 @@
+{
+  "id": "zim-english-2024",
+  "name": "ZIM — Tiếng Anh 2024 / 401",
+  "category": "official",
+  "source_role": "secondary",
+  "adapter": "article-401-v1",
+  "allowed_hosts": ["zim.vn", "media.zim.vn"],
+  "seed_urls": ["https://zim.vn/giai-de-tieng-anh-thpt-quoc-gia-2024"],
+  "download_allowed": false,
+  "rights_evidence": "",
+  "notes": "Adapter riêng: ảnh đề, ảnh đáp án và HTML lời giải. Đây là nguồn tham khảo, không phải đơn vị công bố chính thức. Đáp án ứng viên cần đối chiếu; không tự xuất bản."
+}
