@@ -5,7 +5,7 @@ Hai bộ ảnh đề và bảng đáp án do chủ dự án cung cấp, xử lý
 ## Contract bổ sung
 
 - Câu hỏi public có `passage` đúng `passage_id`, rỗng khi câu không dùng đoạn đọc; giữ `Attempt.passage` tổng hợp để tương thích client cũ. API không trả answer/accepted_answers/lời giải trước nộp.
-- `formatting.stem_underlines` và `formatting.option_underlines` là danh sách đoạn chữ cần gạch chân. React dựng text/u an toàn, không diễn giải HTML từ file nhập. Phần chữ gạch chân trong stem khớp nguyên từ; phần phát âm trong lựa chọn có thể là ký tự con.
+- `formatting.stem_underlines` và `formatting.option_underlines` là danh sách đoạn chữ cần gạch chân. React dựng text/u an toàn, không diễn giải HTML từ file nhập. Phần chữ gạch chân trong stem khớp nguyên từ; phần phát âm trong lựa chọn có thể là ký tự con, gạch chân lần xuất hiện đầu của mỗi đoạn chỉ định để không gạch chân thêm chữ t cuối trong artist.
 - `accepted_answers` tùy chọn trong JSON nội bộ: người làm vẫn chọn một lựa chọn; chỉ cần thuộc tập này là đúng. Nếu thiếu, dùng answer cũ. Validator kiểm tra tập không rỗng, không trùng, có answer chính và mọi phần tử là option hợp lệ.
 - Sau nộp trả `correctOptions` và `isCorrect`; kết quả cũ thiếu các trường mới vẫn hiển thị được. Filter/màu trên màn kết quả dùng mọi lựa chọn được công nhận. Snapshot đã chấm giữ nguyên.
 - Bỏ giới hạn một passage của validator sau khi đã bổ sung ánh xạ từng câu. Giữ kiểm tra source/review/hash, quyền lượt làm, thời gian và nộp lặp.
