@@ -1,113 +1,132 @@
-name: Deploy OCI App
+name: Deploy VPS API
 
 on:
+  workflow_run:
+    workflows: [CI]
+    branches: [develop]
+    types: [completed]
   workflow_dispatch:
-    inputs:
-      image_tag:
-        description: "Image tag to deploy (leave empty to build current commit SHA)"
-        required: false
-        default: ""
 
 permissions:
   contents: read
+  actions: read
   packages: write
 
 concurrency:
-  group: deploy-oci-prod
+  group: deploy-vps-production
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build & Push ARM64 Image (GHCR)
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 15
-    outputs:
-      image: ${{ steps.meta.outputs.image }}
-    steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          persist-credentials: false
-
-      - id: meta
-        name: Resolve image reference
-        shell: bash
-        run: |
-          OWNER_LOWER="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
-          TAG="${{ inputs.image_tag }}"
-          if [ -z "$TAG" ]; then
-            TAG="sha-${GITHUB_SHA::12}"
-          fi
-          echo "image=ghcr.io/${OWNER_LOWER}/testtap:${TAG}" >> "$GITHUB_OUTPUT"
-
-      - name: Log in to GHCR
-        if: inputs.image_tag == ''
-        shell: bash
-        env:
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
-
-      - name: Build and push ARM64 image
-        if: inputs.image_tag == ''
-        shell: bash
-        env:
-          IMAGE: ${{ steps.meta.outputs.image }}
-        run: |
-          docker build --platform linux/arm64 --target runtime -t "$IMAGE" .
-          docker push "$IMAGE"
-
   deploy:
-    name: Deploy to OCI VM App (testtap-app)
-    needs: build
+    name: Deploy tested develop to VPS (no database)
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'develop' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 30
     environment: production
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VPS_HOST: ${{ vars.VPS_HOST }}
+      VPS_USER: ${{ vars.VPS_USER }}
     steps:
+      - name: Select current develop only after successful push CI
+        id: revision
+        env:
+          REPOSITORY: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          TRIGGER_SHA: ${{ github.event.workflow_run.head_sha }}
+          TRIGGER_REF: ${{ github.ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == workflow_dispatch && "$TRIGGER_REF" != refs/heads/develop ]]; then
+            echo 'Manual deployment is only supported from develop.' >&2
+            exit 1
+          fi
+          sha=$(gh api "repos/$REPOSITORY/commits/develop" --jq .sha)
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+          if [[ "$EVENT_NAME" == workflow_run && "$TRIGGER_SHA" != "$sha" ]]; then
+            echo 'A newer develop commit exists; skipping stale deployment.'
+            echo 'deploy=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          conclusion=$(gh api --method GET "repos/$REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f branch=develop -f event=push -f head_sha="$sha" -f per_page=1 \
+            --jq '.workflow_runs[0] | select(.status == "completed") | .conclusion')
+          [[ "$conclusion" == success ]] || { echo 'Successful push CI is required.' >&2; exit 1; }
+          printf 'sha=%s\ndeploy=true\n' "$sha" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        if: steps.revision.outputs.deploy == 'true'
         with:
+          ref: ${{ steps.revision.outputs.sha }}
           persist-credentials: false
 
-      - name: Prepare SSH key and pinned host key
-        shell: bash
+      - name: Build AMD64 image on GitHub and push to GHCR
+        if: steps.revision.outputs.deploy == 'true'
+        id: image
         env:
-          OCI_SSH_PRIVATE_KEY: ${{ secrets.OCI_SSH_PRIVATE_KEY }}
-          OCI_APP_KNOWN_HOSTS: ${{ secrets.OCI_APP_KNOWN_HOSTS }}
-        run: |
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "$OCI_SSH_PRIVATE_KEY" > ~/.ssh/id_oci
-          chmod 600 ~/.ssh/id_oci
-          printf '%s\n' "$OCI_APP_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          chmod 644 ~/.ssh/known_hosts
-
-      - name: Sync compose & Caddyfile and roll out VM App
+          RELEASE_SHA: ${{ steps.revision.outputs.sha }}
+          REGISTRY_TOKEN: ${{ github.token }}
         shell: bash
-        env:
-          OCI_APP_HOST: ${{ secrets.OCI_APP_HOST }}
-          OCI_APP_USER: ${{ secrets.OCI_APP_USER }}
-          IMAGE: ${{ needs.build.outputs.image }}
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GHCR_USER: ${{ github.actor }}
         run: |
-          scp -i ~/.ssh/id_oci -o StrictHostKeyChecking=yes \
-            deploy/compose.app.yml deploy/Caddyfile \
-            "${OCI_APP_USER}@${OCI_APP_HOST}:/opt/testtap/deploy/"
-
-          ssh -i ~/.ssh/id_oci -o StrictHostKeyChecking=yes "${OCI_APP_USER}@${OCI_APP_HOST}" \
-            "IMAGE='$IMAGE' GHCR_USER='$GHCR_USER' GHCR_TOKEN='$GHCR_TOKEN' bash -s" <<'REMOTE'
           set -euo pipefail
-          cd /opt/testtap/deploy
-          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
-          export TESTTAP_IMAGE="$IMAGE"
-          docker compose -f compose.app.yml pull api expiry-worker
-          docker compose -f compose.app.yml --profile ops run --rm migrate
-          docker compose -f compose.app.yml up -d --remove-orphans api expiry-worker caddy
-          for i in $(seq 1 15); do
-            if curl -fsS http://127.0.0.1:8080/api/health/ready >/dev/null; then
-              echo "Healthcheck ready OK"
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "Healthcheck failed" >&2
-          docker compose -f compose.app.yml logs --tail=50 api
-          exit 1
-          REMOTE
+          export DOCKER_CONFIG="$RUNNER_TEMP/testtap-registry"
+          install -d -m 700 "$DOCKER_CONFIG"
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          image="ghcr.io/tranvanhuy13/testtap-api:sha-$RELEASE_SHA"
+          docker build --platform linux/amd64 --target runtime \
+            --label "org.opencontainers.image.revision=$RELEASE_SHA" \
+            --label 'org.opencontainers.image.source=https://github.com/tranvanhuy13/TestTap' \
+            -t "$image" .
+          docker push "$image"
+          reference=$(docker image inspect "$image" --format '{{index .RepoDigests 0}}')
+          [[ "$reference" =~ ^ghcr.io/tranvanhuy13/testtap-api@sha256:[a-f0-9]{64}$ ]]
+          echo "digest=${reference##*@}" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare dedicated SSH identity and trusted host keys
+        if: steps.revision.outputs.deploy == 'true'
+        env:
+          VPS_CI_SSH_KEY: ${{ secrets.VPS_CI_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$VPS_CI_SSH_KEY" && test -n "$VPS_KNOWN_HOSTS"
+          [[ "$VPS_HOST" == 161.248.147.14 && "$VPS_USER" == deploy ]]
+          install -d -m 700 "$RUNNER_TEMP/testtap-ssh"
+          umask 077
+          printf '%s\n' "$VPS_CI_SSH_KEY" > "$RUNNER_TEMP/testtap-ssh/id_ed25519"
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > "$RUNNER_TEMP/testtap-ssh/known_hosts"
+          ssh-keygen -F "$VPS_HOST" -f "$RUNNER_TEMP/testtap-ssh/known_hosts" >/dev/null
+
+      - name: Trigger VPS pull, candidate healthcheck and traffic switch
+        if: steps.revision.outputs.deploy == 'true'
+        env:
+          RELEASE_SHA: ${{ steps.revision.outputs.sha }}
+          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
+          REGISTRY_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s' "$REGISTRY_TOKEN" | ssh -i "$RUNNER_TEMP/testtap-ssh/id_ed25519" \
+            -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/testtap-ssh/known_hosts" \
+            -o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=4 \
+            "$VPS_USER@$VPS_HOST" "deploy $RELEASE_SHA $IMAGE_DIGEST $GITHUB_ACTOR"
+          printf 'Backend `%s` image `%s`: pulled, healthy, traffic switched; no DB/worker.\n' \
+            "$RELEASE_SHA" "$IMAGE_DIGEST" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove ephemeral SSH files
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/testtap-ssh/id_ed25519" "$RUNNER_TEMP/testtap-ssh/known_hosts"
+
+      - name: Remove runner registry credentials
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/testtap-registry/config.json"

@@ -1,0 +1,149 @@
+"""Exercise traffic-switch order and recovery without touching production Docker."""
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+DIRECTORY = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(DIRECTORY))
+spec = importlib.util.spec_from_file_location('blue_green', DIRECTORY / 'blue_green.py')
+bg = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(bg)
+SHA = 'a' * 40
+IMAGE = 'ghcr.io/tranvanhuy13/testtap-api@sha256:' + 'b' * 64
+
+
+@unittest.skipIf(sys.platform == 'win32', 'Linux symlink/traffic lifecycle; exercised in Linux CI')
+class BlueGreenTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.release = self.root / 'releases' / ('ci-' + SHA + '-fixture')
+        (self.release / 'deploy/vps').mkdir(parents=True)
+        for name in ('Caddyfile.web', 'gateway.caddy'):
+            (self.release / 'deploy/vps' / name).write_text((DIRECTORY / name).read_text())
+        self.shared = self.root / 'shared'
+        (self.shared / 'edge/sites').mkdir(parents=True)
+        (self.shared / 'app.env').write_text('DATABASE_URL=\nAPP_ORIGIN=https://testtap.io.vn\nCOOKIE_SECURE=true\n')
+        (self.shared / 'gateway.env').write_text('TESTTAP_GATEWAY_TOKEN=' + 'c' * 64)
+        self.old = dict(container='testtap-old', sha='d' * 40, image='old-image', release=str(self.root / 'old'))
+        (self.shared / 'active-api.json').write_text(json.dumps(self.old))
+        (self.shared / 'edge/Caddyfile').write_text('old-main')
+        (self.shared / 'edge/sites/gateway.caddy').write_text('old-gateway')
+        self.events = []
+        self.fail = None
+        self.remote_sha = SHA
+        self.metadata = dict(Architecture='amd64', Os='linux', Config={'Labels': {'org.opencontainers.image.revision': SHA}})
+        self.deployer = bg.Deployer(self.root, self.release, SHA, IMAGE)
+        self.patchers = [patch.object(bg, 'run', side_effect=self.command),
+                         patch.object(bg, 'probe', side_effect=self.probe),
+                         patch.object(bg.time, 'sleep', side_effect=lambda n: self.events.append(('sleep', n)))]
+        for item in self.patchers:
+            item.start()
+            self.addCleanup(item.stop)
+
+    def command(self, *args, **kwargs):
+        self.events.append(args)
+        if self.fail and self.fail(args):
+            raise subprocess.CalledProcessError(1, args)
+        if args[:3] == ('docker', 'image', 'inspect'):
+            return json.dumps([self.metadata])
+        if args[:2] == ('docker', 'inspect'):
+            return json.dumps([{'State': {'Running': True, 'Health': {'Status': 'healthy'}}}])
+        if args[:2] == ('git', 'ls-remote'):
+            return self.remote_sha + '\trefs/heads/develop'
+        return ''
+
+    def probe(self, origin, token, revision):
+        self.events.append(('probe', revision))
+
+    def test_pull_then_start_then_switch_probe_drain_and_drop_old(self):
+        self.deployer.deploy()
+        positions = {key: next(i for i,x in enumerate(self.events) if x[:len(key)] == key)
+                     for key in [('docker','pull'),('docker','run'),('docker','exec',bg.EDGE,'caddy','reload'),
+                                 ('probe',SHA),('sleep',35),('docker','stop'),('docker','rm',self.old['container'])]}
+        self.assertEqual(list(positions.values()), sorted(positions.values()))
+        self.assertEqual(json.loads((self.shared / 'active-api.json').read_text())['image'], IMAGE)
+        self.assertEqual((self.root / 'current').resolve(), self.release)
+        self.assertFalse((self.shared / 'pending-api.json').exists())
+        self.assertFalse(any(x[:2] == ('docker','build') for x in self.events))
+        start = next(x for x in self.events if x[:2] == ('docker','run'))
+        self.assertNotIn('-p',start)
+        self.assertNotIn('--publish',start)
+        self.assertEqual(start[-1],IMAGE)
+
+    def test_pull_failure_keeps_old_traffic(self):
+        self.fail = lambda a: a[:2] == ('docker','pull')
+        with self.assertRaises(subprocess.CalledProcessError): self.deployer.deploy()
+        self.assertEqual((self.shared / 'edge/Caddyfile').read_text(), 'old-main')
+        self.assertFalse(any(x[:2] == ('docker','stop') for x in self.events))
+
+    def test_wrong_image_revision_never_starts_candidate(self):
+        self.metadata['Config']['Labels']['org.opencontainers.image.revision'] = 'f' * 40
+        with self.assertRaisesRegex(RuntimeError, 'revision'): self.deployer.deploy()
+        self.assertFalse(any(x[:2] == ('docker','run') for x in self.events))
+
+    def test_wrong_architecture_never_starts_candidate(self):
+        self.metadata['Architecture'] = 'arm64'
+        with self.assertRaisesRegex(RuntimeError, 'amd64'): self.deployer.deploy()
+
+    def test_failed_candidate_health_never_switches(self):
+        with patch.object(self.deployer,'healthy',side_effect=RuntimeError('unhealthy')):
+            with self.assertRaisesRegex(RuntimeError,'unhealthy'): self.deployer.deploy()
+        self.assertFalse(any('reload' in x or x[:2] == ('docker','stop') for x in self.events))
+        self.assertIn(('docker','rm','-f',self.deployer.candidate), self.events)
+
+    def test_stale_commit_after_pull_never_switches(self):
+        self.remote_sha = 'e' * 40
+        with self.assertRaisesRegex(RuntimeError,'Newer develop'): self.deployer.deploy()
+        self.assertFalse(any('reload' in x or x[:2] == ('docker','stop') for x in self.events))
+
+    def test_failed_post_switch_probe_restores_old_before_removing_candidate(self):
+        def fail_new(origin, token, revision):
+            self.events.append(('probe',revision))
+            if revision == SHA: raise RuntimeError('new route failed')
+        with patch.object(bg,'probe',side_effect=fail_new):
+            with self.assertRaisesRegex(RuntimeError,'new route'): self.deployer.deploy()
+        self.assertEqual((self.shared / 'edge/Caddyfile').read_text(),'old-main')
+        self.assertLess(self.events.index(('probe',self.old['sha'])),
+                        self.events.index(('docker','rm','-f',self.deployer.candidate)))
+        self.assertFalse(any(x[:2] == ('docker','stop') for x in self.events))
+
+    def test_failed_rollback_preserves_both_containers_and_journal(self):
+        with patch.object(bg,'probe',side_effect=RuntimeError('gateway failed')):
+            with self.assertRaisesRegex(RuntimeError,'gateway failed'): self.deployer.deploy()
+        self.assertTrue((self.shared / 'pending-api.json').exists())
+        self.assertFalse(any(x[:2] in [('docker','stop'),('docker','rm')] for x in self.events))
+
+    def test_interrupted_switch_recovered_before_next_pull(self):
+        pending = dict(old=self.old,main='old-main',gateway='old-gateway',candidate='testtap-pending')
+        (self.shared / 'pending-api.json').write_text(json.dumps(pending))
+        self.deployer.deploy()
+        self.assertLess(self.events.index(('probe',self.old['sha'])), self.events.index(('docker','pull',IMAGE)))
+        self.assertIn(('docker','rm','-f','testtap-pending'),self.events)
+
+    def test_database_guard_prevents_even_pull(self):
+        path = self.shared / 'app.env'
+        path.write_text(path.read_text().replace('DATABASE_URL=','DATABASE_URL=mysql://fixture'))
+        with self.assertRaisesRegex(RuntimeError,'no-database'): self.deployer.deploy()
+        self.assertEqual(self.events,[])
+
+    def test_cleanup_failure_does_not_rollback_successful_switch(self):
+        self.fail = lambda a: a[:2] == ('docker','stop')
+        self.deployer.deploy()
+        self.assertEqual(json.loads((self.shared / 'active-api.json').read_text())['sha'],SHA)
+
+    def test_render_changes_both_listeners_and_uses_private_admin(self):
+        main, gateway = bg.render(self.release,'testtap-candidate',SHA)
+        self.assertIn('admin unix//run/caddy-admin.sock',main)
+        self.assertNotIn('api:8000',main+gateway)
+        self.assertIn('testtap-candidate:8000',main)
+        self.assertIn('X-TestTap-Release '+SHA,gateway)
+
+
+if __name__ == '__main__': unittest.main()

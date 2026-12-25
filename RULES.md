@@ -1,5 +1,12 @@
 # Quy tắc đơn giản
 
+## Triển khai VPS và Vercel (quyền ngày 22–24/12/2026)
+
+- Đích backend hiện hành là VPS `161.248.147.14`, frontend public vẫn Vercel `testtap.io.vn`; `api.testtap.io.vn` trỏ VPS. Giữ CNAME gốc Vercel. Chưa triển khai database, migration hoặc worker; dự kiến Aiven for MySQL sau, không tự tạo/mua dịch vụ.
+- Được cấu hình và triển khai ứng dụng tại VPS, tự động hóa từ `develop` theo yêu cầu chủ dự án. Không tự merge, đổi bảo vệ nhánh, thay/xóa OCI, apply/destroy Terraform, đổi quota/killswitch hoặc mua dịch vụ trả phí.
+- Giữ secret ngoài Git/log; không dùng SSH key cá nhân trong CI. Pinned host keys, forced-command CI key, chỉ deploy SHA hiện tại của develop sau push CI xanh; không chạy mã PR/fork với production secrets. Chỉ chạy API/Caddy trong giai đoạn không DB; readiness phải 503 đúng thực tế.
+- Bảo toàn project Compose/volume và release trước; không `down -v`, không tự dọn dữ liệu/image. Tách deploy App khỏi DB. Rollback lỗi App không thay backup/restore DB. Hướng dẫn/giới hạn tại `deploy/vps/README.md`; trạng thái thật tại `docs/engineering/vps-deployment.md`.
+
 ## Hạ tầng OCI (cập nhật theo PR #26 và #27 ngày 20/12/2026)
 
 Nguồn thay đổi: [PR #26 — refactor deployment infra](https://github.com/tranvanhuy13/TestTap/pull/26) và [PR #27 — sửa khai báo provider trong module](https://github.com/tranvanhuy13/TestTap/pull/27), đều đã merge. Áp dụng quy tắc dưới đây cho thay đổi infra; hướng dẫn vận hành tại [oracle-deployment.md](docs/engineering/oracle-deployment.md). Mã đã merge không chứng minh tài nguyên, quota, HTTPS, backup hoặc ứng dụng đang hoạt động trên OCI; kết luận vận hành phải có bằng chứng tại thời điểm kiểm tra.

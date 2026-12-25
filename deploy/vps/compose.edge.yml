@@ -1,0 +1,27 @@
+name: testtap-vps-web
+services:
+  caddy:
+    image: sha256:bcf827a02d06eeb4e25a21ebaef430be535b865899b1d81a73990531192c05f8
+    pull_policy: never
+    restart: unless-stopped
+    mem_limit: 128m
+    env_file: ["${TESTTAP_SHARED_DIR:-/home/deploy/testtap/shared}/gateway.env"]
+    ports:
+      - 127.0.0.1:8080:8080
+      - 80:80
+      - 443:443
+      - 443:443/udp
+    volumes:
+      - ${TESTTAP_SHARED_DIR:-/home/deploy/testtap/shared}/edge:/etc/caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+networks:
+  default:
+    external: true
+    name: testtap-vps-web_default
+volumes:
+  caddy_data:
+  caddy_config:

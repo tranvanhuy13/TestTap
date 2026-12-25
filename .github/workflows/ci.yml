@@ -229,9 +229,36 @@ jobs:
           name: document-review
           retention-days: 14
           path: artifacts/document-review/
+  vps:
+    name: VPS deployment checks (no database)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Verify release guards, rollback and gateway probes
+        run: |
+          bash -n deploy/vps/ci-entrypoint.sh
+          bash -n deploy/vps/tests/caddy_switch.sh
+          python3 -m unittest discover -s deploy/vps/tests -v
+          bash deploy/vps/tests/caddy_switch.sh
+      - name: Validate no-database Compose and public gateway
+        run: |
+          shared=$(mktemp -d)
+          printf 'DATABASE_URL=\nAPP_ORIGIN=https://testtap.io.vn\nCOOKIE_SECURE=true\n' > "$shared/app.env"
+          printf 'TESTTAP_GATEWAY_TOKEN=ci-validation-placeholder\n' > "$shared/gateway.env"
+          RELEASE_SHA=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa TESTTAP_SHARED_DIR="$shared" \
+              docker compose -f deploy/vps/compose.edge.yml config --quiet
+          mkdir -p "$shared/caddy/sites"
+          sed 's|admin off|admin unix//run/caddy-admin.sock|' deploy/vps/Caddyfile.web > "$shared/caddy/Caddyfile"
+          cp deploy/vps/gateway.caddy "$shared/caddy/sites/gateway.caddy"
+          docker run --rm -e TESTTAP_GATEWAY_TOKEN=ci-validation-placeholder \
+            -v "$shared/caddy:/etc/caddy:ro" caddy:2.9-alpine \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
   summary:
     name: CI summary
-    needs: [scope, build, test, backend, oracle, documents]
+    needs: [scope, build, test, backend, oracle, documents, vps]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -245,11 +272,13 @@ jobs:
           BACKEND: ${{ needs.backend.result }}
           ORACLE: ${{ needs.oracle.result }}
           DOCUMENTS: ${{ needs.documents.result }}
+          VPS: ${{ needs.vps.result }}
         run: |
           test "$SCOPE" = success
           test "$BACKEND" = success
           test "$ORACLE" = success
           test "$DOCUMENTS" = success
+          test "$VPS" = success
           if test "$FRONTEND" = true; then
             test "$BUILD" = success
             test "$TEST" = success
