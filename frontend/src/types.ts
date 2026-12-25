@@ -5,7 +5,10 @@ export interface Exam {
   subject?: string; version?: number
 }
 export interface Choice { id: string; text: string }
-export interface Question { id: string; stem: string; options: Choice[] }
+export interface Question {
+  id: string; stem: string; options: Choice[]; passage?: string
+  formatting?: { stem_underlines?: string[]; option_underlines?: Record<string, string[]> }
+}
 export interface Attempt {
   accountOwned?: boolean
   id: string; exam: Exam; passage: string; questions: Question[]
@@ -13,6 +16,7 @@ export interface Attempt {
 }
 export interface ReviewedQuestion extends Question {
   correctOption: string; chosenOption: string | null
+  correctOptions?: string[]; isCorrect?: boolean
   explanation: string; alternatives: Record<string, string>; evidence: string
 }
 export interface Result {

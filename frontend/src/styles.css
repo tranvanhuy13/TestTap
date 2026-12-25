@@ -88,3 +88,5 @@
 }
 
 @media(max-width:760px){.main-nav-admin{gap:12px;justify-content:space-between}}
+
+.question-pane h2,.review-question h2{white-space:pre-line}.question-pane u,.review-question u{text-underline-offset:3px;text-decoration-thickness:1.5px}

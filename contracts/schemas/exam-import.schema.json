@@ -75,6 +75,14 @@
         "options": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/option"}},
         "statements": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/option"}},
         "answer": {},
+        "accepted_answers": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "formatting": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "stem_underlines": {"type": "array", "items": {"type": "string", "minLength": 1}},
+            "option_underlines": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string", "minLength": 1}}}
+          }
+        },
         "explanation": {
           "type": "object", "additionalProperties": false,
           "required": ["status", "why_correct", "alternatives", "evidence"],

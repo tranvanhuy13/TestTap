@@ -31,20 +31,27 @@ def validate_publication(package):
     ids = [q["id"] for q in package["questions"]]
     if len(ids) != len(set(ids)) or len(passages) != len(set(passages)):
         raise ValueError("ID câu hỏi hoặc đoạn đọc trùng.")
-    # Existing web contract has one passage; reject ambiguous mapping until extended.
-    if len(passages) > 1:
-        raise ValueError("Contract web hiện chỉ hỗ trợ tối đa một đoạn đọc.")
     for q in package["questions"]:
         if q["type"] != "single_choice":
             raise ValueError("MVP chỉ hỗ trợ câu một đáp án đúng.")
         options = [o["id"] for o in q["options"]]
         if len(options) != len(set(options)) or q["answer"] not in options:
             raise ValueError("Lựa chọn hoặc đáp án không hợp lệ.")
+        accepted = q.get("accepted_answers", [q["answer"]])
+        if q["answer"] not in accepted or not set(accepted).issubset(options):
+            raise ValueError("Đáp án được chấp nhận không hợp lệ.")
         if q["passage_id"] is not None and q["passage_id"] not in passages:
             raise ValueError("Thiếu đoạn đọc tham chiếu.")
+        formatting = q.get("formatting", {})
+        if any(fragment not in q["stem"] for fragment in formatting.get("stem_underlines", [])):
+            raise ValueError("Phần gạch chân không có trong câu hỏi.")
+        option_text = {o["id"]: o["text"] for o in q["options"]}
+        for option_id, fragments in formatting.get("option_underlines", {}).items():
+            if option_id not in option_text or any(fragment not in option_text[option_id] for fragment in fragments):
+                raise ValueError("Phần gạch chân không có trong lựa chọn.")
         if q["explanation"]["status"] != "approved":
             raise ValueError("Lời giải chưa được duyệt.")
-        if not set(q["explanation"]["alternatives"]).issubset(set(options) - {q["answer"]}):
+        if not set(q["explanation"]["alternatives"]).issubset(set(options) - set(accepted)):
             raise ValueError("Lời giải lựa chọn không hợp lệ.")
 
 
