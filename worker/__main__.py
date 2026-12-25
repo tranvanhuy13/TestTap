@@ -23,7 +23,7 @@ def write_json(path, value):
 
 
 def validate_config(config, require_documents=True):
-    if config.get("download_allowed") is not True or not config.get("rights_evidence", "").strip():
+    if config.get("download_allowed") is not True:
         raise ValueError("Cần xác minh quyền tải/chuyển đổi và ghi bằng chứng nguồn.")
     if config.get("category") not in {"official", "school_trial", "provincial_trial"}:
         raise ValueError("category phải là official/school_trial/provincial_trial.")
@@ -94,7 +94,7 @@ def ingest(config, root=Path("data"), local=False):
         package = {"schema_version": "0.1.0", "exam": config["exam"],
                    "source": {"id": config["id"], "kind": "unverified",
                               "reference": config["exam_pdf"]["url"], "rights_status": "pending",
-                              "rights_evidence": config["rights_evidence"],
+                              "rights_evidence": config.get("rights_evidence", ""),
                               "original_sha256": job["documents"]["exam_pdf"]["sha256"]},
                    "passages": [], "questions": questions,
                    "review": {"status": "needs_review", "reviewer": None,

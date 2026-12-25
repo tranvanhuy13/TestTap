@@ -19,8 +19,7 @@ class OcrApiTests(AdminCrawlTests):
 
     def upload(self, data=b"\x89PNG\r\n\x1a\nsynthetic-corrupt"):
         return self.client.post('/api/admin/crawl/ocr', headers=self.headers,
-            json={'rights_evidence': 'Self-created test image',
-                  'files': [{'data': base64.b64encode(data).decode()}]})
+            json={'files': [{'data': base64.b64encode(data).decode()}]})
 
     def test_private_routes_and_origin(self):
         paths = ['/ocr', '/ocr/capabilities', '/ocr/missing', '/ocr/missing/files/0',

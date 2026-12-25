@@ -31,3 +31,9 @@ Hàng đợi OCR lưu MySQL, file riêng tư ở `<root>/ocr/<uuid>`, chung gi�
 ## Giới hạn nghiệm thu
 
 Đã có OCR thật tiếng Việt/Anh, PNG và PDF hai trang, file hỏng và giữ trang tốt. API test quyền/Origin, chống trùng, lưu sửa/TXT/chuyển duyệt và worker persistence dùng ảnh tự tạo; mock engine chỉ bổ sung cho test API, không dùng trong sản phẩm. UI screenshot API fixture, không xác nhận Google thật. Chưa nghiệm thu nguồn PDF thật có quyền, cảm ứng vật lý, upload production, quota lưu trữ, hard timeout decoder hoặc crash recovery tự động. Chưa có trình biên tập JSON đề từ bản nháp text; bước xuất bản vẫn dùng quy trình JSON đã duyệt hiện hữu.
+
+## Cập nhật tác vụ theo URL
+
+Crawl admin yêu cầu `page_url` HTTPS thuộc host nguồn đã chọn. Mỗi request tạo một tác vụ cho đúng URL đó; max_pages cố định 1. Worker chỉ đọc trang này, liệt kê liên kết có đuôi .pdf và không tải trang HTML/PDF liên kết khi discovery. Các URL PDF không có đuôi .pdf chưa được nhận diện trong chế độ này. Robots và kiểm tra địa chỉ/host vẫn áp dụng. Request giống nhau đang active vẫn chống trùng; URL khác là job khác.
+
+Bỏ trường căn cứ bắt buộc ở UI crawl/OCR. API vẫn nhận rights_evidence tùy chọn (mặc định rỗng, tối đa 4000 ký tự) để giữ tương thích dữ liệu; không tự tạo bằng chứng hay đổi trạng thái quyền/duyệt/xuất bản. Cặp PDF vẫn cần đáp án đúng mã và validator trước xuất bản.

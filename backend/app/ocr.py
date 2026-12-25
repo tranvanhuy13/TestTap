@@ -66,9 +66,9 @@ def ocr_router(sessions, authorize):
                 raise HTTPException(413, "Yêu cầu vượt 70 MiB truyền tải.")
         try:
             body = json.loads(payload)
-            rights = body["rights_evidence"].strip()
+            rights = body.get("rights_evidence", "").strip()
             files = body["files"]
-            if not 10 <= len(rights) <= 4000 or not 1 <= len(files) <= MAX_FILES:
+            if len(rights) > 4000 or not 1 <= len(files) <= MAX_FILES:
                 raise ValueError()
             decoded = [base64.b64decode(file["data"], validate=True) for file in files]
             if any(not data or len(data) > MAX_BYTES for data in decoded) or sum(map(len, decoded)) > MAX_TOTAL:
@@ -77,7 +77,7 @@ def ocr_router(sessions, authorize):
         except HTTPException:
             raise
         except (ValueError, KeyError, TypeError):
-            raise HTTPException(422, "File, dữ liệu base64 hoặc căn cứ quyền sử dụng không hợp lệ.") from None
+            raise HTTPException(422, "File, dữ liệu base64 không hợp lệ.") from None
         queue = JobQueue(root())
         queue.jobs.mkdir(parents=True, exist_ok=True)
         lock = queue.jobs / ".enqueue-lock"

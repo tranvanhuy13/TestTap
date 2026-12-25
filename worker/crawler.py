@@ -88,7 +88,7 @@ class Crawler:
             self.delay = max(self.delay, rate.seconds / rate.requests)
         return self._request(url, self.max_bytes)
 
-    def discover(self, seeds, max_pages=10, progress=None):
+    def discover(self, seeds, max_pages=10, progress=None, single_page=False):
         queue, visited, pdfs = list(seeds), set(), []
         while queue and len(visited) < max_pages:
             url = queue.pop(0).split("#")[0]
@@ -107,6 +107,12 @@ class Crawler:
             parser.feed(body.decode("utf-8", errors="replace"))
             for value in parser.urls:
                 target = urljoin(url, value).split("#")[0]
+                if single_page:
+                    parsed_target = urlsplit(target)
+                    if (parsed_target.scheme == "https" and parsed_target.hostname in self.hosts
+                            and parsed_target.path.lower().endswith(".pdf")):
+                        pdfs.append(target)
+                    continue
                 if urlsplit(target).hostname in self.hosts and target not in visited and target not in queue:
                     queue.append(target)
                     if len(queue) >= 500:

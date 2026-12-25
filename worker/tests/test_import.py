@@ -101,6 +101,18 @@ class ParserTests(unittest.TestCase):
 
 
 class CrawlTests(unittest.TestCase):
+    def test_single_page_extracts_pdf_links_without_following_html(self):
+        crawler = Crawler(['school.example.edu.vn'])
+        try:
+            with patch.object(crawler, 'fetch', return_value=(
+                    b'<a href="/paper.pdf">PDF</a><a href="/another-page">next</a>', 'text/html')) as fetch:
+                self.assertEqual(crawler.discover(['https://school.example.edu.vn/page'],
+                                                 1, single_page=True),
+                                 ['https://school.example.edu.vn/paper.pdf'])
+                fetch.assert_called_once_with('https://school.example.edu.vn/page')
+        finally:
+            crawler.close()
+
     def setUp(self):
         self.crawler = Crawler(['school.example.edu.vn'])
         self.address = patch('worker.crawler.socket.getaddrinfo', return_value=[

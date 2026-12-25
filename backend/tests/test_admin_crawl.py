@@ -42,7 +42,7 @@ class AdminCrawlTests(unittest.TestCase):
         self.addCleanup(self.client.close)
         self.headers = {"Origin": "http://127.0.0.1:5173"}
         self.body = {"source_id": "vqa-official-answers-2025", "command": "discover",
-                     "rights_evidence": "Synthetic permission evidence", "max_pages": 2}
+                     "page_url": "https://vqa.moet.gov.vn/synthetic", "max_pages": 1}
 
     def post(self, body=None):
         return self.client.post("/api/admin/crawl/jobs", json=body or self.body, headers=self.headers)
@@ -67,7 +67,7 @@ class AdminCrawlTests(unittest.TestCase):
     def test_page_has_existing_form_without_key_and_api_requires_live_role(self):
         response = self.client.get('/admin/crawl')
         self.assertEqual(response.status_code, 200)
-        for element in ('source', 'command', 'rights', 'pages', 'exam-url', 'answer-url', 'count', 'metadata'):
+        for element in ('source', 'command', 'page-url', 'exam-url', 'answer-url', 'count', 'metadata'):
             self.assertIn(f'id="{element}"', response.text)
         self.assertNotIn('id="token"', response.text)
         self.assertNotIn('Authorization', response.text)
@@ -102,7 +102,7 @@ class AdminCrawlTests(unittest.TestCase):
                                        headers=self.headers).json()["result"], result["result"])
 
     def test_invalid_sources_limits_and_origins(self):
-        for change in ({"source_id": "unknown"}, {"rights_evidence": " " * 20},
+        for change in ({"source_id": "unknown"}, {"page_url": "https://evil.invalid/page"},
                        {"max_pages": 100}, {"allowed_hosts": ["localhost"]},
                        {"command": "ingest", "exam_pdf": "https://localhost/a.pdf",
                         "answer_pdf": "https://vqa.moet.gov.vn/a.pdf"}):
