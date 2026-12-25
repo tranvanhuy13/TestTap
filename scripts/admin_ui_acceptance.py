@@ -233,7 +233,7 @@ def main():
         call('wait','--fn',"document.getElementById('ocr-text').disabled")
         assert state['ocr']['status'] == 'text_review'
         checks.append('OCR unavailable upload lock; completed page preview, rotation/zoom, separate original/edit, confirmation and text review using fixtures')
-        from worker.site_adapters import ZIM_URL
+        ZIM_URL = json.loads((ROOT / 'worker/sources/zim-english-2024.json').read_text(encoding='utf-8'))['seed_urls'][0]
         state['catalog'] = [{'id': 'zim-english-2024', 'name': 'ZIM adapter — API FIXTURE',
                              'adapter': 'article-401-v1', 'seed_urls': [ZIM_URL], 'notes': 'Synthetic UI only'}]
         state['ocr']['site_import'] = {'page_url': ZIM_URL, 'adapter_version': 'article-401-v1',
