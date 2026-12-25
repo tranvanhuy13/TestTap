@@ -149,7 +149,7 @@ def main():
         call('click', 'nav a[href="/admin/crawl"]')
         call('wait', '#workspace', '--state', 'visible')
         assert evaluate("!document.getElementById('token')")
-        assert evaluate("document.querySelectorAll('#crawl select,#crawl input,#crawl textarea').length === 8")
+        assert evaluate("document.querySelectorAll('#crawl select,#crawl input,#crawl textarea').length === 7")
         if args.screenshots:
             call('screenshot', '--full', str(output / 'crawl-mobile-fixture.png'))
             call('set', 'viewport', '1440', '1000')
@@ -157,12 +157,13 @@ def main():
         call('select', '#command', 'ingest')
         assert evaluate("document.getElementById('metadata').required && !document.getElementById('ingest').hidden")
         call('select', '#command', 'discover')
-        call('fill', '#rights', 'Synthetic test permission evidence')
+        call('fill', '#page-url', 'https://example.test/page')
         call('click', '#submit')
         call('wait', '--fn', "!document.getElementById('submit').disabled")
         assert state['submitted']['command'] == 'discover'
         assert state['submitted']['source_id'] == 'synthetic'
-        assert state['submitted']['max_pages'] == 10
+        assert state['submitted']['max_pages'] == 1
+        assert state['submitted']['page_url'] == 'https://example.test/page'
         checks.append('form fields, ingest toggle and discover payload preserved; no token control')
         call('select', '#command', 'ingest')
         call('fill', '#exam-url', 'https://example.test/exam.pdf')

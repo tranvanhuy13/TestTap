@@ -28,7 +28,13 @@ def prepare(body):
     if body["source_id"] not in registry:
         raise ValueError("Nguồn không nằm trong danh mục quản trị.")
     config = copy.deepcopy(registry[body["source_id"]])
-    config.update(download_allowed=True, rights_evidence=body["rights_evidence"].strip())
+    config.update(download_allowed=True, rights_evidence=body.get("rights_evidence", "").strip())
+    page_url = body["page_url"].strip()
+    parsed_page = urlsplit(page_url)
+    if (parsed_page.scheme != "https" or parsed_page.hostname not in config["allowed_hosts"]
+            or parsed_page.username or parsed_page.password or parsed_page.port not in {None, 443}):
+        raise ValueError("URL trang phải là HTTPS trên host nguồn đã chọn.")
+    config["seed_urls"] = [page_url.split("#")[0]]
     if body["command"] == "ingest":
         for role in ("exam_pdf", "answer_pdf"):
             url = body.get(role) or ""
@@ -157,7 +163,7 @@ class JobQueue:
                         write_json(path, job)
                     try:
                         job["result"] = {"pdf_urls": crawler.discover(
-                            job["config"]["seed_urls"], job["request"]["max_pages"], progress=progress)}
+                            job["config"]["seed_urls"], 1, progress=progress, single_page=True)}
                     finally:
                         crawler.close()
                     job["status"] = "discovered"

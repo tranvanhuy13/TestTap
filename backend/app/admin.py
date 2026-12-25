@@ -17,8 +17,9 @@ class CrawlBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     source_id: str = Field(min_length=1, max_length=128)
     command: Literal["discover", "ingest"] = "discover"
-    rights_evidence: str = Field(min_length=10, max_length=4000)
-    max_pages: int = Field(default=10, ge=1, le=20)
+    rights_evidence: str = Field(default="", max_length=4000)
+    page_url: str = Field(min_length=1, max_length=2000)
+    max_pages: int = Field(default=1, ge=1, le=1)
     exam_pdf: str | None = Field(default=None, max_length=2000)
     answer_pdf: str | None = Field(default=None, max_length=2000)
     expected_count: int | None = Field(default=None, ge=1, le=200)
