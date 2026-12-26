@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import type { KeyboardEvent } from 'react'
+import type { CSSProperties, KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarDays, Check, Clock3, Flame, Users } from 'lucide-react'
 import { ErrorState } from '../../components/UI'
@@ -73,8 +73,8 @@ function HeatCalendar({ start, end, today, selected, byDate, onSelect }: { start
     const target = next < start ? start : next > last ? last : next
     setFocused(target); refs.current.get(target)?.focus()
   }
-  return <div className="rhythm-calendar-layout"><div className="rhythm-weekday-axis" aria-hidden="true">{['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'].map(day => <span key={day}>{day}</span>)}</div><div className="rhythm-heat-scroll" tabIndex={0} role="region" aria-label="Lịch đầy đủ, cuộn ngang để xem các tháng"><div className="rhythm-month-grid">{months.map(({ month, dates }) => <section className="rhythm-month" key={month}><h3>Th {Number(month.slice(5))}/{month.slice(0, 4)}</h3><div className="rhythm-month-days" role="group" aria-label={`Tháng ${month}`}>{Array.from({ length: weekday(dates[0]) }, (_, index) => <span key={`pad-${index}`} />)}{dates.map(date => {
+  return <div className="rhythm-calendar-layout" style={{ '--month-count': months.length } as CSSProperties}><div className="rhythm-weekday-axis" aria-hidden="true">{['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'].map(day => <span key={day}>{day}</span>)}</div><div className="rhythm-heat-calendar" role="region" aria-label="Lịch học đầy đủ theo tháng"><div className="rhythm-month-grid">{months.map(({ month, dates }) => <section className="rhythm-month" key={month}><h3><span className="rhythm-month-label-long">Tháng</span><span className="rhythm-month-label-short">Th</span> {Number(month.slice(5))}</h3><div className="rhythm-month-body"><div className="rhythm-month-axis" aria-hidden="true">{weekdays.map(day => <span key={day}>{day}</span>)}</div><div className="rhythm-month-days" role="group" aria-label={`Tháng ${Number(month.slice(5))} năm ${month.slice(0, 4)}`}>{Array.from({ length: weekday(dates[0]) }, (_, index) => <span key={`pad-${index}`} />)}{dates.map(date => {
     const seconds = date > today ? 0 : secondsFor(byDate.get(date))
     return <button key={date} ref={node => { if (node) refs.current.set(date, node); else refs.current.delete(date) }} type="button" disabled={date > today} tabIndex={date === active ? 0 : -1} aria-pressed={selected === date} aria-controls="day-title" aria-label={`${longDate(date)}: ${minutesLabel(seconds)}, ${completedFor(byDate.get(date))} bài hoàn thành hợp lệ`} data-date={date} className={`heat-level-${heatLevel(seconds)} ${selected === date ? 'heat-selected' : ''}`} onFocus={() => setFocused(date)} onKeyDown={event => navigate(event, date)} onClick={() => onSelect(date)} title={`${longDate(date)} · ${minutesLabel(seconds)}`} />
-  })}</div></section>)}</div></div></div>
+  })}</div></div></section>)}</div></div></div>
 }

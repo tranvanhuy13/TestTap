@@ -127,6 +127,18 @@ def main():
 
     def assert_no_overflow():
         assert evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Page overflows horizontally'
+        assert evaluate("""(() => {
+          const calendar = document.querySelector('.rhythm-heat-calendar');
+          const grid = document.querySelector('.rhythm-month-grid');
+          if (!calendar || !grid) return false;
+          const bounds = calendar.getBoundingClientRect();
+          return calendar.scrollWidth <= calendar.clientWidth && grid.scrollWidth <= grid.clientWidth + 1
+            && [...document.querySelectorAll('[data-date]')].every(button => {
+              const box = button.getBoundingClientRect();
+              return box.width > 0 && box.height > 0 && box.left >= bounds.left && box.right <= bounds.right + 1;
+            });
+        })()"""), 'Every calendar day must fit without a horizontal scrollbar or clipped months'
+        assert evaluate("[...document.querySelectorAll('.rhythm-month h3')].every(h => /^Th(?:áng)? \\d{1,2}$/.test(h.innerText))"), 'Month headings must omit years'
 
     def populated():
         state['scenario'] = 'populated'
@@ -180,7 +192,7 @@ def main():
         call('set', 'viewport', '390', '844')
         assert evaluate("document.querySelectorAll('[data-date]').length === 366")
         assert_no_overflow()
-        picture('rhythm-current-390', 390, 844, 'Mobile full Current calendar, horizontal scroll')
+        picture('rhythm-current-390', 390, 844, 'Mobile full calendar, wrapped months, no horizontal scroll')
         call('select', '.rhythm-calendar-heading select', '2024')
         wait_text('2024-01-01')
         assert evaluate("document.querySelectorAll('[data-date]').length === 366 && !!document.querySelector('[data-date=\"2024-02-29\"]')")
@@ -221,7 +233,7 @@ def main():
         assert evaluate("!document.querySelector('.rhythm-tabs')")
         assert evaluate("document.querySelector('.rhythm-calendar').getBoundingClientRect().top < document.querySelector('.progress-overview-title').getBoundingClientRect().top")
         assert evaluate("document.querySelectorAll('.rhythm-weekday-axis span').length === 7 && document.querySelector('.rhythm-calendar-heading select').selectedOptions[0].textContent === 'Hiện tại'")
-        checks.append('Combined overview keeps filters below the heatmap, with five columns and no weekday labels')
+        checks.append('Combined overview keeps filters below the compact heatmap; month-only headings, weekday axis and all dates visible without horizontal scrolling')
 
         state['role'] = 'admin'
         call('set', 'viewport', '1440', '1000')
