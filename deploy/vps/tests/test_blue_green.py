@@ -17,6 +17,24 @@ SHA = 'a' * 40
 IMAGE = 'ghcr.io/tranvanhuy13/testtap-api@sha256:' + 'b' * 64
 
 
+class CandidateReadinessTests(unittest.TestCase):
+    def test_database_failure_explains_offline_migration_without_running_it(self):
+        deployer = bg.Deployer(Path('fixture-root'), Path('fixture-release'), SHA, IMAGE)
+        deployer.database_ready = True
+
+        def command(*args, **kwargs):
+            if args[:2] == ('docker', 'inspect'):
+                return json.dumps([{'State': {'Running': True, 'Health': {'Status': 'healthy'}}}])
+            if '/api/health/ready' in str(args):
+                raise subprocess.CalledProcessError(1, args)
+
+        with patch.object(bg, 'run', side_effect=command) as run:
+            with self.assertRaisesRegex(RuntimeError, 'traffic unchanged.*migration offline') as error:
+                deployer.healthy()
+        self.assertIsInstance(error.exception.__cause__, subprocess.CalledProcessError)
+        self.assertFalse(any('migrate' in call.args for call in run.call_args_list))
+
+
 @unittest.skipIf(sys.platform == 'win32', 'Linux symlink/traffic lifecycle; exercised in Linux CI')
 class BlueGreenTests(unittest.TestCase):
     def setUp(self):
@@ -153,9 +171,12 @@ class BlueGreenTests(unittest.TestCase):
         path.write_text(path.read_text().replace('DATABASE_URL=',
                         'DATABASE_URL=sqlite:////var/lib/testtap/testtap.sqlite'))
         self.fail = lambda a: a[:2] == ('docker', 'exec') and '/api/health/ready' in str(a)
-        with self.assertRaises(subprocess.CalledProcessError):
+        with self.assertRaisesRegex(RuntimeError, 'readiness failed.*migration offline'):
             self.deployer.deploy()
         self.assertFalse(any('reload' in event for event in self.events))
+        self.assertFalse(any(event[:2] == ('docker', 'stop') for event in self.events))
+        self.assertFalse(any('migrate' in event for event in self.events))
+        self.assertIn(('docker', 'rm', '-f', self.deployer.candidate), self.events)
 
     def test_sqlite_rollback_probes_previous_database_mode(self):
         path = self.shared / 'app.env'

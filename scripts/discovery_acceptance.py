@@ -130,9 +130,23 @@ def main():
         browser("set", "viewport", "390", "844")
         assert evaluate("document.documentElement.scrollWidth === innerWidth")
         browser("screenshot", str(out / "real-api-390.png"), "--full")
+        # Exercise the operator command against QA only; owned history stays in DB.
+        subprocess.run([sys.executable, "-m", "backend.app.cli", "withdraw-exam", "discovery-qa-0"],
+            cwd=ROOT, env={**env, "DATABASE_URL": "sqlite:///" + db.resolve().as_posix()}, check=True, **flags)
+        with httpx.Client(base_url="http://127.0.0.1:5193", timeout=10, trust_env=False) as client:
+            assert len(client.get('/api/exams').json()) == 2
+            assert client.get('/api/exams/discovery-qa-0').status_code == 404
+            assert client.post('/api/attempts', json={'examId': 'discovery-qa-0'}).status_code == 404
+            for period in ('day', 'week', 'all'):
+                assert [r['attemptCount'] for r in client.get('/api/exams/popular', params={'period': period}).json()['items']] == [3, 2]
+        browser("open", "http://127.0.0.1:5193")
+        browser("wait", "--fn", "document.querySelectorAll('.popular-list li').length === 2")
+        browser("set", "viewport", "1440", "1000")
+        browser("screenshot", str(out / "withdrawn-api-1440.png"), "--full")
         result = {"source": "real FastAPI and isolated SQLite", "auth": "guest; no Google session created", "seed": "self-authored sample; 9 actual HTTP starts",
             "periodCounts": counts, "unauthenticatedPrivateStatus": private_statuses,
-            "viewports": ["1440x1000", "390x844"], "tabKeyboard": True, "mobileOverflow": False}
+            "viewports": ["1440x1000", "390x844"], "tabKeyboard": True, "mobileOverflow": False,
+            "withdrawal": {"catalogCount": 2, "remainingCounts": [3, 2], "detailStatus": 404, "startStatus": 404}}
         (out / "acceptance.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
         print("Real FastAPI discovery acceptance PASS; 3 periods, guest permissions, keyboard and 2 viewports.")
     finally:

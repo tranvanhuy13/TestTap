@@ -14,7 +14,8 @@ from sqlalchemy import delete, event, inspect, select, text
 from sqlalchemy.orm import Session, sessionmaker, with_loader_criteria
 
 from app.auth import digest
-from app.database import ArchivedExamStarts, Attempt, AuthSession, ExamVersion, RecentExamView, User, database
+from app.database import ArchivedExamStarts, Attempt, AuthSession, ExamVersion, RecentExamView, User, WithdrawnExam, database
+from app.catalog import withdraw_exam
 from app.exam_discovery import period_bounds
 from app.importer import content_hash, publish
 from app.main import create_app
@@ -55,6 +56,7 @@ class DiscoveryTests(unittest.TestCase):
 
     def tearDown(self):
         with self.factory.begin() as session:
+            session.execute(delete(WithdrawnExam).where(WithdrawnExam.exam_id.in_(self.exam_ids)))
             session.execute(delete(RecentExamView).where(RecentExamView.user_id.in_(self.users)))
             session.execute(delete(ArchivedExamStarts).where(ArchivedExamStarts.exam_id.in_(self.exam_ids)))
             session.execute(delete(Attempt).where(Attempt.version_id.in_(self.version_ids)))
@@ -222,6 +224,38 @@ class DiscoveryTests(unittest.TestCase):
         self.now -= 1
         self.view()
         self.assertEqual(self.client.get("/api/me/recent-exams").json()["items"][0]["lastViewedAt"], "2027-01-04T05:00:00Z")
+
+    def test_withdrawal_hides_all_versions_but_preserves_owned_attempt(self):
+        self.login()
+        aid = self.attempt(user=self.users[0], ends=self.now + 300)
+        self.view()
+        with self.factory.begin() as session:
+            original = copy.deepcopy(session.get(ExamVersion, self.main_version).content)
+            withdraw_exam(session, self.main_id)
+        with self.factory.begin() as session:
+            withdraw_exam(session, self.main_id)
+        self.publish("main", version=2)
+        migrate(self.engine)
+        self.assertNotIn(self.main_id, [e["id"] for e in self.client.get('/api/exams').json()])
+        self.assertEqual(self.client.get('/api/exams/' + self.main_id).status_code, 404)
+        self.assertEqual(self.client.post('/api/attempts', json={'examId': self.main_id}).status_code, 404)
+        self.assertEqual(self.view().status_code, 404)
+        self.assertEqual(self.client.get('/api/me/recent-exams').json()['items'], [])
+        for period in ('day', 'week', 'all'):
+            self.assertNotIn(self.main_id, [r['exam']['id'] for r in self.client.get(
+                '/api/exams/popular', params={'period': period}).json()['items']])
+        self.assertEqual(self.client.get('/api/attempts/' + aid).status_code, 200)
+        result = self.client.post('/api/attempts/' + aid + '/submit')
+        self.assertEqual(result.status_code, 200)
+        with self.factory() as session:
+            self.assertEqual(session.get(ExamVersion, self.main_version).content, original)
+            self.assertIsNotNone(session.get(Attempt, aid).result)
+
+    def test_withdrawal_unknown_exam_does_not_create_marker(self):
+        with self.assertRaises(ValueError), self.factory.begin() as session:
+            withdraw_exam(session, self.prefix + '-missing')
+        with self.factory() as session:
+            self.assertIsNone(session.get(WithdrawnExam, self.prefix + '-missing'))
 
     def test_concurrent_recent_inserts_and_pruning_remain_unique(self):
         ids = [self.publish(f"parallel-{i:02}")[0] for i in range(22)]

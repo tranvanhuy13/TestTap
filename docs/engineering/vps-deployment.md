@@ -1,3 +1,15 @@
+# Khôi phục #43 và gỡ đề mẫu — 26/12/2026
+
+Deploy `51922504548` lần đầu lỗi readiness candidate vì SQLite runtime còn 9 bảng, thiếu `recent_exam_views` và `archived_exam_starts`. Candidate bị dọn trước switch; active `535e12f` vẫn healthy và không pending journal. Đây là thiếu bước migration vận hành; pipeline không tự nâng schema.
+
+Operator lấy deploy lock, thử migration hai lần trên bản sao QA từ image GitHub của `350645d`; checksum nội dung 9 bảng cũ giữ nguyên, integrity/khóa ngoại đạt. Sau đó dừng API cũ để ngừng ghi, backup SQLite API quyền 600 tại `/var/lib/testtap/before-discovery-20261226T083932594992.sqlite`, migrate runtime, kiểm tra cùng các bất biến và khởi động lại API cũ. Bản `before-discovery-20261226T083909008787.sqlite` là QA đã migrate, không phải backup schema cũ.
+
+Rerun CD cùng SHA đã SUCCESS. Active/current cùng `350645db14b6e206b195bcfda793f4ed3a9b88da`, image GitHub `sha256:7d8325a2d735ef6169fbde4ce63792e4cab44e587b0c83c133677266779936dc`, database_ready=true; API mới healthy, API cũ đã dọn, không journal. Sáu probe gateway đúng revision đạt trước/sau drain. Qua Vercel live/ready và popular day/week/all đều 200; API cá nhân chưa đăng nhập trả 401. Ảnh production agent-browser ở 1440×1000/ngày và 390×844/tổng đã kiểm tra; không tạo lượt thi hoặc phiên Google cho nghiệm thu này.
+
+#43 đã merge vào develop. Remote `feature/exam-discovery-api` đã xóa và đọc lại sau kiểm tra SHA không có commit mới, không PR mở phụ thuộc; worktree local giữ bằng chứng. Bản cải thiện thông báo readiness, runbook và gỡ đề mẫu theo yêu cầu tiếp theo nằm ở nhánh `bugfix/discovery-production-schema`, chưa merge/deploy. Google OAuth, nộp bài production và backup tự động chưa nghiệm thu.
+
+Theo yêu cầu gỡ đề mẫu tiếp theo, đã xác minh đúng ID/title `original-demo-001`. Dưới deploy lock, dừng API, backup SQLite mới `/var/lib/testtap/before-withdraw-fixture-20261226T084601580428.sqlite` quyền 600, tạo bảng `withdrawn_exams` và một marker đúng ID; checksum 11 bảng trước đó giữ nguyên, integrity/khóa ngoại đạt. API active đã khởi động lại. Schema có 12 bảng, sẵn sàng trước deploy mới. App #43 chưa biết marker nên **đề vẫn hiển thị cho tới khi PR lọc publication được merge/deploy**; chưa tuyên bố đã gỡ trên UI production.
+
 # Recovery #41 và kích hoạt SQLite — 26/12/2026
 
 Cloudflare hiện proxy API host; User-Agent mặc định `Python-urllib/3.12` bị 403/error 1010, trong khi curl và User-Agent nhận diện TestTap trả đúng 404. Deploy run `51891437747` lỗi ở smoke sau switch và cả rollback. Đã áp bản vá User-Agent vào script của release #41, giữ bản gốc, recovery dưới deploy lock rồi triển khai lại đúng image GitHub đã CI xanh. 22 unit test Linux đạt; status/body/revision và token/admin vẫn được kiểm tra.

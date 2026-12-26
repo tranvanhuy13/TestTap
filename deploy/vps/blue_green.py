@@ -78,9 +78,18 @@ class Deployer:
                     "import json,urllib.request,urllib.error; "
                     "assert json.load(urllib.request.urlopen('http://127.0.0.1:8000/api/health/live'))['status']=='alive'")
                 if self.database_ready:
-                    run('docker', 'exec', self.candidate, 'python', '-c',
-                        "import json,urllib.request; "
-                        "assert json.load(urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready'))['status']=='ready'")
+                    try:
+                        run('docker', 'exec', self.candidate, 'python', '-c',
+                            "import json,urllib.request; "
+                            "assert json.load(urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready'))['status']=='ready'")
+                    except subprocess.CalledProcessError as error:
+                        raise RuntimeError(
+                            'Candidate database readiness failed; traffic unchanged. '
+                            'Check database connectivity and schema. For a schema upgrade, '
+                            'stop writers, back up SQLite and run the tested migration offline '
+                            'before retrying deploy; see docs/engineering/sqlite-temporary.md. '
+                            'The deploy pipeline does not migrate automatically.'
+                        ) from error
                 return
             if not state.get('Running'):
                 break

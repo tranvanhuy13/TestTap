@@ -10,12 +10,14 @@ from .service import expire_attempts
 
 def main():
     parser = argparse.ArgumentParser(description="Công cụ nội bộ TestTap")
-    parser.add_argument("command", choices=["init-db", "migrate", "hash", "publish", "expire", "worker", "cleanup-guests"])
+    parser.add_argument("command", choices=["init-db", "migrate", "withdraw-exam", "hash", "publish", "expire", "worker", "cleanup-guests"])
     parser.add_argument("file", nargs="?")
     parser.add_argument("--apply", action="store_true", help="Execute guest cleanup; default is dry-run")
     parser.add_argument("--batch-size", type=int, default=100)
     parser.add_argument("--after", help="Continue after next_cursor from the previous batch")
     args = parser.parse_args()
+    if args.command == "withdraw-exam" and not args.file:
+        parser.error("Cần ID đề cần gỡ.")
     if args.command in {"hash", "publish"}:
         if not args.file:
             parser.error("Cần đường dẫn package JSON nội bộ.")
@@ -30,6 +32,11 @@ def main():
         elif args.command == "migrate":
             from .migrations import migrate
             migrate(engine)
+        elif args.command == "withdraw-exam":
+            from .catalog import withdraw_exam
+            with factory.begin() as session:
+                withdraw_exam(session, args.file)
+            print("Đã gỡ đề khỏi thư viện; giữ nguyên lịch sử lượt làm.")
         elif args.command == "publish":
             print(publish(factory, package))
         elif args.command == "expire":
