@@ -12,5 +12,5 @@ export function selectedNavigation(pathname: string, search: string): string {
 export function isNavigationSelected(target: string, pathname: string, search: string): boolean {
   if (pathname === '/login' && !accountPaths.has(new URLSearchParams(search).get('next') ?? '')) return false
   const selected = selectedNavigation(pathname, search)
-  return target === '/admin' ? selected.startsWith('/admin/') && selected !== '/admin/crawl' : selected === target
+  return target === '/admin' ? selected.startsWith('/admin/') : selected === target
 }

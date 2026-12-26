@@ -19,10 +19,16 @@ test('generic login and external return paths do not highlight a content tab', (
 test('admin taskbar and normal navigation use exact allowlisted destinations', () => {
   for (const path of ['/admin/members', '/admin/results', '/admin/activity', '/admin/crawl']) {
     assert.equal(accountDestination(path), path)
-    assert.equal(isNavigationSelected('/admin', path, ''), path !== '/admin/crawl')
+    assert.equal(isNavigationSelected('/admin', path, ''), true)
     assert.equal(isNavigationSelected('/admin/crawl', path, ''), path === '/admin/crawl')
   }
   assert.equal(isNavigationSelected('/history', '/history', ''), true)
   assert.equal(isNavigationSelected('/', '/', ''), true)
   assert.equal(isNavigationSelected('/', '/exams/sample', ''), false)
+})
+
+test('crawl stays under the admin tab, including the login return destination', () => {
+  assert.equal(isNavigationSelected('/admin', '/login', '?next=%2Fadmin%2Fcrawl'), true)
+  assert.equal(isNavigationSelected('/', '/admin/crawl', ''), false)
+  assert.equal(isNavigationSelected('/history', '/admin/crawl', ''), false)
 })
