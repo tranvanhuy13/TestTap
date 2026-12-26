@@ -1,6 +1,7 @@
 import os
 
-from sqlalchemy import JSON, Float, ForeignKey, Integer, String, UniqueConstraint, create_engine
+from sqlalchemy import JSON, Float, ForeignKey, Integer, String, UniqueConstraint, create_engine, event
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 
@@ -91,11 +92,27 @@ class StudyStream(Base):
 
 
 def database(url=None):
-    runtime = url is None
     url = url or os.environ.get("DATABASE_URL")
     if not url:
         raise RuntimeError("Cần cấu hình DATABASE_URL; xem backend/README.md.")
-    if runtime and not url.startswith("mysql+pymysql://"):
-        raise RuntimeError("Ứng dụng TestTap chỉ sử dụng MySQL (mysql+pymysql://).")
-    engine = create_engine(url, pool_pre_ping=True)
+    driver = make_url(url).drivername
+    if driver not in {"mysql+pymysql", "sqlite", "sqlite+pysqlite"}:
+        raise RuntimeError("DATABASE_URL phải dùng MySQL/PyMySQL hoặc SQLite.")
+    options = {"connect_args": {"timeout": 30, "check_same_thread": False}} if driver.startswith("sqlite") else {}
+    engine = create_engine(url, pool_pre_ping=True, hide_parameters=True, **options)
+    if engine.dialect.name == "sqlite":
+        @event.listens_for(engine, "connect")
+        def configure_sqlite(connection, _):
+            connection.isolation_level = None
+            cursor = connection.cursor()
+            cursor.execute("PRAGMA foreign_keys=ON")
+            cursor.execute("PRAGMA busy_timeout=30000")
+            cursor.close()
+
+        @event.listens_for(engine, "begin")
+        def begin_sqlite(connection):
+            # SQLite ignores SELECT FOR UPDATE. Acquire the writer reservation before
+            # reading so concurrent answer saves, submissions and OAuth consumption
+            # cannot act on stale state. This deliberately serializes transactions.
+            connection.exec_driver_sql("BEGIN IMMEDIATE")
     return engine, sessionmaker(engine, expire_on_commit=False)

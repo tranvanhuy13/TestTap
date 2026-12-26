@@ -1,3 +1,7 @@
+# SQLite tạm thời — cập nhật 26/12/2026
+
+Chủ dự án đã thay giai đoạn không DB bằng SQLite tạm thời. Xem [runbook migration](../../docs/engineering/sqlite-temporary.md). Pipeline nhận URL trống hoặc đúng `sqlite:////var/lib/testtap/testtap.sqlite`, không tự migrate/seed. Candidate SQLite phải ready trước switch; probe và rollback theo database_ready trong state. Các mục no-database bên dưới giữ làm lịch sử. Chưa tuyên bố rollout production từ mã PR.
+
 # GitHub build → GHCR → VPS pull → chuyển traffic
 
 Thiết kế ngày 25/12/2026 thay phương án build trên VPS trước đây. Frontend giữ trên Vercel (`testtap.io.vn`); backend tại `api.testtap.io.vn` trên VPS `161.248.147.14`. **Chưa triển khai DB, migration hoặc worker**; dự kiến Aiven MySQL sau, không tự tạo dịch vụ. OCI giữ nguyên.
