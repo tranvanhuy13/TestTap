@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { api } from './api'
@@ -13,32 +13,66 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [sessionExpired, setSessionExpired] = useState(false)
   const [loading, setLoading] = useState(true), [error, setError] = useState(''), [revision, setRevision] = useState(0)
+  const resolved = useRef(false), pending = useRef(false)
+  const currentUser = useRef<User | null>(null)
+  const activeRequest = useRef<AbortController | null>(null)
+  const refresh = useCallback(() => {
+    if (pending.current) return
+    pending.current = true
+    setRevision(value => value + 1)
+  }, [])
   useEffect(() => {
     const controller = new AbortController()
-    setLoading(true); setError('')
+    activeRequest.current = controller
+    pending.current = true
+    // Only initial verification blocks the route. Revalidation must not unmount it.
+    if (!resolved.current) { setLoading(true); setError('') }
     api.me(controller.signal).then(({ user }) => {
-      if (!controller.signal.aborted) { setUser(user); if (user) setSessionExpired(false) }
+      if (!controller.signal.aborted) {
+        if (currentUser.current && !user) setSessionExpired(true)
+        currentUser.current = user
+        resolved.current = true
+        setUser(user); setError('')
+        if (user) setSessionExpired(false)
+      }
     }).catch((error: unknown) => {
-      if (!controller.signal.aborted) { setUser(null); setError(error instanceof Error ? error.message : 'Không thể kiểm tra phiên đăng nhập.') }
-    }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
-    return () => controller.abort()
+      // A transport failure is not proof that a previously verified session expired.
+      if (!controller.signal.aborted && !resolved.current) {
+        setUser(null); setError(error instanceof Error ? error.message : 'Không thể kiểm tra phiên đăng nhập.')
+      }
+    }).finally(() => {
+      if (!controller.signal.aborted) { pending.current = false; setLoading(false) }
+    })
+    return () => { controller.abort(); pending.current = false }
   }, [revision])
   useEffect(() => {
-    const refresh = () => setRevision(value => value + 1)
-    const expired = () => { setUser(null); setSessionExpired(true); refresh() }
-    const visible = () => { if (document.visibilityState === 'visible') refresh() }
-    window.addEventListener('focus', refresh)
+    let lastResume = -Infinity
+    const expired = () => {
+      // Invalidate any older /me response so it cannot restore rejected account data.
+      activeRequest.current?.abort()
+      pending.current = false; resolved.current = true; currentUser.current = null
+      setUser(null); setSessionExpired(true); setError(''); setLoading(false)
+    }
+    const visible = () => {
+      if (document.visibilityState !== 'visible' || pending.current) return
+      const now = performance.now()
+      if (now - lastResume < 300) return
+      lastResume = now
+      refresh()
+    }
+    window.addEventListener('focus', visible)
     document.addEventListener('visibilitychange', visible)
     window.addEventListener('testtap:unauthorized', expired)
-    return () => { window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', visible); window.removeEventListener('testtap:unauthorized', expired) }
-  }, [])
+    return () => { window.removeEventListener('focus', visible); document.removeEventListener('visibilitychange', visible); window.removeEventListener('testtap:unauthorized', expired) }
+  }, [refresh])
   async function logout() {
     await api.logout()
+    activeRequest.current?.abort()
     setUser(null)
     // Reload removes account results and pending requests held by every mounted component.
     window.location.assign('/')
   }
-  return <AuthContext.Provider value={{ user, sessionExpired, loading, error, refresh: () => setRevision(value => value + 1), logout }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ user, sessionExpired, loading, error, refresh, logout }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth() {
