@@ -28,7 +28,7 @@ function RhythmContent({ data, period, onPeriod }: { data: StudyRhythmData; peri
   const summary = data.summary ?? summarize(days, today)
   const currentYear = Number(today.slice(0, 4))
   const { start, end } = calendarRange(today, period)
-  const periodLabel = period === 'current' ? 'Current' : `Năm ${period}`
+  const periodLabel = period === 'current' ? 'Hiện tại' : `Năm ${period}`
   const [selected, setSelected] = useState(end > today ? today : end)
   const byDate = new Map(days.map(day => [day.date, day]))
   const rangeDays = days.filter(day => day.date >= start && day.date <= end && day.date <= today)
@@ -41,6 +41,10 @@ function RhythmContent({ data, period, onPeriod }: { data: StudyRhythmData; peri
   const detailRef = useRef<HTMLElement>(null)
   function selectDay(date: string) { setSelected(date) }
   return <>
+    <section className="rhythm-card rhythm-calendar" aria-labelledby="calendar-title"><div className="rhythm-calendar-heading"><div><h2 id="calendar-title">Lịch học của bạn</h2><p>{start} – {end} · UTC+7 · {calendarDays(start, end).length} ngày</p></div><label>Khoảng thời gian<select value={period} onChange={event => onPeriod(event.target.value)}><option value="current">Hiện tại</option>{[...new Set([currentYear, currentYear - 1, currentYear - 2, ...(data.availableYears ?? [])])].sort((a,b)=>b-a).map(value => <option key={value} value={value}>{value}</option>)}</select></label></div>
+      <HeatCalendar start={start} end={end} today={today} selected={selected} byDate={byDate} onSelect={selectDay} />
+      <ul className="rhythm-legend" aria-label="Thời gian học theo màu">{['0 phút', '1–14 phút', '15–29 phút', '30–59 phút', '≥60 phút'].map((label, level) => <li key={label}><i className={`heat-level-${level}`} aria-hidden="true" />{label}</li>)}</ul><p>Màu chỉ thể hiện thời gian làm bài, không đánh giá chất lượng học. Hoạt động dưới 1 phút dùng mức màu đầu.</p><p>Ngày tương lai để trống. Chạm hoặc chọn ngày; dùng phím mũi tên để di chuyển, Home/End để đến đầu/cuối hàng, Enter/Space để xem.</p>
+    </section>
     <div className="rhythm-metrics" aria-label="Chỉ số Nhịp học">
       {[
         { label: 'Ngày học tuần này', value: `${summary.learned} ngày`, note: 'Thứ Hai – Chủ nhật · Tuần hiện tại', icon: CalendarDays },
@@ -51,10 +55,6 @@ function RhythmContent({ data, period, onPeriod }: { data: StudyRhythmData; peri
     </div>
     {!hasData ? <div className="rhythm-empty"><h2>Mỗi bài hoàn thành là một bước tiến</h2><p>Chưa có hoạt động được ghi nhận trong khoảng này. Hoàn thành một bài luyện hợp lệ để ghi nhận ngày học.</p><Link className="button button-primary" to="/">Chọn bài luyện tập</Link></div> : null}
     <section className="rhythm-week" aria-labelledby="week-title"><div><h2 id="week-title">Tuần này bạn đã học {summary.learned} ngày</h2><p className="rhythm-secondary">Streak: {summary.streak} ngày · Kỷ lục: {summary.best} ngày</p><div className="rhythm-week-days">{summary.weekDays.map((date, index) => <div key={date}><span>{weekdays[index]}</span><button disabled={date > today} className={completedFor(byDate.get(date)) ? 'is-complete' : ''} aria-label={`${longDate(date)}: ${completedFor(byDate.get(date))} bài hoàn thành`} aria-pressed={selected === date} onClick={() => { selectDay(date); detailRef.current?.focus() }}>{date.slice(-2)}{completedFor(byDate.get(date)) ? <Check size={12} aria-hidden="true" /> : null}</button></div>)}</div><p className="rhythm-secondary">Dấu ✓: ngày có ít nhất một bài hoàn thành hợp lệ.</p></div><div><p><strong>Hôm nay: {minutesLabel(secondsFor(todayDay))} · {completedFor(todayDay)} bài hoàn thành</strong></p><p>Một bài vừa sức, một bước tiến. Nghỉ một ngày không xóa lịch sử học.</p><Link className="button button-primary" to="/">Chọn bài luyện tập</Link></div></section>
-    <section className="rhythm-card rhythm-calendar" aria-labelledby="calendar-title"><div className="rhythm-calendar-heading"><div><h2 id="calendar-title">Lịch học của bạn</h2><p>{start} – {end} · UTC+7 · {calendarDays(start, end).length} ngày</p></div><label>Khoảng thời gian<select value={period} onChange={event => onPeriod(event.target.value)}><option value="current">Current</option>{[...new Set([currentYear, currentYear - 1, currentYear - 2, ...(data.availableYears ?? [])])].sort((a,b)=>b-a).map(value => <option key={value} value={value}>{value}</option>)}</select></label></div>
-      <HeatCalendar start={start} end={end} today={today} selected={selected} byDate={byDate} onSelect={selectDay} />
-      <ul className="rhythm-legend" aria-label="Thời gian học theo màu">{['0 phút', '1–14 phút', '15–29 phút', '30–59 phút', '≥60 phút'].map((label, level) => <li key={label}><i className={`heat-level-${level}`} aria-hidden="true" />{label}</li>)}</ul><p>Màu chỉ thể hiện thời gian làm bài, không đánh giá chất lượng học. Hoạt động dưới 1 phút dùng mức màu đầu.</p><p>Ngày tương lai để trống. Chạm hoặc chọn ngày; dùng phím mũi tên để di chuyển, Home/End để đến đầu/cuối tuần, Enter/Space để xem.</p>
-    </section>
     <div className="rhythm-details"><section ref={detailRef} tabIndex={-1} className="rhythm-card" aria-labelledby="day-title"><div aria-live="polite" aria-atomic="true"><h2 id="day-title">{longDate(selected)}</h2><strong className="rhythm-day-time">{minutesLabel(secondsFor(chosen))} làm bài</strong><p>{completedFor(chosen)} bài hoàn thành hợp lệ · {chosenActivities.filter(item => item.status === 'in-progress').length} bài đang làm</p></div>{!chosenActivities.length ? <p>Chưa có hoạt động làm bài trong ngày này.</p> : <ul className="rhythm-activities">{chosenActivities.map(item => <li key={item.id}><strong>{item.title}</strong><span>{minutesLabel(item.activeSeconds)} · {item.status === 'completed' ? item.validCompletion ? 'Đã hoàn thành hợp lệ' : 'Chưa đủ điều kiện ghi nhận ngày học' : item.status === 'ended' ? 'Đã kết thúc · Không tăng streak' : 'Đang làm trong ngày này'}</span></li>)}</ul>}<p className="rhythm-duet"><Users size={17} aria-hidden="true" />Duet <span>Sắp ra mắt</span></p></section><section className="rhythm-card rhythm-rules"><h2>Hai cách ghi nhận riêng biệt</h2><p><strong>Ngày học và streak:</strong> hoàn thành ít nhất một bài luyện hợp lệ, do server xác nhận.</p><p><strong>Thời gian học:</strong> thời gian làm bài chủ động, gồm cả bài đang làm. Chỉ mở website, xem thư viện hoặc kết quả không được tính.</p><p>Ngày có màu chưa chắc đã tăng streak. Hôm nay chưa hoàn thành bài vẫn giữ chuỗi kết thúc hôm qua đến hết ngày.</p><p>Chỉ đo khi tương tác trong bài luyện, tab hiển thị và có focus; dừng sau 60 giây không tương tác. Mất mạng không cộng bù. Mỗi tài khoản chỉ đo một tab cùng lúc.</p><p>Ngày theo UTC+7 · Tuần từ thứ Hai đến Chủ nhật. Áp dụng cho cả người dùng và admin theo tài khoản cá nhân.</p></section></div>
   </>
 }
@@ -66,15 +66,15 @@ function HeatCalendar({ start, end, today, selected, byDate, onSelect }: { start
   const active = focused >= start && focused <= last ? focused : selected >= start && selected <= last ? selected : start
   const refs = useRef(new Map<string, HTMLButtonElement>())
   function navigate(event: KeyboardEvent<HTMLButtonElement>, date: string) {
-    const delta = ({ ArrowUp: -7, ArrowDown: 7, ArrowLeft: -1, ArrowRight: 1, Home: -weekday(date), End: 6 - weekday(date) } as Record<string, number>)[event.key]
+    const delta = ({ ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7, Home: -weekday(date), End: 6 - weekday(date) } as Record<string, number>)[event.key]
     if (delta === undefined) return
     event.preventDefault()
     const next = shiftDay(date, delta)
     const target = next < start ? start : next > last ? last : next
     setFocused(target); refs.current.get(target)?.focus()
   }
-  return <div className="rhythm-heat-scroll" tabIndex={0} role="region" aria-label="Lịch đầy đủ, cuộn ngang để xem các tháng"><div className="rhythm-month-grid">{months.map(({ month, dates }) => <section className="rhythm-month" key={month}><h3>Th {Number(month.slice(5))}/{month.slice(0, 4)}</h3><div className="rhythm-month-weekdays" aria-hidden="true">{weekdays.map(day => <span key={day}>{day}</span>)}</div><div className="rhythm-month-days" role="group" aria-label={`Tháng ${month}`}>{Array.from({ length: weekday(dates[0]) }, (_, index) => <span key={`pad-${index}`} />)}{dates.map(date => {
+  return <div className="rhythm-calendar-layout"><div className="rhythm-weekday-axis" aria-hidden="true">{['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'].map(day => <span key={day}>{day}</span>)}</div><div className="rhythm-heat-scroll" tabIndex={0} role="region" aria-label="Lịch đầy đủ, cuộn ngang để xem các tháng"><div className="rhythm-month-grid">{months.map(({ month, dates }) => <section className="rhythm-month" key={month}><h3>Th {Number(month.slice(5))}/{month.slice(0, 4)}</h3><div className="rhythm-month-days" role="group" aria-label={`Tháng ${month}`}>{Array.from({ length: weekday(dates[0]) }, (_, index) => <span key={`pad-${index}`} />)}{dates.map(date => {
     const seconds = date > today ? 0 : secondsFor(byDate.get(date))
     return <button key={date} ref={node => { if (node) refs.current.set(date, node); else refs.current.delete(date) }} type="button" disabled={date > today} tabIndex={date === active ? 0 : -1} aria-pressed={selected === date} aria-controls="day-title" aria-label={`${longDate(date)}: ${minutesLabel(seconds)}, ${completedFor(byDate.get(date))} bài hoàn thành hợp lệ`} data-date={date} className={`heat-level-${heatLevel(seconds)} ${selected === date ? 'heat-selected' : ''}`} onFocus={() => setFocused(date)} onKeyDown={event => navigate(event, date)} onClick={() => onSelect(date)} title={`${longDate(date)} · ${minutesLabel(seconds)}`} />
-  })}</div></section>)}</div></div>
+  })}</div></section>)}</div></div></div>
 }

@@ -216,10 +216,12 @@ def main():
         populated()
         checks.append('Empty metrics, error, retry while error fixture remains active, recovery to populated')
 
-        call('click', '.rhythm-tabs a:first-child')
         wait_text('Chưa có kết quả trong khoảng này')
         assert evaluate("!!document.querySelector('.report-filters')")
-        checks.append('Overview tab and existing filters still work')
+        assert evaluate("!document.querySelector('.rhythm-tabs')")
+        assert evaluate("document.querySelector('.rhythm-calendar').getBoundingClientRect().top < document.querySelector('.progress-overview-title').getBoundingClientRect().top")
+        assert evaluate("document.querySelectorAll('.rhythm-weekday-axis span').length === 7 && document.querySelector('.rhythm-calendar-heading select').selectedOptions[0].textContent === 'Hiện tại'")
+        checks.append('Combined overview keeps filters below the heatmap, with five columns and no weekday labels')
 
         state['role'] = 'admin'
         call('set', 'viewport', '1440', '1000')

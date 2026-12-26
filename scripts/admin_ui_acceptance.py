@@ -4,6 +4,7 @@ Backend admin authorization is covered separately by MySQL integration tests.
 This fixture server only exercises rendering and interactions in the built UI.
 """
 import json
+import sys
 import os
 import argparse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -14,6 +15,8 @@ from urllib.parse import urlparse
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / 'backend')]
+from app.admin import crawl_html
 
 
 def main():
@@ -44,6 +47,17 @@ def main():
             if path == '/api/auth/me':
                 return self.reply({'user': None if state['role'] is None else {
                     'id': 'synthetic-ui', 'name': 'QA fixture', 'email': 'qa@example.test', 'role': state['role']}})
+            if path in {'/api/admin/crawl/workspace', '/__qa/crawl-fallback'}:
+                payload = crawl_html(embedded=path.endswith('/workspace')).encode()
+                if args.screenshots:
+                    # This isolated fixture page must not claim a real Google login.
+                    payload = payload.replace('Quản trị viên · Đã đăng nhập bằng Google'.encode(),
+                        'Quản trị viên · TEST UI bằng API fixture — không dùng Google OAuth'.encode())
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/html; charset=utf-8')
+                self.end_headers()
+                self.wfile.write(payload)
+                return
             if path.startswith('/api/admin/crawl/'):
                 if state['status'] != 200:
                     return self.reply({'message': 'Synthetic API failure'}, state['status'])
@@ -62,19 +76,12 @@ def main():
                                   if path.endswith('/sources') else state['jobs'])
             if path == '/api/exams':
                 return self.reply([])
-            if path == '/admin/crawl':
-                payload = (ROOT / 'backend/app/admin_crawl.html').read_bytes()
-                if args.screenshots:
-                    # This isolated fixture page must not claim a real Google login.
-                    payload = payload.replace('Quản trị viên · Đã đăng nhập bằng Google'.encode(),
-                        'Quản trị viên · TEST UI bằng API fixture — không dùng Google OAuth'.encode())
-                self.send_response(200)
-                self.send_header('Content-Type', 'text/html; charset=utf-8')
-                self.end_headers()
-                self.wfile.write(payload)
-                return
             if not path.startswith('/assets/'):
                 self.path = '/index.html'
+            if self.path == '/index.html':
+                payload = (ROOT / 'frontend/dist/index.html').read_text(encoding='utf-8').replace('<body>', '<body><div style="padding:10px 20px;background:#fff3cd;font:12px system-ui">UI TEST — API fixture tổng hợp, không đăng nhập Google thật</div>').encode()
+                self.send_response(200); self.send_header('Content-Type', 'text/html; charset=utf-8'); self.end_headers(); self.wfile.write(payload)
+                return
             super().do_GET()
 
         def do_POST(self):
@@ -133,9 +140,22 @@ def main():
             if args.screenshots and role == 'admin':
                 call('screenshot', 'dialog[open]', str(output / 'admin-account-fixture.png'))
             if role == 'admin':
+                evaluate('window.__qaShell = true')
                 call('click', 'dialog a[href="/admin/crawl"]')
-                call('wait', '#workspace', '--state', 'visible')
-                checks.append('admin account menu action opens the crawl workspace')
+                call('wait', '.crawl-workspace')
+                call('wait', '--fn', "document.querySelector('.crawl-workspace').contentDocument?.getElementById('workspace')?.hidden === false")
+                assert evaluate("window.__qaShell === true && document.querySelectorAll('.site-header').length === 1 && document.querySelector('.main-nav a[aria-current=page]').textContent === 'Crawl dữ liệu'")
+                assert evaluate("getComputedStyle(document.querySelector('.crawl-workspace').contentDocument.querySelector('header')).display === 'none'")
+                if args.screenshots:
+                    call('screenshot', '--full', str(output / 'crawl-react-shell-1440-fixture.png'))
+                    call('set', 'viewport', '390', '844')
+                    assert evaluate('document.documentElement.scrollWidth <= innerWidth')
+                    call('screenshot', '--full', str(output / 'crawl-react-shell-390-fixture.png'))
+                    call('set', 'viewport', '1440', '1000')
+                call('click', '.main-nav a[href="/history"]')
+                call('wait', '--fn', "location.pathname === '/history'")
+                assert evaluate("window.__qaShell === true && !document.querySelector('.crawl-workspace')")
+                checks.append('Crawl shares the persistent React header, has one active tab, and navigates to history without document reload; desktop/mobile shell')
                 call('open', base)
                 call('wait', '--fn', "document.querySelector('.header-actions button')?.textContent === 'QA fixture'")
             call('press', 'Escape')
@@ -147,6 +167,10 @@ def main():
         if args.screenshots:
             call('screenshot', str(output / 'admin-nav-mobile-fixture.png'))
         call('click', 'nav a[href="/admin/crawl"]')
+        call('wait', '.crawl-workspace')
+        # The remaining checks exercise the unchanged standalone workspace as a
+        # fallback; the embedded React shell was checked above.
+        call('open', base + '/__qa/crawl-fallback')
         call('wait', '#workspace', '--state', 'visible')
         assert evaluate("!document.getElementById('token')")
         assert evaluate("document.querySelectorAll('#crawl select,#crawl input,#crawl textarea').length === 7")
@@ -270,8 +294,8 @@ def main():
         checks.append('session expiry hides form, session badge and job details')
         state['status'] = 200
         call('open', base + '/login?next=/admin/crawl')
-        call('wait', '#workspace', '--state', 'visible')
-        checks.append('signed-in admin returns to server-rendered crawl via full navigation')
+        call('wait', '.crawl-workspace')
+        checks.append('signed-in admin returns through the React crawl route')
         (output / 'results.json').write_text(json.dumps({'mode': 'synthetic-ui-only-no-auth-sessions', 'revision': subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(), 'checks': checks},
                                                       ensure_ascii=False, indent=2), encoding='utf-8')
         print(f'PASS: {len(checks)} UI groups; synthetic API only; screenshots={args.screenshots}; no real login claims.')

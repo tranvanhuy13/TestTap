@@ -90,3 +90,5 @@
 @media(max-width:760px){.main-nav-admin{gap:12px;justify-content:space-between}}
 
 .question-pane h2,.review-question h2{white-space:pre-line}.question-pane u,.review-question u{text-underline-offset:3px;text-decoration-thickness:1.5px}
+
+.crawl-workspace{display:block;width:100%;border:0;min-height:360px}.main-nav a{transition:color .16s ease}.main-nav a.active:after{animation:nav-underline-in .16s ease-out;transform-origin:left}@keyframes nav-underline-in{from{transform:scaleX(.45);opacity:.4}to{transform:scaleX(1);opacity:1}}@media(prefers-reduced-motion:reduce){.main-nav a{transition:none}.main-nav a.active:after{animation:none}}

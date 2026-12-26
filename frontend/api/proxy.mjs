@@ -6,7 +6,8 @@ export function backendUrl(origin, path, query = {}) {
   }
   const parts = Array.isArray(path) ? path : [path]
   const route = parts.join('/')
-  if (!/^(exams|attempts|auth|me|health)(\/[^?#\\]*)?$/.test(route)
+  const crawlApi = /^admin\/crawl(?:\/[^?#\\]*)?$/.test(route)
+  if ((!crawlApi && !/^(exams|attempts|auth|me|health)(\/[^?#\\]*)?$/.test(route))
       || route.split('/').some(x => x === '.' || x === '..' || /%|\x00/.test(x))) {
     throw new Error('Unsupported public API route')
   }

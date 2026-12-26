@@ -7,11 +7,17 @@ test('fixed HTTPS origin preserves API path and query', () => {
     'https://api.example.com/api/exams?year=2026')
 })
 test('admin, traversal, encoded path and insecure upstream are rejected', () => {
-  for (const path of ['admin/crawl', '../admin', 'exams/../admin', 'exams/%2e%2e', '//evil.test']) {
+  for (const path of ['admin/users', 'admin/crawl-evil', 'admin/crawl/../users', 'admin/crawl/%2e%2e/users', '../admin', 'exams/../admin', 'exams/%2e%2e', '//evil.test']) {
     assert.throws(() => backendUrl('https://api.example.com', path))
   }
   for (const origin of ['http://api.example.com', 'https://user:pass@api.example.com', 'https://api.example.com/subpath']) {
     assert.throws(() => backendUrl(origin, 'exams'))
+  }
+})
+
+test('crawl workspace and existing crawl/OCR requests use the same-origin API proxy', () => {
+  for (const path of ['admin/crawl/workspace', 'admin/crawl/sources', 'admin/crawl/jobs', 'admin/crawl/ocr']) {
+    assert.equal(backendUrl('https://api.example.com', path).pathname, `/api/${path}`)
   }
 })
 test('missing backend fails visibly with 503 and no caching', async () => {
