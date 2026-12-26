@@ -4,6 +4,8 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 import json
 
+USER_AGENT = 'TestTap-Deploy/1.0 (+https://testtap.io.vn)'
+
 
 def probe(origin, token, revision=None, database_ready=False):
     checks = [
@@ -15,7 +17,9 @@ def probe(origin, token, revision=None, database_ready=False):
         ('/api/admin/jobs', True, 404, None),
     ]
     for path, authenticated, expected, status in checks:
-        headers = {'X-TestTap-Gateway': token} if authenticated else {}
+        headers = {'User-Agent': USER_AGENT}
+        if authenticated:
+            headers['X-TestTap-Gateway'] = token
         request = Request(origin + path, headers=headers)
         try:
             response = urlopen(request, timeout=20)

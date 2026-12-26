@@ -69,7 +69,15 @@ CI chạy unit lifecycle/recovery/gateway, Compose edge validate và **QA Docker
 
 Sau merge có thể chạy tay `gh workflow run deploy.yml --ref develop`; vẫn phải có push CI xanh. Xem log Actions, `shared/active-api.json`, symlink current, digest/revision và container đang active để đối chiếu. Không suy deployment thành công chỉ từ image đã push.
 
-## Nguồn
+## Smoke test qua Cloudflare
+
+`smoke_gateway.py` gửi User-Agent `TestTap-Deploy/1.0 (+https://testtap.io.vn)` cho cả request có và không có gateway token. Cloudflare có thể trả 403/error 1010 với User-Agent mặc định `Python-urllib/3.12`; client cần nhận diện đúng ứng dụng theo [hướng dẫn Browser Integrity Check](https://developers.cloudflare.com/waf/tools/browser-integrity-check/). Vẫn yêu cầu đầy đủ status, nội dung health và `X-TestTap-Release`; không chấp nhận 403 thay 404.
+
+Nếu probe sau switch và probe rollback cùng lỗi, giữ journal và hai container để recovery; không xóa thủ công `pending-api.json` hay container đang được journal tham chiếu. Kiểm tra phản hồi Cloudflare so với origin, sửa client/policy phù hợp rồi dùng lại `Deployer.recover()` dưới deploy lock trước lượt triển khai kế tiếp. Một lần rerun workflow trên revision chưa có bản sửa vẫn dùng script cũ từ GitHub.
+
+Ngày 26/12/2026: deploy #41 (`92da096`) lỗi vì Cloudflare chặn User-Agent Python. Operator áp duy nhất bản sửa User-Agent vào `releases/ci-92da096c903be7e52b71bf1273fbf2ff61a61229-MbMswI/deploy/vps/smoke_gateway.py` (giữ backup `.py.before-user-agent-fix`), kiểm tra gateway bản cũ, recovery dưới lock rồi triển khai lại image digest `sha256:35e1ee2c38573780c1b60df7dd77a1ba5dba8e69efda9c27107c376ed2848519` đã build trên GitHub. Sáu probe đúng revision đạt trước/sau drain, journal hết, current/active cùng `92da096`, chỉ còn API mới healthy và Caddy. Qua Vercel live 200; DB vẫn chưa sẵn sàng. Đây là recovery vận hành với script đã vá, không phải workflow GitHub chạy xanh. Bản sửa trong PR cần review/merge để các lần CD sau có cùng hành vi.
+
+## Tài liệu tham khảo
 
 - [GitHub workflow_run](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run), [GHCR](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry).
 - [Caddy reload](https://caddyserver.com/docs/command-line#caddy-reload), [Unix admin socket](https://caddyserver.com/docs/caddyfile/options#admin).
