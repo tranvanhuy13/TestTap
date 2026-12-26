@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Thành viên · TestTap Admin — Bản thiết kế</title><link rel="stylesheet" href="prototype.css"></head>
+<body>
+<a class="skip" href="#main">Đến nội dung</a>
+<aside class="sidebar">
+  <a class="brand" href="#members"><span class="brand-icon">▤</span> TestTap<span class="admin-label">ADMIN</span></a>
+  <p class="nav-label">KHÔNG GIAN QUẢN TRỊ</p>
+  <nav aria-label="Quản trị"><button data-page="members" class="nav-item active"><span>♧</span> Thành viên <small>24</small></button><button data-page="results" class="nav-item"><span>▥</span> Kết quả bài làm</button><button data-page="activity" class="nav-item"><span>◷</span> Nhật ký quản trị</button></nav>
+  <div class="sidebar-note"><span class="mini-icon">◇</span><strong>Quản trị có trách nhiệm</strong><p>Chỉ truy cập dữ liệu cần thiết cho việc hỗ trợ thành viên.</p></div>
+  <div class="admin-profile"><span class="avatar">QT</span><div><strong>Quản trị viên mẫu</strong><small>Không gian thiết kế</small></div></div>
+</aside>
+<div class="workspace">
+  <header><div class="breadcrumb">Quản trị <span>/</span> <strong id="crumb">Thành viên</strong></div><span class="preview-badge">Bản thiết kế · Dữ liệu mẫu</span></header>
+  <main id="main" tabindex="-1">
+    <div class="page-heading"><div><div class="eyebrow">THÀNH VIÊN & HỌC TẬP</div><h1 id="title">Quản lý thành viên</h1><p id="description">Hiểu hoạt động học tập, hỗ trợ đúng người, đúng lúc.</p></div><button id="export" class="button secondary"><span aria-hidden="true">↓</span> Xuất CSV mẫu</button></div>
+    <div id="summary" class="summary"></div>
+    <section id="insight" class="insight"><span class="insight-icon">↗</span><div><strong>Một góc nhìn, trọn hành trình học tập</strong><p>Chọn một thành viên để xem tiến bộ, lịch sử bài làm và trạng thái tài khoản.</p></div><span class="insight-decoration" aria-hidden="true">✦</span></section>
+    <section class="panel" aria-labelledby="list-title">
+      <div class="panel-heading"><h2 id="list-title">Danh sách thành viên</h2><span id="total" class="count"></span></div>
+      <div class="filters"><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Tìm theo tên, email hoặc mã thành viên" aria-label="Tìm kiếm"></label><label><span class="sr-only" id="filter-label">Trạng thái tài khoản</span><select id="status" aria-labelledby="filter-label"></select></label><label><span class="sr-only">Sắp xếp</span><select id="sort"><option value="recent">Hoạt động gần nhất</option><option value="score">Điểm cao nhất</option><option value="name">Tên A → Z</option></select></label><button id="reset" class="text-button">Đặt lại</button></div>
+      <div id="result-caption" class="caption" aria-live="polite"></div>
+      <div id="content"></div>
+      <div id="pagination" class="pagination"></div>
+    </section>
+    <div class="bottom-note"><span aria-hidden="true">◇</span> Thông tin học tập chỉ dành cho người quản trị được cấp quyền. Thời gian hiển thị theo UTC+7.</div>
+    <details class="preview-controls"><summary>Kiểm tra trạng thái giao diện</summary><label>Trạng thái <select id="preview-state"><option value="data">Có dữ liệu</option><option value="loading">Đang tải</option><option value="empty">Chưa có dữ liệu</option><option value="error">Lỗi kết nối</option><option value="denied">Không có quyền</option><option value="expired">Hết phiên</option></select></label><p>Các thao tác chỉ thay đổi dữ liệu mẫu trong tab này. Tải lại trang để khôi phục.</p></details>
+  </main>
+  <footer>TestTap <span>Một bài ngắn. Một bước tiến.</span><small>Thiết kế quản trị / 01</small></footer>
+</div>
+<dialog id="detail" aria-labelledby="detail-title"><div id="detail-content"></div></dialog>
+<dialog id="confirm" class="confirm-dialog" aria-labelledby="confirm-title"><form id="confirm-form"><div class="dialog-top"><span class="eyebrow">QUẢN LÝ TÀI KHOẢN</span><button type="button" class="icon-button" data-close="confirm" aria-label="Đóng xác nhận">×</button></div><h2 id="confirm-title"></h2><p id="confirm-description"></p><label class="field">Lý do thao tác <textarea id="reason" required minlength="10" maxlength="500" rows="3" placeholder="Nhập ít nhất 10 ký tự để lưu vào nhật ký…"></textarea></label><p class="notice">Đây là thao tác mô phỏng. Khi triển khai, server phải kiểm tra quyền, thu hồi phiên theo chính sách và lưu nhật ký.</p><div class="dialog-actions"><button type="button" class="button secondary" data-close="confirm">Hủy</button><button id="confirm-action" class="button danger" type="submit">Xác nhận</button></div></form></dialog>
+<div id="toast" role="status"></div>
+<script src="prototype.js"></script>
+</body></html>

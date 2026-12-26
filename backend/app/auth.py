@@ -104,8 +104,8 @@ def register_auth(app, sessions, clock, secure_cookie):
     def start(returnTo: str = "/", redirect: bool = True):
         client_id, _, redirect_uri = settings()
         # Only known application routes; never accept arbitrary redirect destinations.
-        if returnTo not in {"/", "/history", "/progress", "/admin/crawl"}:
-            returnTo = "/"
+        from .navigation import login_return_to
+        returnTo = login_return_to(returnTo)
         state, browser, nonce, verifier = [secrets.token_urlsafe(32) for _ in range(4)]
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
         with sessions().begin() as session:

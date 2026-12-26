@@ -1,15 +1,18 @@
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { AlertCircle, ArrowRight, BookOpen, Check, Clock3, FileText, X } from 'lucide-react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { ExamPreview } from '../features/exam-discovery/ExamPreview'
 import type { Exam } from '../types'
 import { categoryLabel } from '../lib/api'
+import { isNavigationSelected } from '../lib/navigation'
 
 export function Header({ onAccount, accountName, isAdmin = false }: { onAccount: () => void; accountName?: string; isAdmin?: boolean }) {
+  const { pathname, search } = useLocation()
+  const tabs = [{ to: '/', label: 'Thư viện đề' }, { to: '/history', label: 'Lịch sử' }, { to: '/progress', label: 'Tiến bộ' }, ...(isAdmin ? [{ to: '/admin/members', label: 'Quản trị' }] : [])]
   return <><a className="skip-link" href="#main">Đến nội dung chính</a><header className="site-header"><div className="header-inner">
     <Link className="brand" to="/" aria-label="TestTap — Thư viện đề"><BookOpen size={27} strokeWidth={2.2} aria-hidden="true" />TestTap<span className="brand-dot" /></Link>
-    <nav className={`main-nav${isAdmin ? ' main-nav-admin' : ''}`} aria-label="Điều hướng chính"><NavLink to="/" end>Thư viện đề</NavLink><NavLink to="/history">Lịch sử</NavLink><NavLink to="/progress">Tiến bộ</NavLink>{isAdmin ? <NavLink to="/admin/crawl">Crawl dữ liệu</NavLink> : null}</nav>
+    <nav className={`main-nav${isAdmin ? ' main-nav-admin' : ''}`} aria-label="Điều hướng chính">{tabs.map(tab => { const active = isNavigationSelected(tab.to.startsWith('/admin/') ? '/admin' : tab.to, pathname, search); return <Link key={tab.to} to={tab.to} className={active ? 'active' : undefined} aria-current={active ? 'page' : undefined}>{tab.label}</Link> })}</nav>
     <div className="header-actions"><span className="demo-badge">Bản thử nghiệm</span><button className="button button-secondary" onClick={onAccount}>{accountName || 'Đăng nhập'}</button></div>
   </div></header></>
 }

@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { api } from './api'
 import type { User } from './api'
 import { ErrorState, Loading } from '../components/UI'
+import { accountDestination } from './navigation'
 
 const AuthContext = createContext<{
   user: User | null; sessionExpired: boolean; loading: boolean; error: string; refresh: () => void; logout: () => Promise<void>
@@ -92,7 +93,7 @@ export function RequireAccount({ children }: { children: ReactNode }) {
 
 export function RequireAdmin({ children }: { children: ReactNode }) {
   const { user } = useAuth()
-  return <RequireAccount>{user?.role === 'admin' ? children : <main id="main" className="page-container"><section className="empty-state"><h1>Bạn chưa có quyền quản trị</h1><p>Công cụ crawl chỉ dành cho quản trị viên được cấp quyền.</p><Link className="button button-primary" to="/">Về thư viện đề</Link></section></main>}</RequireAccount>
+  return <RequireAccount>{user?.role === 'admin' ? children : <main id="main" className="page-container"><section className="empty-state"><h1>Bạn chưa có quyền quản trị</h1><p>Liên hệ người phụ trách nếu bạn cần truy cập khu vực này.</p><Link className="button button-primary" to="/">Về thư viện đề</Link></section></main>}</RequireAccount>
 }
 
 export function LoginPanel({ returnTo = '/', onClose }: { returnTo?: string; onClose?: () => void }) {
@@ -115,7 +116,7 @@ export function LoginPanel({ returnTo = '/', onClose }: { returnTo?: string; onC
 export function LoginPage() {
   const [params] = useSearchParams()
   const next = params.get('next')
-  const returnTo = next === '/history' || next === '/progress' || next === '/admin/crawl' ? next : '/'
+  const returnTo = accountDestination(next)
   const { user, loading } = useAuth()
   if (loading) return <main id="main"><Loading /></main>
   if (user) return <Navigate to={returnTo} replace />
