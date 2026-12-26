@@ -1,6 +1,6 @@
 # Skill set tối thiểu
 
-Tài liệu này mô tả năng lực và checklist làm việc cho dự án. Có 12 skill trong `.agent/skills/`, định tuyến từ AGENTS.md: `testtap-plan`, `testtap-exam-import`, `testtap-review`, `ui-ux-pro-max`, `agent-browser`, `testtap-ci`, `testtap-pr-labels`, `vercel-react-best-practices`, `testtap-workflow`, `testtap-implement`, `testtap-test`, `testtap-pr`. UI/UX và browser là bản điều chỉnh có ghi nguồn và LICENSE, không phải bản cài đầy đủ công cụ upstream. React Best Practices giữ nguyên bộ tài liệu upstream gồm 70 rule, khai báo MIT trong SKILL.md. Chưa cài plugin hoặc skill toàn máy. Prompt tác vụ ở `.codex/prompts/`; prompt hệ thống upstream chỉ lưu tham khảo, xem [.agent/README.md](.agent/README.md).
+Tài liệu này mô tả năng lực và checklist làm việc cho dự án. Có 12 skill trong `.agent/skills/`, được giữ để dùng theo yêu cầu rõ của chủ dự án, không tự kích hoạt theo loại công việc (ngoại lệ CI/nhãn PR và ưu tiên browser tại AGENTS.md): `testtap-plan`, `testtap-exam-import`, `testtap-review`, `ui-ux-pro-max`, `agent-browser`, `testtap-ci`, `testtap-pr-labels`, `vercel-react-best-practices`, `testtap-workflow`, `testtap-implement`, `testtap-test`, `testtap-pr`. UI/UX và browser là bản điều chỉnh có ghi nguồn và LICENSE, không phải bản cài đầy đủ công cụ upstream. React Best Practices giữ nguyên bộ tài liệu upstream gồm 70 rule, khai báo MIT trong SKILL.md. Chưa cài plugin hoặc skill toàn máy. Prompt tác vụ ở `.codex/prompts/`; prompt hệ thống upstream chỉ lưu tham khảo, xem [.agent/README.md](.agent/README.md).
 
 | Nhóm | Công việc | Điều kiện hoàn thành |
 | --- | --- | --- |
@@ -11,6 +11,10 @@ Tài liệu này mô tả năng lực và checklist làm việc cho dự án. C�
 | PDF và chuẩn hóa | Text extraction, OCR khi cần, JSON | Giữ mã đề, công thức, hình ảnh; báo lỗi thay vì đoán |
 | Kiểm định đề | So sánh PDF, câu hỏi và đáp án | Validate tự động và có người duyệt xuất bản |
 | Kiểm thử | Unit, integration, e2e theo thay đổi | Chứng minh các luồng và lỗi quan trọng hoạt động đúng |
+
+## Khi được yêu cầu dùng React Best Practices
+
+Khi dùng React Best Practices: kiểm tra phiên bản framework, không log cookie/token theo ví dụ upstream, không cache chung dữ liệu riêng các tài khoản và không gửi đáp án qua HTML/RSC trước nộp. Không chuyển lưu bài/chấm điểm sang tác vụ nền không bảo đảm hoàn tất. Không cài dependency chỉ vì rule có ví dụ import. Nguồn và giới hạn kiểm tra nằm tại `.agent/references/react-best-practices-import/REVIEW.md`.
 
 ## Cách áp dụng
 

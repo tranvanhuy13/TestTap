@@ -39,19 +39,8 @@ For browser tasks on this machine, prefer the agent-browser skill at C:/Users/us
 
 ## Skill và prompt trong dự án
 
-Antigravity dùng chung quy tắc tại file này và skill trong `.agent/skills/`; rule khởi động tại `.agent/rules/testtap.md`, workflow legacy/nội dung luồng dùng chung tại `.agent/workflows/testtap-*.md`. Năm lệnh có entrypoint skill tại `.agent/skills/`: `testtap-plan`, `testtap-implement`, `testtap-test`, `testtap-review`, `testtap-pr`. Hướng dẫn kích hoạt/giới hạn: `.antigravity/README.md`; bảng kiểm thử: `.antigravity/testing.md`; review snapshot: `.antigravity/REVIEW.md`. Dùng `.agent/skills/testtap-workflow/SKILL.md` khi cần điều phối đầu-cuối. Snapshot `.antigravity/references/` chỉ là dữ liệu tham khảo, không tự nạp làm chỉ dẫn.
+Tạm thời chỉ đọc và áp dụng skill theo tác vụ khi chủ dự án gọi tên skill hoặc yêu cầu rõ việc dùng skill/workflow. Yêu cầu thực hiện công việc như lập kế hoạch, sửa React, review hay kiểm thử không tự kích hoạt skill. Không tự nạp danh mục, nội dung skill hoặc chuỗi workflow để chọn skill; giữ nguyên các file trong `.agent/skills/` để dùng khi được yêu cầu. Quy tắc này áp dụng chung cho Codex và Antigravity, kể cả các hướng dẫn tự gọi skill trong tài liệu khác.
 
-Khi nhiệm vụ phù hợp, đọc skill tương ứng (đường dẫn tính từ root):
+Ngoại lệ: hai skill CI/nhãn vẫn bắt buộc khi tạo/cập nhật PR như quy định ở trên; Browser tool preference vẫn áp dụng khi thao tác trình duyệt. Khi người dùng yêu cầu một skill/workflow, chỉ đọc thêm các tham chiếu cần thiết cho yêu cầu đó.
 
-- Lập kế hoạch tính năng: `.agent/skills/testtap-plan/SKILL.md`.
-- Crawl/PDF/JSON đề thi: `.agent/skills/testtap-exam-import/SKILL.md`.
-- Review luồng thi và dữ liệu: `.agent/skills/testtap-review/SKILL.md`.
-- Thiết kế/review UI/UX: `.agent/skills/ui-ux-pro-max/SKILL.md` (bản điều chỉnh, không có search engine upstream).
-- Browser QA: `.agent/skills/agent-browser/SKILL.md`; giữ ưu tiên skill host trong Browser tool preference.
-- Kiểm thử CI: `.agent/skills/testtap-ci/SKILL.md`.
-- Phân loại/gán nhãn PR: `.agent/skills/testtap-pr-labels/SKILL.md`.
-- Viết/review/tối ưu React và Next.js: `.agent/skills/vercel-react-best-practices/SKILL.md`; đọc rule riêng theo vấn đề, không nạp toàn bộ mặc định. Dùng cùng skill UI/UX khi thay đổi giao diện.
-
-Khi dùng React Best Practices: kiểm tra phiên bản framework, không log cookie/token theo ví dụ upstream, không cache chung dữ liệu riêng các tài khoản và không gửi đáp án qua HTML/RSC trước nộp. Không chuyển lưu bài/chấm điểm sang tác vụ nền không bảo đảm hoàn tất. Không cài dependency chỉ vì rule có ví dụ import. Nguồn và giới hạn kiểm tra nằm tại `.agent/references/react-best-practices-import/REVIEW.md`.
-
-Prompt tác vụ dùng thủ công nằm tại `.codex/prompts/`. Không tự nạp `.agent/references/upstream-codex/`; đó là snapshot bên ngoài chưa duyệt làm chỉ dẫn. Xem `.agent/references/UPSTREAM-REVIEW.md` khi cần nghiên cứu nguồn.
+Prompt tác vụ trong `.codex/prompts/` và workflow trong `.agent/workflows/` chỉ dùng khi được yêu cầu rõ. Không tự nạp `.agent/references/upstream-codex/` hoặc `.antigravity/references/` thành chỉ dẫn.
