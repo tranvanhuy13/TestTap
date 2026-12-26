@@ -5,7 +5,7 @@ description: Thiết kế, mở rộng và điều tra kiểm thử CI TestTap t
 
 # Kiểm thử CI
 
-Áp dụng cho mọi PR cùng skill `testtap-pr-labels`, theo yêu cầu chủ dự án. Đọc workflow, package manifest, lockfile và cấu hình test thực tế. Frontend có `npm run build` và `npm test` trong `frontend/`; backend và worker dùng Python 3.12, uv.lock và unittest. Workflow có scope, build/typecheck, demo API, backend/MySQL, worker trong job backend và CI summary. Với revision lịch sử chưa có FE, ghi rõ job ứng dụng skipped, không gọi đó là test FE pass. Không giả định có pytest hoặc ghi CI thành công từ kết quả local. Sau push, đọc kết quả trên HEAD mới nhất, điều tra lỗi thuộc phạm vi và báo trạng thái thực tế.
+Áp dụng cho mọi PR cùng skill `testtap-pr-labels`, theo yêu cầu chủ dự án. Đọc workflow, package manifest, lockfile và cấu hình test thực tế. Frontend có `npm run build` và `npm test` trong `frontend/`; backend và worker dùng Python 3.12, uv.lock và unittest. Workflow có scope, build/typecheck, demo API, hai job độc lập backend (SQLite, worker/OCR và policy) / MySQL (integration, coverage và acceptance), CI summary bắt buộc cả hai thành công. Với revision lịch sử chưa có FE, ghi rõ job ứng dụng skipped, không gọi đó là test FE pass. Không giả định có pytest hoặc ghi CI thành công từ kết quả local. Sau push, đọc kết quả trên HEAD mới nhất, điều tra lỗi thuộc phạm vi và báo trạng thái thực tế.
 
 ## Chọn kiểm tra
 

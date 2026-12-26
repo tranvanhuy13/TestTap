@@ -14,7 +14,7 @@ Repository: https://github.com/tranvanhuy13/TestTap
 
 Database ứng dụng: **MySQL 8.0**. QA tích hợp dùng MySQL80 8.0.46 với database riêng. API mẫu giữ RAM chỉ chạy khi bật TESTTAP_API_MODE=mock, không thay backend sản phẩm.
 
-CI GitHub Actions tại `.github/workflows/ci.yml` chạy dependency theo lockfile, frontend build/typecheck, API mẫu, backend/MySQL và worker, với CI summary tổng hợp. Mọi PR áp dụng skill CI và gán nhãn theo RULES.md; nhãn do agent xác minh trên GitHub, chưa có auto-labeler.
+CI GitHub Actions tại `.github/workflows/ci.yml` chạy dependency theo lockfile, frontend build/typecheck, API mẫu và hai job độc lập: `Backend checks (SQLite)` chạy unit test SQLite, worker/OCR và policy; `MySQL integration and acceptance` chạy MySQL 8.0.46, coverage và browser acceptance. MySQL khởi động lỗi không chặn job backend SQLite. `CI summary` vẫn yêu cầu cả hai job cùng các kiểm tra hiện có thành công. Mọi PR áp dụng skill CI và gán nhãn theo RULES.md; nhãn do agent xác minh trên GitHub, chưa có auto-labeler.
 
 ## Tài liệu cần duyệt
 
