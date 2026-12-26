@@ -33,7 +33,9 @@ OCR lưu metadata trong DB nhưng file PDF/ảnh nằm ngoài DB; copy DB không
 4. PR được reviewer merge vào develop; sau push CI xanh, runner build/push GHCR rồi VPS pull digest. Candidate dùng volume hiện có; kiểm tra live và ready trước switch. Sau switch, HTTPS live/ready/exams phải 200; admin và thiếu gateway token vẫn 404. State ghi database_ready để rollback/probe đúng giai đoạn của từng container.
 5. Không tự migrate khi hai API đang phục vụ. Với schema mới phải dừng ghi, backup bằng SQLite backup API rồi migrate ngoài luồng; chỉ triển khai App khi schema tương thích. Rollback App không rollback dữ liệu phát sinh.
 
-Đã stage và kiểm tra file SQLite trong volume VPS, đối chiếu checksum; app.env đang hoạt động chưa thay đổi.
+Ngày 26/12/2026, theo yêu cầu kích hoạt SQLite mới của chủ dự án: đã đối chiếu SHA256 runtime với snapshot staged và kiểm tra integrity/khóa ngoại đủ 9 bảng. Tạo backup bằng SQLite backup API tại `/var/lib/testtap/before-activation-20261226.sqlite`, mode 600, và backup `/home/deploy/testtap/shared/app.env.before-sqlite-20261226`, mode 600. Chỉ thay DATABASE_URL sang đường dẫn cố định; không migrate hoặc ghi đè DB.
+
+Đã chuyển traffic bằng blue-green sang image GitHub của develop `92da096c903be7e52b71bf1273fbf2ff61a61229`, digest `sha256:35e1ee2c38573780c1b60df7dd77a1ba5dba8e69efda9c27107c376ed2848519`, với bản vá User-Agent smoke test tại [runbook VPS](../../deploy/vps/README.md#smoke-test-qua-cloudflare). State `database_ready: true`, current đúng release, journal hết; chỉ API mới healthy và Caddy còn chạy. Sáu probe gateway đạt trước/sau drain; qua Vercel live/ready/exams đều 200, trả 4 đề công khai. Không bật worker; chưa nghiệm thu nộp bài hoặc OAuth production trong lượt này. Workflow deploy lỗi trước đó vẫn giữ lịch sử failed; cần review/merge PR User-Agent để CD tự động sau dùng bản sửa.
 
 PR và CI không thay nghiệm thu production. Chỉ ghi đã chuyển traffic sau khi đọc trạng thái thực tế, HTTPS health, danh sách đề và luồng khách. Google OAuth thật vẫn cần client/callback production riêng.
 
