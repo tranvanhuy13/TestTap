@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { AlertCircle, ArrowRight, BookOpen, Check, Clock3, FileText, X } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
+import { ExamPreview } from '../features/exam-discovery/ExamPreview'
 import type { Exam } from '../types'
 import { categoryLabel } from '../lib/api'
 
@@ -16,12 +17,12 @@ export function PageHeading({ eyebrow, title, description, action }: { eyebrow?:
   return <div className="page-heading"><div>{eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}<h1>{title}</h1>{description ? <p className="muted heading-description">{description}</p> : null}</div>{action}</div>
 }
 export function ExamCard({ exam, onStart, busy }: { exam: Exam; onStart: (exam: Exam) => void; busy: boolean }) {
-  return <article className="exam-card"><div className="card-top"><span className="tag">{categoryLabel(exam.category)}</span><span className="card-level">Ôn nhanh</span></div>
+  return <article className="exam-card"><ExamPreview category={exam.category} /><div className="exam-card-body"><div className="card-top"><span className="tag">{categoryLabel(exam.category)}</span><span className="card-level">Ôn nhanh</span></div>
     <Link className="exam-title" to={`/exams/${exam.id}`}><h2>{exam.title}</h2></Link><p className="card-description">{exam.description}</p>
     <div className="exam-meta"><span><FileText size={15} aria-hidden="true" />{exam.questionCount} câu</span><span><Clock3 size={15} aria-hidden="true" />{exam.durationSeconds / 60} phút</span></div>
     <p className="solution-label"><Check size={14} aria-hidden="true" />Có lời giải chi tiết</p>
     <button className="button button-primary full-width" disabled={busy} onClick={() => onStart(exam)}>{busy ? 'Đang mở bài…' : 'Làm bài ngay'}<ArrowRight size={16} aria-hidden="true" /></button>
-    <span className="source-label">{exam.source}</span></article>
+    <span className="source-label">{exam.source}</span></div></article>
 }
 export function Loading({ message = 'Đang tải nội dung…' }: { message?: string }) { return <div className="loading-state" role="status"><span className="spinner" />{message}</div> }
 export function ErrorState({ message, retry }: { message: string; retry?: () => void }) {
