@@ -1,7 +1,8 @@
 import type { Attempt, Exam, Result } from '../types'
 
 export class ApiError extends Error {
-  constructor(message: string, public status: number) { super(message); this.name = 'ApiError' }
+  status: number
+  constructor(message: string, status: number) { super(message); this.name = 'ApiError'; this.status = status }
 }
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {

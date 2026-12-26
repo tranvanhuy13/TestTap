@@ -129,13 +129,13 @@ def main():
             call('open', base)
             call('wait', '--fn', "document.querySelector('.header-actions button')?.textContent === " +
                  json.dumps('Đăng nhập' if role is None else 'QA fixture'))
-            links = evaluate("document.querySelectorAll('a[href=\"/admin/crawl\"]').length")
+            links = evaluate("document.querySelectorAll('.main-nav a[href=\"/admin/members\"]').length")
             assert links == (1 if role == 'admin' else 0), (role, links)
             if args.screenshots and role == 'admin':
                 call('screenshot', str(output / 'admin-nav-desktop-fixture.png'))
             call('click', '.header-actions button')
             call('wait', 'dialog[open]')
-            links = evaluate("document.querySelectorAll('a[href=\"/admin/crawl\"]').length")
+            links = evaluate("document.querySelectorAll('.main-nav a[href=\"/admin/members\"], dialog a[href=\"/admin/crawl\"]').length")
             assert links == (2 if role == 'admin' else 0), (role, links)
             if args.screenshots and role == 'admin':
                 call('screenshot', 'dialog[open]', str(output / 'admin-account-fixture.png'))
@@ -144,7 +144,7 @@ def main():
                 call('click', 'dialog a[href="/admin/crawl"]')
                 call('wait', '.crawl-workspace')
                 call('wait', '--fn', "document.querySelector('.crawl-workspace').contentDocument?.getElementById('workspace')?.hidden === false")
-                assert evaluate("window.__qaShell === true && document.querySelectorAll('.site-header').length === 1 && document.querySelector('.main-nav a[aria-current=page]').textContent === 'Crawl dữ liệu'")
+                assert evaluate("window.__qaShell === true && document.querySelectorAll('.site-header').length === 1 && document.querySelector('.main-nav a[aria-current=page]').textContent === 'Quản trị'")
                 assert evaluate("getComputedStyle(document.querySelector('.crawl-workspace').contentDocument.querySelector('header')).display === 'none'")
                 if args.screenshots:
                     call('screenshot', '--full', str(output / 'crawl-react-shell-1440-fixture.png'))
@@ -166,7 +166,9 @@ def main():
         checks.append('admin header fits 1440, 1280 and 390 px')
         if args.screenshots:
             call('screenshot', str(output / 'admin-nav-mobile-fixture.png'))
-        call('click', 'nav a[href="/admin/crawl"]')
+        call('click', '.main-nav a[href="/admin/members"]')
+        call('wait', '.admin-sidebar')
+        call('click', '.admin-sidebar a[href="/admin/crawl"]')
         call('wait', '.crawl-workspace')
         # The remaining checks exercise the unchanged standalone workspace as a
         # fallback; the embedded React shell was checked above.
