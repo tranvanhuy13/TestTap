@@ -78,7 +78,37 @@ jobs:
       - run: npm ci
       - run: npm run test:coverage
   backend:
-    name: Backend API and MySQL tests
+    name: Backend checks (SQLite)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: '0.12.1'
+      - name: Sync locked Python dependencies
+        run: uv sync --locked
+      - name: Validate Oracle infrastructure and deployment policy
+        run: |
+          bash -n infra/oracle/killswitch.sh
+          uv run --locked python -m unittest discover -s infra/oracle/tests -v
+      - name: Check Vercel API proxy policy
+        run: node --test frontend/tests/proxy.test.mjs
+      - name: Backend unit tests with SQLite fixtures
+        working-directory: backend
+        env:
+          PYTHONPATH: ..
+        run: uv run --locked python -m unittest discover -s tests -v
+      - name: Install local OCR engine for real integration tests
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-vie fonts-dejavu-core
+      - name: Worker PDF and crawler tests
+        run: |
+          uv run --locked python -m unittest discover -s worker/tests -v
+  mysql:
+    name: MySQL integration and acceptance
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
@@ -106,25 +136,8 @@ jobs:
           version: '0.12.1'
       - name: Sync locked Python dependencies
         run: uv sync --locked
-      - name: Validate Oracle infrastructure and deployment policy
-        run: |
-          bash -n infra/oracle/killswitch.sh
-          uv run --locked python -m unittest discover -s infra/oracle/tests -v
-      - name: Check Vercel API proxy policy
-        run: node --test frontend/tests/proxy.test.mjs
-      - name: Run SQLite and MySQL tests
-        working-directory: backend
-        env:
-          PYTHONPATH: ..
-          TEST_MYSQL_URL: mysql+pymysql://testtap:isolated-test-password@127.0.0.1:3306/testtap_test
-        run: |
-          uv run --locked python -m unittest discover -s tests -v
-          TEST_DATABASE_URL="$TEST_MYSQL_URL" uv run --locked python -m unittest discover -s tests -v
       - name: Install local OCR engine for real integration tests
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-vie fonts-dejavu-core
-      - name: Worker PDF and crawler tests
-        run: |
-          uv run --locked python -m unittest discover -s worker/tests -v
       - name: Coverage on MySQL and worker
         env:
           PYTHONPATH: backend:.
@@ -264,7 +277,7 @@ jobs:
             caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
   summary:
     name: CI summary
-    needs: [scope, build, test, backend, oracle, documents, vps]
+    needs: [scope, build, test, backend, mysql, oracle, documents, vps]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -276,12 +289,14 @@ jobs:
           BUILD: ${{ needs.build.result }}
           TEST: ${{ needs.test.result }}
           BACKEND: ${{ needs.backend.result }}
+          MYSQL: ${{ needs.mysql.result }}
           ORACLE: ${{ needs.oracle.result }}
           DOCUMENTS: ${{ needs.documents.result }}
           VPS: ${{ needs.vps.result }}
         run: |
           test "$SCOPE" = success
           test "$BACKEND" = success
+          test "$MYSQL" = success
           test "$ORACLE" = success
           test "$DOCUMENTS" = success
           test "$VPS" = success
@@ -294,3 +309,4 @@ jobs:
             test "$TEST" = skipped
           fi
           printf 'Scope: %s; frontend: %s; build: %s; test: %s\n' "$SCOPE" "$FRONTEND" "$BUILD" "$TEST" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Backend (SQLite): %s; MySQL: %s\n' "$BACKEND" "$MYSQL" >> "$GITHUB_STEP_SUMMARY"
