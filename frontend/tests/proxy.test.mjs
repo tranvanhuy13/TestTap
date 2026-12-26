@@ -7,7 +7,7 @@ test('fixed HTTPS origin preserves API path and query', () => {
     'https://api.example.com/api/exams?year=2026')
 })
 test('admin, traversal, encoded path and insecure upstream are rejected', () => {
-  for (const path of ['admin/crawl', '../admin', 'exams/../admin', 'exams/%2e%2e', '//evil.test']) {
+  for (const path of ['admin/users', 'admin/crawl-evil', 'crawl-page/extra', '../admin', 'exams/../admin', 'exams/%2e%2e', '//evil.test']) {
     assert.throws(() => backendUrl('https://api.example.com', path))
   }
   for (const origin of ['http://api.example.com', 'https://user:pass@api.example.com', 'https://api.example.com/subpath']) {
@@ -45,5 +45,14 @@ test('parsed request body and opaque session cookies survive the proxy', async (
     globalThis.fetch = oldFetch
     if (oldOrigin === undefined) delete process.env.TESTTAP_API_ORIGIN
     else process.env.TESTTAP_API_ORIGIN = oldOrigin
+  }
+})
+
+
+test('only crawl page and crawl API are forwarded, with private responses', () => {
+  assert.equal(backendUrl('https://api.example.com', 'crawl-page').pathname, '/admin/crawl')
+  assert.equal(backendUrl('https://api.example.com', 'admin/crawl/jobs').pathname, '/api/admin/crawl/jobs')
+  for (const route of ['admin', 'admin/members', 'admin/crawl/../users', 'admin/crawl/%2e%2e/users']) {
+    assert.throws(() => backendUrl('https://api.example.com', route))
   }
 })

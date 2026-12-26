@@ -23,14 +23,14 @@ class GatewayTests(unittest.TestCase):
     def test_ready_sqlite_contract(self):
         responses = [Response(404), Response(200, b'{"status":"alive"}'),
                      Response(200, b'{"status":"ready"}'), Response(200, b'[]'),
-                     Response(404), Response(404)]
+                     Response(404), Response(401), Response(401), Response(404)]
         with patch.object(gateway, 'urlopen', side_effect=responses):
             gateway.probe('https://api.example.test', 'synthetic', database_ready=True)
 
     def responses(self):
         return [Response(404), Response(200, b'{"status":"alive"}'),
                 Response(503, b'{"status":"unavailable"}'), Response(503),
-                Response(404), Response(404)]
+                Response(404), Response(401), Response(401), Response(404)]
 
     def test_valid_no_database_contract_and_private_header(self):
         output = io.StringIO()
