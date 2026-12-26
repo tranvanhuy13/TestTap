@@ -13,7 +13,9 @@ def probe(origin, token, revision=None, database_ready=False):
         ('/api/health/live', True, 200, 'alive'),
         ('/api/health/ready', True, 200 if database_ready else 503, 'ready' if database_ready else 'unavailable'),
         ('/api/exams', True, 200 if database_ready else 503, None),
-        ('/admin/crawl', True, 404, None),
+        ('/admin/crawl', False, 404, None),
+        ('/admin/crawl', True, 401, None),
+        ('/api/admin/crawl/sources', True, 401, None),
         ('/api/admin/jobs', True, 404, None),
     ]
     for path, authenticated, expected, status in checks:
