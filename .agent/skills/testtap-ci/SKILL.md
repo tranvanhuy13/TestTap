@@ -9,6 +9,8 @@ description: Thiết kế, mở rộng và điều tra kiểm thử CI TestTap t
 
 ## Chọn kiểm tra
 
+Khi đổi menu/route dùng chung, rà tất cả `scripts/*ui_acceptance.py` và test navigation, không chỉ suite của màn đang sửa. Kiểm tra cả việc ẩn menu với user thường và luồng admin qua thanh điều hướng hiện hành. Lỗi bước browser acceptance không được quy thành lỗi MySQL chỉ từ tên job; đối chiếu kết quả từng step trước khi chẩn đoán hoặc retry.
+
 | Phạm vi đổi | Kiểm tra cần cân nhắc |
 | --- | --- |
 | Web | Lint/typecheck/build đã khai báo; test UI bị ảnh hưởng |
