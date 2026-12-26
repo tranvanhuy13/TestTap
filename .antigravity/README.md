@@ -4,6 +4,8 @@ Cấu hình workspace dùng chung nguồn quy tắc và skill với Codex, khôn
 
 ## Bắt đầu
 
+Tạm thời chỉ kích hoạt skill/workflow khi chủ dự án gọi tên hoặc yêu cầu rõ việc dùng chúng. Loại công việc tự nó không kích hoạt skill; bảng dưới chỉ là danh mục dùng thủ công. Ngoại lệ CI/nhãn PR và ưu tiên browser theo `AGENTS.md`.
+
 Mở root repository bằng Antigravity, không mở riêng thư mục `.antigravity`. Rule khởi động tại [testtap.md](../.agent/rules/testtap.md) dùng `trigger: always_on`, dẫn tới [AGENTS.md](../AGENTS.md) và quy tắc dự án. Bộ skill hiện có ở `.agent/skills/` được dùng chung; [testtap-workflow](../.agent/skills/testtap-workflow/SKILL.md) điều phối khảo sát → plan → triển khai → kiểm thử → review → bàn giao PR.
 
 | Tác vụ | Skill dùng trên IDE/App/CLI |

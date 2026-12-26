@@ -7,7 +7,7 @@ description: Quy tắc khởi động Antigravity trong TestTap, dùng chung hư
 
 Mở workspace tại root repository. Trước khi làm việc, đọc `AGENTS.md`, `README.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `SKILLS.md` và `RULES.md` ở root; đây là nguồn quy tắc dự án dùng chung với Codex. Đọc lại nguồn liên quan khi đổi phạm vi, không duy trì một bản quy tắc riêng trong prompt.
 
-Dùng `.agent/skills/` theo định tuyến trong `AGENTS.md`. Để thực hiện luồng đầu-cuối hoặc chọn kiểm thử, đọc `.agent/skills/testtap-workflow/SKILL.md` và `.antigravity/testing.md`. Skill host của Codex không tự có trong Antigravity: chỉ dùng công cụ/skill thật sự tồn tại. Browser ưu tiên skill host `C:/Users/user/.codex/skills/agent-browser/SKILL.md` và Rust CLI theo `AGENTS.md`; nếu thiếu hoặc không phù hợp, giải thích trước khi chọn công cụ khác.
+Chỉ dùng skill/workflow theo yêu cầu rõ của chủ dự án, theo chính sách tại `AGENTS.md`; không tự đọc skill điều phối hoặc chọn skill theo loại công việc. Bảng lệnh kiểm thử tại `.antigravity/testing.md` là tài liệu tham khảo khi cần kiểm thử. Skill host của Codex không tự có trong Antigravity: chỉ dùng công cụ/skill thật sự tồn tại. Browser ưu tiên skill host `C:/Users/user/.codex/skills/agent-browser/SKILL.md` và Rust CLI theo `AGENTS.md`; nếu thiếu hoặc không phù hợp, giải thích trước khi chọn công cụ khác.
 
 Giữ luồng khách không bắt đăng nhập, đáp án/chấm điểm phía server, quyền trên từng lượt làm, MySQL duy nhất và worker nhập đề cần duyệt. Không đưa token, cookie, PDF riêng tư hoặc dữ liệu người dùng vào log, ảnh hay Git.
 
