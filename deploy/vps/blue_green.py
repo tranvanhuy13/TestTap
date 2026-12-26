@@ -33,9 +33,9 @@ def env_values(path):
                 if '=' in line and not line.lstrip().startswith('#'))
 
 
-def render(release, container, revision):
-    main = (release / 'deploy/vps/Caddyfile.web').read_text()
-    gateway = (release / 'deploy/vps/gateway.caddy').read_text()
+def render(release, container, revision, database_ready=False):
+    main = (release / 'deploy/vps' / ('Caddyfile.sqlite.web' if database_ready else 'Caddyfile.web')).read_text()
+    gateway = (release / 'deploy/vps' / ('gateway.sqlite.caddy' if database_ready else 'gateway.caddy')).read_text()
     main = main.replace('admin off', 'admin ' + SOCKET)
     main = main.replace('api:8000', container + ':8000')
     gateway = gateway.replace('api:8000', container + ':8000')
@@ -52,6 +52,13 @@ class Deployer:
         self.state_path = self.shared / 'active-api.json'
         self.journal = self.shared / 'pending-api.json'
         self.candidate = 'testtap-api-' + sha[:12] + '-' + uuid4().hex[:8]
+        self.database_ready = False
+
+    def check_gateway(self, state):
+        if state.get('database_ready', False):
+            probe('https://api.testtap.io.vn', self.token, state['sha'], database_ready=True)
+        else:
+            probe('https://api.testtap.io.vn', self.token, state['sha'])
 
     def reload(self):
         run('docker', 'exec', EDGE, 'caddy', 'validate', '--config',
@@ -70,6 +77,10 @@ class Deployer:
                 run('docker', 'exec', self.candidate, 'python', '-c',
                     "import json,urllib.request,urllib.error; "
                     "assert json.load(urllib.request.urlopen('http://127.0.0.1:8000/api/health/live'))['status']=='alive'")
+                if self.database_ready:
+                    run('docker', 'exec', self.candidate, 'python', '-c',
+                        "import json,urllib.request; "
+                        "assert json.load(urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready'))['status']=='ready'")
                 return
             if not state.get('Running'):
                 break
@@ -84,7 +95,7 @@ class Deployer:
         run('docker', 'start', pending['old']['container'])
         self.write_config(pending['main'], pending['gateway'])
         self.reload()
-        probe('https://api.testtap.io.vn', self.token, pending['old']['sha'])
+        self.check_gateway(pending['old'])
         atomic(self.state_path, json.dumps(pending['old']))
         pointer = self.root / 'current.next'
         pointer.unlink(missing_ok=True)
@@ -95,8 +106,10 @@ class Deployer:
 
     def deploy(self):
         app = env_values(self.shared / 'app.env')
-        if app.get('DATABASE_URL', '').strip().strip('\"\''):
-            raise RuntimeError('This pipeline only supports the no-database phase')
+        url = app.get('DATABASE_URL', '').strip()
+        if url not in {'', 'sqlite:////var/lib/testtap/testtap.sqlite'}:
+            raise RuntimeError('Only no-database or the persistent SQLite path is supported')
+        self.database_ready = bool(url)
         if app.get('APP_ORIGIN') != 'https://testtap.io.vn' or app.get('COOKIE_SECURE') != 'true':
             raise RuntimeError('Production origin and secure cookies are required')
         self.token = env_values(self.shared / 'gateway.env')['TESTTAP_GATEWAY_TOKEN']
@@ -104,8 +117,9 @@ class Deployer:
             raise RuntimeError('Invalid gateway secret')
         self.recover()
         old = json.loads(self.state_path.read_text())
-        if old['sha'] == self.sha and old['image'] == self.image:
-            probe('https://api.testtap.io.vn', self.token, self.sha)
+        if (old['sha'] == self.sha and old['image'] == self.image
+                and old.get('database_ready', False) == self.database_ready):
+            self.check_gateway(old)
             print('Requested image already active')
             return
         run('docker', 'pull', self.image)
@@ -130,15 +144,16 @@ class Deployer:
                 raise RuntimeError('Newer develop exists; candidate discarded before switch')
             pending = dict(old=old, main=previous_main, gateway=previous_gateway, candidate=self.candidate)
             atomic(self.journal, json.dumps(pending))
-            main, gateway = render(self.release, self.candidate, self.sha)
+            main, gateway = render(self.release, self.candidate, self.sha, self.database_ready)
             switched = True
             self.write_config(main, gateway)
             self.reload()
-            probe('https://api.testtap.io.vn', self.token, self.sha)
+            self.check_gateway(dict(sha=self.sha, database_ready=self.database_ready))
             # Proxy response timeout is 30s; retain old API while in-flight requests drain.
             time.sleep(35)
-            probe('https://api.testtap.io.vn', self.token, self.sha)
-            state = dict(container=self.candidate, sha=self.sha, image=self.image, release=str(self.release))
+            self.check_gateway(dict(sha=self.sha, database_ready=self.database_ready))
+            state = dict(container=self.candidate, sha=self.sha, image=self.image, release=str(self.release),
+                         database_ready=self.database_ready)
             atomic(self.state_path, json.dumps(state))
             pointer = self.root / 'current.next'
             pointer.unlink(missing_ok=True)
@@ -150,7 +165,7 @@ class Deployer:
                 # Any rollback error propagates, preserving both containers and journal for recovery.
                 self.write_config(previous_main, previous_gateway)
                 self.reload()
-                probe('https://api.testtap.io.vn', self.token, old['sha'])
+                self.check_gateway(old)
                 atomic(self.state_path, json.dumps(old))
                 pointer = self.root / 'current.next'
                 pointer.unlink(missing_ok=True)

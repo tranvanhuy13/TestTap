@@ -1,5 +1,7 @@
 # Quyết định đã chốt và điều kiện nghiệm thu
 
+> Cập nhật 26/12/2026: chủ dự án yêu cầu dùng **SQLite tạm thời**, chuyển dữ liệu MySQL local. Quyết định này thay giới hạn MySQL-only/chưa DB bên dưới; MySQL vẫn được hỗ trợ. Xem [runbook SQLite](docs/engineering/sqlite-temporary.md). Mã đang được kiểm thử/đưa qua PR; không đồng nghĩa production đã chuyển traffic.
+
 Cập nhật ngày 15/12/2026 theo chỉ dẫn chủ dự án: database chỉ dùng MySQL; các lựa chọn còn lại giao agent chốt trong phạm vi MVP. Đây là quyết định sản phẩm/kỹ thuật, không cấp quyền tự merge, triển khai dịch vụ trả phí hoặc xóa dữ liệu.
 
 ## 1. Công nghệ và database

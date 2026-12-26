@@ -1,0 +1,30 @@
+api.testtap.io.vn {
+ request_body {
+  max_size 1MB
+ }
+ header {
+  X-Content-Type-Options nosniff
+  Cache-Control "private, no-store"
+  -Server
+ }
+ @blocked path /admin /admin/* /api/admin /api/admin/*
+ handle @blocked {
+  respond 404
+ }
+ @gateway {
+  path /api/*
+  header X-TestTap-Gateway {$TESTTAP_GATEWAY_TOKEN}
+ }
+ handle @gateway {
+  reverse_proxy api:8000 {
+   header_up -X-TestTap-Gateway
+   transport http {
+    dial_timeout 5s
+    response_header_timeout 30s
+   }
+  }
+ }
+ handle {
+  respond 404
+ }
+}

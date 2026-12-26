@@ -25,7 +25,7 @@ class BlueGreenTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.release = self.root / 'releases' / ('ci-' + SHA + '-fixture')
         (self.release / 'deploy/vps').mkdir(parents=True)
-        for name in ('Caddyfile.web', 'gateway.caddy'):
+        for name in ('Caddyfile.web', 'gateway.caddy', 'Caddyfile.sqlite.web', 'gateway.sqlite.caddy'):
             (self.release / 'deploy/vps' / name).write_text((DIRECTORY / name).read_text())
         self.shared = self.root / 'shared'
         (self.shared / 'edge/sites').mkdir(parents=True)
@@ -59,8 +59,10 @@ class BlueGreenTests(unittest.TestCase):
             return self.remote_sha + '\trefs/heads/develop'
         return ''
 
-    def probe(self, origin, token, revision):
+    def probe(self, origin, token, revision, database_ready=False):
         self.events.append(('probe', revision))
+        if database_ready:
+            self.events.append(('database_ready', revision))
 
     def test_pull_then_start_then_switch_probe_drain_and_drop_old(self):
         self.deployer.deploy()
@@ -132,6 +134,44 @@ class BlueGreenTests(unittest.TestCase):
         path.write_text(path.read_text().replace('DATABASE_URL=','DATABASE_URL=mysql://fixture'))
         with self.assertRaisesRegex(RuntimeError,'no-database'): self.deployer.deploy()
         self.assertEqual(self.events,[])
+
+    def test_sqlite_candidate_checks_readiness_and_records_mode(self):
+        path = self.shared / 'app.env'
+        path.write_text(path.read_text().replace('DATABASE_URL=',
+                        'DATABASE_URL=sqlite:////var/lib/testtap/testtap.sqlite'))
+        self.deployer.deploy()
+        self.assertIn(('database_ready', SHA), self.events)
+        state = json.loads((self.shared / 'active-api.json').read_text())
+        self.assertTrue(state['database_ready'])
+        self.assertTrue(any('/api/health/ready' in str(event) for event in self.events))
+        gateway = (self.shared / 'edge/sites/gateway.caddy').read_text()
+        self.assertNotIn('respond `', gateway)
+        self.assertIn('header_up -X-TestTap-Gateway', gateway)
+
+    def test_sqlite_failed_readiness_never_switches(self):
+        path = self.shared / 'app.env'
+        path.write_text(path.read_text().replace('DATABASE_URL=',
+                        'DATABASE_URL=sqlite:////var/lib/testtap/testtap.sqlite'))
+        self.fail = lambda a: a[:2] == ('docker', 'exec') and '/api/health/ready' in str(a)
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.deployer.deploy()
+        self.assertFalse(any('reload' in event for event in self.events))
+
+    def test_sqlite_rollback_probes_previous_database_mode(self):
+        path = self.shared / 'app.env'
+        path.write_text(path.read_text().replace('DATABASE_URL=',
+                        'DATABASE_URL=sqlite:////var/lib/testtap/testtap.sqlite'))
+        self.old['database_ready'] = True
+        (self.shared / 'active-api.json').write_text(json.dumps(self.old))
+        def fail_new(origin, token, revision, database_ready=False):
+            self.events.append(('probe_database_mode', revision, database_ready))
+            if revision == SHA:
+                raise RuntimeError('new route failed')
+        with patch.object(bg, 'probe', side_effect=fail_new):
+            with self.assertRaisesRegex(RuntimeError, 'new route'):
+                self.deployer.deploy()
+        self.assertIn(('probe_database_mode', self.old['sha'], True), self.events)
+        self.assertEqual((self.shared / 'edge/Caddyfile').read_text(), 'old-main')
 
     def test_cleanup_failure_does_not_rollback_successful_switch(self):
         self.fail = lambda a: a[:2] == ('docker','stop')

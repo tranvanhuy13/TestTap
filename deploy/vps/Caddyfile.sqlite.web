@@ -1,0 +1,29 @@
+{
+ admin off
+}
+
+(application) {
+ header {
+  X-Content-Type-Options nosniff
+  Referrer-Policy same-origin
+  -Server
+ }
+ @blocked path /admin /admin/* /api/admin /api/admin/*
+ handle @blocked {
+  respond 404
+ }
+ handle /api/* {
+  reverse_proxy api:8000
+ }
+ handle {
+  root * /srv
+  try_files {path} /index.html
+  file_server
+ }
+}
+
+:8080 {
+ import application
+}
+
+import sites/*.caddy

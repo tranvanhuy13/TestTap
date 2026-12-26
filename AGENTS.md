@@ -1,5 +1,7 @@
 # Hướng dẫn làm việc trong TestTap
 
+> Cập nhật 26/12/2026: chủ dự án yêu cầu dùng **SQLite tạm thời**, chuyển dữ liệu MySQL local. Quyết định này thay giới hạn MySQL-only/chưa DB bên dưới; MySQL vẫn được hỗ trợ. Xem [runbook SQLite](docs/engineering/sqlite-temporary.md). Mã đang được kiểm thử/đưa qua PR; không đồng nghĩa production đã chuyển traffic.
+
 Trạng thái ngày 15/12/2026: PR #1–#12 đã merge vào develop tại f5ba6fd. #7 từng merge vào nhánh backend; frontend tài khoản đã tích hợp qua #12. Nguồn remote #6/#7/#11/#12 đã dọn và xác minh sau merge. Google thật và PDF thật có quyền vẫn chưa nghiệm thu. Database chỉ dùng MySQL; quyết định MVP tại REVIEW.md.
 
 ## Trạng thái và quyền thao tác

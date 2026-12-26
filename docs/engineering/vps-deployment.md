@@ -1,3 +1,7 @@
+# SQLite tạm thời — 26/12/2026
+
+Chủ dự án yêu cầu chuyển MySQL local sang SQLite. Snapshot đầu đã chuyển đủ 9 bảng và đối chiếu số dòng/hash; MySQL nguồn giữ nguyên. Worktree feature/temporary-sqlite tách từ develop 253d5df. Runtime VPS lúc kiểm tra là testtap-api-253d5df793f5-e878d9ed, process healthy; đây là revision mới hơn snapshot cdcffb3 lịch sử bên dưới. Chưa chuyển traffic sang SQLite; cần PR merge và CI/CD theo runbook [SQLite](sqlite-temporary.md). Không đổi Vercel/domain/OCI hoặc bật worker.
+
 # Trạng thái triển khai Vercel và VPS
 
 ## Thiết kế thay thế ngày 25/12/2026 — GHCR và blue-green
