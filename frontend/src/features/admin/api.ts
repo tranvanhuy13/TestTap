@@ -54,4 +54,3 @@ export const adminApi = {
     method: 'PATCH', signal, body: JSON.stringify({ status: member.status === 'locked' ? 'active' : 'locked', reason, expectedStatus: member.status }),
   }),
 }
-
