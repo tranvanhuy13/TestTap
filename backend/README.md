@@ -1,5 +1,7 @@
 # Backend TestTap
 
+SQLite tạm thời được hỗ trợ từ 26/12/2026 theo yêu cầu chủ dự án. Xem [migration và vận hành](../docs/engineering/sqlite-temporary.md). Ví dụ: `DATABASE_URL=sqlite:////var/lib/testtap/testtap.sqlite`; chạy `python -m backend.app.cli migrate` với API/worker đã dừng. Không tự fallback khi thiếu cấu hình. Các lệnh MySQL bên dưới vẫn áp dụng cho engine MySQL.
+
 Google OAuth và phiên tài khoản: xem [cấu hình, migration và contract](../docs/engineering/google-auth.md). Từ root, database cũ phải chạy `python -m backend.app.cli migrate` trước khi chạy phiên bản này. Chưa có Google OAuth client trong workspace; đăng nhập Google thật chưa được xác minh. Khách vẫn làm bài/xem kết quả; lịch sử và thống kê bắt buộc đăng nhập.
 
 FastAPI + SQLAlchemy; MySQL là database duy nhất khi chạy ứng dụng. Đã có luồng khách, Google OAuth, phiên tài khoản, lịch sử và thống kê theo tài khoản. Google client chưa được cấu hình để xác minh đăng nhập thật. Worker crawl/PDF được quản lý riêng tại `worker/`. Không triển khai production trong thay đổi này.

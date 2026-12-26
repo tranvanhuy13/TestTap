@@ -73,11 +73,16 @@ class OAuthLauncherTests(unittest.TestCase):
                     self.write_client()
                     self.assertEqual(self.invoke()[0], 2)
 
-    def test_requires_mysql_configuration(self):
+    def test_requires_supported_database_configuration(self):
         self.write_client()
-        for value in ("", "sqlite:///test.sqlite"):
+        for value in ("", "postgresql://synthetic/unsupported"):
             with patch.dict(os.environ, DATABASE_URL=value):
                 self.assertEqual(self.invoke()[0], 2)
+
+    def test_accepts_explicit_sqlite_configuration(self):
+        self.write_client()
+        with patch.dict(os.environ, DATABASE_URL='sqlite:///test.sqlite'):
+            self.assertEqual(self.invoke()[0], 0)
 
     def test_launch_passes_secrets_only_in_child_environment(self):
         self.write_client()

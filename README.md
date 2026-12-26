@@ -1,5 +1,7 @@
 # TestTap
 
+> Cập nhật 26/12/2026: chủ dự án yêu cầu dùng **SQLite tạm thời**, chuyển dữ liệu MySQL local. Quyết định này thay giới hạn MySQL-only/chưa DB bên dưới; MySQL vẫn được hỗ trợ. Xem [runbook SQLite](docs/engineering/sqlite-temporary.md). Mã đang được kiểm thử/đưa qua PR; không đồng nghĩa production đã chuyển traffic.
+
 Website luyện thi THPT: vào trang, chọn đề, làm bài và xem kết quả ngay, không bắt buộc đăng nhập. Tài khoản dùng để lưu bài đã làm và xem thống kê cá nhân.
 
 ## Trạng thái

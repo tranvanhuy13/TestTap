@@ -14,7 +14,7 @@ from sqlalchemy import select, and_, or_, func, text
 
 from .auth import register_auth, current_user, require_user
 
-from .database import Attempt, ExamVersion, database
+from .database import Attempt, Base, ExamVersion, database
 from .service import grade, public_attempt, public_exam
 from .admin import admin_router
 from .operations import RequestLimiter
@@ -90,6 +90,9 @@ def create_app(factory=None, clock=time.time, secure_cookie=True, limiter=None):
         try:
             with sessions()() as session:
                 session.execute(text('SELECT 1'))
+                # A reachable but empty/outdated database must not pass readiness.
+                for table in Base.metadata.sorted_tables:
+                    session.execute(select(*table.columns).limit(0))
         except Exception:
             LOG.warning('readiness_unavailable')
             return JSONResponse({'status': 'unavailable'}, status_code=503)

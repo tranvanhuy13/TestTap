@@ -1,0 +1,46 @@
+# SQLite tạm thời và chuyển dữ liệu MySQL local
+
+Ngày 26/12/2026, chủ dự án yêu cầu dùng SQLite tạm thời và chuyển dữ liệu MySQL local. Chỉ dẫn này thay quyết định MySQL-only và giai đoạn chưa DB trước đó. Không tạo Aiven, MySQL production hoặc dịch vụ trả phí.
+
+## Runtime
+
+- Local: `DATABASE_URL=sqlite:///D:/python/TestTap/artifacts/sqlite-migration/testtap.sqlite`.
+- VPS: `DATABASE_URL=sqlite:////var/lib/testtap/testtap.sqlite`, nằm trên volume `testtap-vps-web_testtap_data` hiện có, user ứng dụng UID/GID 10001.
+- MySQL/PyMySQL vẫn được hỗ trợ để quay lại sau. Không tự fallback sang file SQLite nếu DATABASE_URL sai hoặc thiếu.
+- SQLite bật khóa ngoại, timeout khóa 30 giây và `BEGIN IMMEDIATE` trước đọc trong mọi transaction. Cách này tuần tự hóa giao dịch để thay SELECT FOR UPDATE; phù hợp giai đoạn tải thấp, chưa nghiệm thu tải lớn. Không đặt file trên NFS hoặc nhân bản VPS độc lập cùng dữ liệu.
+- Readiness kiểm tra toàn bộ cột của schema; DB rỗng/chưa migrate trả 503. Live chỉ phản ánh process.
+
+## Chuyển dữ liệu
+
+Dừng API/worker ghi MySQL trước lượt chuyển cuối để không có dữ liệu phát sinh sau snapshot. Công cụ chỉ đọc MySQL bằng InnoDB REPEATABLE READ / CONSISTENT SNAPSHOT / READ ONLY, không tạo/sửa bảng hoặc xóa nguồn. File đích phải chưa tồn tại.
+
+```powershell
+# MYSQL_SOURCE_URL được nạp riêng từ cấu hình local; không gõ credentials vào lịch sử lệnh.
+uv run --locked python -m backend.app.sqlite_transfer artifacts/sqlite-migration/testtap.sqlite
+```
+
+Công cụ tạo file staging quyền riêng, migrate schema mới, sao chép theo thứ tự khóa ngoại, giữ ID/JSON/đáp án/kết quả, so sánh số dòng và SHA256 tổng hợp các dòng chuẩn hóa, độc lập collation, chạy foreign_key_check và integrity_check rồi publish file độc quyền. Bảng/cột nguồn chưa được mapping sẽ chặn; không bỏ dữ liệu âm thầm. Không ghi đè file đích khi chạy lại. Báo cáo chỉ chứa tên bảng, số dòng và hash; lỗi không in URL hoặc dữ liệu cá nhân.
+
+Snapshot local đầu tiên đã xác minh đủ 9 bảng: 4 exam_versions, 12 attempts, 1 users, 1 auth_sessions, 1 oauth_transactions, 2 ocr_jobs; 3 bảng study còn trống. File DB và báo cáo riêng trong `artifacts/sqlite-migration/`, không đưa vào Git/PR Artifact. Đây là snapshot; chưa có đồng bộ liên tục nếu local tiếp tục ghi MySQL.
+
+OCR lưu metadata trong DB nhưng file PDF/ảnh nằm ngoài DB; copy DB không chuyển các file nguồn đó. Không coi tác vụ OCR lịch sử là có thể chạy lại trên VPS nếu chưa chuyển file có quyền tương ứng. Không bật worker trong lượt chuyển này.
+
+## Chuẩn bị và kích hoạt VPS
+
+1. Giữ Caddy, gateway token, domain, volume và API cũ; xác minh active-api.json/current. Không build ứng dụng trên VPS.
+2. SCP file đã kiểm chứng vào thư mục shared riêng, mode 700/600; đối chiếu SHA256 trước và sau upload. Seed file SQLite vào volume bằng thao tác không ghi đè, chown 10001:10001, mode 600. Giữ bản snapshot riêng để phục hồi, không dùng bản snapshot này để ghi đè runtime sau khi có lượt làm mới.
+3. Đã chuẩn bị app.sqlite.env.next (mode 600) chưa kích hoạt. Trước deploy, backup app.env bằng file quyền 600, chỉ thay DATABASE_URL bằng đường dẫn SQLite cố định. API cũ giữ env trong container nên vẫn chạy giai đoạn không DB cho tới lượt chuyển traffic.
+4. PR được reviewer merge vào develop; sau push CI xanh, runner build/push GHCR rồi VPS pull digest. Candidate dùng volume hiện có; kiểm tra live và ready trước switch. Sau switch, HTTPS live/ready/exams phải 200; admin và thiếu gateway token vẫn 404. State ghi database_ready để rollback/probe đúng giai đoạn của từng container.
+5. Không tự migrate khi hai API đang phục vụ. Với schema mới phải dừng ghi, backup bằng SQLite backup API rồi migrate ngoài luồng; chỉ triển khai App khi schema tương thích. Rollback App không rollback dữ liệu phát sinh.
+
+Đã stage và kiểm tra file SQLite trong volume VPS, đối chiếu checksum; app.env đang hoạt động chưa thay đổi.
+
+PR và CI không thay nghiệm thu production. Chỉ ghi đã chuyển traffic sau khi đọc trạng thái thực tế, HTTPS health, danh sách đề và luồng khách. Google OAuth thật vẫn cần client/callback production riêng.
+
+## Backup và quay lại MySQL
+
+Khi SQLite đang chạy, dùng `sqlite3.Connection.backup()` vào file riêng trong thư mục mode 700; không copy nóng riêng file chính nếu có WAL. Kiểm tra integrity và thử restore vào đường dẫn QA riêng. Chưa cài lịch backup tự động trong task này.
+
+Giữ MySQL local nguyên trạng để đối chiếu. Sau khi SQLite nhận lượt làm mới, không đổi URL về MySQL cũ trực tiếp vì sẽ mất dữ liệu mới; cần dừng ghi, xuất/đối chiếu và chuyển ngược có kiểm chứng. Chưa triển khai công cụ chuyển ngược.
+
+Tham khảo hành vi transaction/foreign key: [SQLAlchemy SQLite 2.0](https://docs.sqlalchemy.org/en/20/dialects/sqlite.html).

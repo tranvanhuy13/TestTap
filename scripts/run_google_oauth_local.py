@@ -32,8 +32,8 @@ def main():
     except (OSError, ValueError, KeyError, TypeError):
         parser.exit(2, "Missing or invalid Google Web application client JSON. No credentials were printed.\n")
     database_url = os.environ.get("DATABASE_URL", "")
-    if not database_url.startswith("mysql+pymysql://"):
-        parser.exit(2, "Set DATABASE_URL to your MySQL application database first.\n")
+    if not database_url.startswith(("mysql+pymysql://", "sqlite:///", "sqlite+pysqlite:///")):
+        parser.exit(2, "Set DATABASE_URL to your MySQL or SQLite application database first.\n")
     env = {**os.environ, "GOOGLE_CLIENT_ID": client_id, "GOOGLE_CLIENT_SECRET": secret,
            "GOOGLE_REDIRECT_URI": CALLBACK, "APP_ORIGIN": ORIGIN, "COOKIE_SECURE": "false"}
     if args.check:

@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy tested develop to VPS (no database)
+    name: Deploy tested develop to VPS
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
@@ -118,7 +118,7 @@ jobs:
             -o UserKnownHostsFile="$RUNNER_TEMP/testtap-ssh/known_hosts" \
             -o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=4 \
             "$VPS_USER@$VPS_HOST" "deploy $RELEASE_SHA $IMAGE_DIGEST $GITHUB_ACTOR"
-          printf 'Backend `%s` image `%s`: pulled, healthy, traffic switched; no DB/worker.\n' \
+          printf 'Backend `%s` image `%s`: pulled, healthy, traffic switched; DB mode verified by receiver; no worker.\n' \
             "$RELEASE_SHA" "$IMAGE_DIGEST" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove ephemeral SSH files

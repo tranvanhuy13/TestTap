@@ -1,5 +1,7 @@
 # Quy tắc đơn giản
 
+> Cập nhật 26/12/2026: chủ dự án yêu cầu dùng **SQLite tạm thời**, chuyển dữ liệu MySQL local. Quyết định này thay giới hạn MySQL-only/chưa DB bên dưới; MySQL vẫn được hỗ trợ. Xem [runbook SQLite](docs/engineering/sqlite-temporary.md). Mã đang được kiểm thử/đưa qua PR; không đồng nghĩa production đã chuyển traffic.
+
 ## Triển khai VPS và Vercel (quyền ngày 22–24/12/2026)
 
 - Đích backend hiện hành là VPS `161.248.147.14`, frontend public vẫn Vercel `testtap.io.vn`; `api.testtap.io.vn` trỏ VPS. Giữ CNAME gốc Vercel. Chưa triển khai database, migration hoặc worker; dự kiến Aiven for MySQL sau, không tự tạo/mua dịch vụ.
