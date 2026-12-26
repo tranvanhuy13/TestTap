@@ -45,6 +45,10 @@ def main():
                     result = {"url": "/__fixture_google_start"}
                 elif state["expired"]:
                     status, result = 401, {"message": "Phiên đăng nhập đã hết hạn."}
+                elif url.path == "/api/me/study-rhythm":
+                    result = {"source":"server", "today":"2026-12-22", "year":int(params.get("year", [2026])[0]),
+                              "availableYears":[2026,2025], "days":[], "summary":{"learned":0,"streak":0,"best":0,
+                              "weekStart":"2026-12-21","weekDays":[f"2026-12-{day}" for day in range(21,28)]}}
                 elif state["error"]:
                     status, result = 503, {"message": "Không thể tải kết quả. Hãy thử lại."}
                 else:
@@ -147,7 +151,7 @@ def main():
             for subject in ("__proto__", "constructor", "toString", "unknown-subject"):
                 call("open", base + f"/{page}?subject={subject}")
                 call("wait", "--fn", "!!document.querySelector('select option:checked[value=" + subject + "]')")
-                assert call("eval", "document.querySelectorAll('select')[1].selectedOptions[0].textContent")["result"] == subject
+                assert call("eval", "document.querySelectorAll('.report-filters select')[1].selectedOptions[0].textContent")["result"] == subject
                 wait_text("1–20 / 24 bài" if page == "history" else "Phân bố câu trả lời")
                 if subject == "__proto__":
                     picture(page + "-unknown-subject")

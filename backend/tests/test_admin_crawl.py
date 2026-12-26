@@ -57,7 +57,7 @@ class AdminCrawlTests(unittest.TestCase):
             with TestClient(self.app) as client, patch.dict(os.environ, ADMIN_CRAWL_TOKEN='a'*40):
                 if cookie:
                     client.cookies.set('testtap_auth', cookie)
-                for path in ('/admin/crawl', '/api/admin/crawl/sources', '/api/admin/crawl/jobs', '/api/admin/crawl/jobs/missing'):
+                for path in ('/admin/crawl', '/api/admin/crawl/workspace', '/api/admin/crawl/sources', '/api/admin/crawl/jobs', '/api/admin/crawl/jobs/missing'):
                     response = client.get(path, headers={'Authorization':'Bearer '+'a'*40, 'X-Role':'admin'})
                     self.assertEqual(response.status_code, expected)
                     self.assertNotIn('id="crawl"', response.text)
@@ -77,6 +77,16 @@ class AdminCrawlTests(unittest.TestCase):
             self.assertEqual(self.client.get('/api/auth/me').json()['user']['role'], 'user')
         self.now += 601
         self.assertEqual(self.client.get('/api/admin/crawl/jobs').status_code, 401)
+
+    def test_embedded_workspace_preserves_crawl_and_ocr_without_duplicate_header(self):
+        response = self.client.get('/api/admin/crawl/workspace')
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('no-store', response.headers['cache-control'])
+        for control in ('crawl', 'page-url', 'queue-panel', 'ocr-panel', 'site-draft'):
+            self.assertIn(f'id="{control}"', response.text)
+        self.assertIn('display:none!important', response.text)
+        with patch.dict(os.environ, ADMIN_GOOGLE_EMAILS=''):
+            self.assertEqual(self.client.get('/api/admin/crawl/workspace').status_code, 403)
 
     def test_cookie_writes_require_same_origin(self):
         for headers in ({}, {'Origin':'https://evil.invalid'},

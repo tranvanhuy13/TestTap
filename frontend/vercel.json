@@ -5,10 +5,6 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/admin/crawl",
-      "destination": "/api/proxy?path=crawl-page"
-    },
-    {
       "source": "/api/:path*",
       "destination": "/api/proxy?path=:path*"
     },

@@ -56,3 +56,5 @@ test('only crawl page and crawl API are forwarded, with private responses', () =
     assert.throws(() => backendUrl('https://api.example.com', route))
   }
 })
+
+test("embedded workspace uses the protected crawl API",()=>{assert.equal(backendUrl("https://api.example.com","admin/crawl/workspace").pathname,"/api/admin/crawl/workspace")})

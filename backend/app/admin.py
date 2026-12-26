@@ -26,6 +26,22 @@ class CrawlBody(BaseModel):
     exam: dict | None = None
 
 
+def crawl_html(*, embedded=False):
+    html = (Path(__file__).with_name("admin_crawl.html")).read_text(encoding="utf-8")
+    if embedded:
+        # React owns the outer header and heading. Preserve every crawl/OCR
+        # control and script instead of maintaining a second implementation.
+        html = html.replace("</style>", """
+header, #account-dialog, main > .eyebrow, main > h1,
+main > a[href="/"], main > .muted, #admin-session{display:none!important}
+:root{background:#fff}main{max-width:none;margin:0;padding:0}
+.workspace-tabs{margin-top:0}
+</style>""", 1)
+        html = html.replace('<a href="/login?', '<a target="_parent" href="/login?')
+        html = html.replace('<a href="/">', '<a target="_parent" href="/">')
+    return html
+
+
 def admin_router(sessions, clock):
     router = APIRouter()
 
@@ -42,13 +58,14 @@ def admin_router(sessions, clock):
         return JobQueue(Path(os.environ.get("IMPORT_DATA_ROOT", str(REPO / "data"))), factory=sessions())
 
     @router.get("/admin/crawl", response_class=HTMLResponse)
+    @router.get("/api/admin/crawl/workspace", response_class=HTMLResponse)
     def page(request: Request):
         try:
             authorize(request)
         except HTTPException as error:
             # Public, static denial view; never render private forms/job data.
             title = "Đăng nhập để tiếp tục" if error.status_code == 401 else "Không có quyền quản trị"
-            action = '<a href="/login?next=/admin/crawl">Đăng nhập bằng Google</a>' if error.status_code == 401 else ''
+            action = '<a target="_parent" href="/login?next=/admin/crawl">Đăng nhập bằng Google</a>' if error.status_code == 401 else ''
             return HTMLResponse(
                 '<!doctype html><html lang="vi"><meta charset="utf-8">'
                 '<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -58,8 +75,10 @@ def admin_router(sessions, clock):
                 'p{line-height:1.7}a{display:inline-block;padding:14px;color:#0b6b50}'
                 'a:focus-visible{outline:3px solid #0b6b50}@media(max-width:640px){main{margin:24px 16px;padding:24px}}</style>'
                 f'<main id="main"><h1>{title}</h1><p>Công cụ crawl chỉ dành cho quản trị viên.</p>'
-                f'{action}<a href="/">Về thư viện đề</a></main></html>', status_code=error.status_code)
-        return (Path(__file__).with_name("admin_crawl.html")).read_text(encoding="utf-8")
+                f'{action}<a target="_parent" href="/">Về thư viện đề</a></main></html>',
+                status_code=error.status_code, headers={"Cache-Control": "private, no-store"})
+        return HTMLResponse(crawl_html(embedded=request.url.path == "/api/admin/crawl/workspace"),
+                            headers={"Cache-Control": "private, no-store"})
 
     @router.get("/api/admin/crawl/sources", dependencies=[Depends(authorize)])
     def catalog():

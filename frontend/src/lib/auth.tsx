@@ -56,6 +56,11 @@ export function RequireAccount({ children }: { children: ReactNode }) {
   return <div key={user.id}>{children}</div>
 }
 
+export function RequireAdmin({ children }: { children: ReactNode }) {
+  const { user } = useAuth()
+  return <RequireAccount>{user?.role === 'admin' ? children : <main id="main" className="page-container"><section className="empty-state"><h1>Bạn chưa có quyền quản trị</h1><p>Công cụ crawl chỉ dành cho quản trị viên được cấp quyền.</p><Link className="button button-primary" to="/">Về thư viện đề</Link></section></main>}</RequireAccount>
+}
+
 export function LoginPanel({ returnTo = '/', onClose }: { returnTo?: string; onClose?: () => void }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState('')
   const { search } = useLocation()
@@ -78,11 +83,7 @@ export function LoginPage() {
   const next = params.get('next')
   const returnTo = next === '/history' || next === '/progress' || next === '/admin/crawl' ? next : '/'
   const { user, loading } = useAuth()
-  useEffect(() => {
-    if (user && returnTo === '/admin/crawl') window.location.replace('/admin/crawl')
-  }, [user, returnTo])
   if (loading) return <main id="main"><Loading /></main>
-  if (user && returnTo === '/admin/crawl') return null
   if (user) return <Navigate to={returnTo} replace />
   return <main id="main" className="page-container"><section className="login-card"><p className="eyebrow">TÀI KHOẢN TESTTAP</p><h1>Đăng ký / Đăng nhập</h1><LoginPanel key={returnTo} returnTo={returnTo} /></section></main>
 }
