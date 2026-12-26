@@ -15,6 +15,7 @@ from sqlalchemy import select, and_, or_, func, text
 from .auth import register_auth, current_user, require_user
 
 from .database import Attempt, Base, ExamVersion, database
+from .catalog import listed_exam
 from .service import grade, public_attempt, public_exam
 from .admin import admin_router
 from .operations import RequestLimiter
@@ -121,7 +122,7 @@ def create_app(factory=None, clock=time.time, secure_cookie=True, limiter=None):
     @app.get("/api/exams")
     def exams(subject: str | None = None):
         with sessions()() as session:
-            query = select(ExamVersion).order_by(ExamVersion.version.desc())
+            query = select(ExamVersion).where(listed_exam()).order_by(ExamVersion.version.desc())
             if subject:
                 query = query.where(ExamVersion.subject == subject)
             latest = {}
@@ -133,7 +134,7 @@ def create_app(factory=None, clock=time.time, secure_cookie=True, limiter=None):
     def exam(exam_id: str):
         with sessions()() as session:
             version = session.scalar(select(ExamVersion).where(
-                ExamVersion.exam_id == exam_id).order_by(ExamVersion.version.desc()))
+                ExamVersion.exam_id == exam_id, listed_exam()).order_by(ExamVersion.version.desc()))
             if not version:
                 raise HTTPException(404, "Không tìm thấy đề.")
             return public_exam(version)
@@ -147,7 +148,7 @@ def create_app(factory=None, clock=time.time, secure_cookie=True, limiter=None):
                                 secure=secure_cookie, samesite="strict", path="/")
         with sessions().begin() as session:
             version = session.scalar(select(ExamVersion).where(
-                ExamVersion.exam_id == body.examId).order_by(ExamVersion.version.desc()))
+                ExamVersion.exam_id == body.examId, listed_exam()).order_by(ExamVersion.version.desc()))
             if version is None:
                 raise HTTPException(404, "Không tìm thấy đề.")
             user = current_user(session, request, clock())

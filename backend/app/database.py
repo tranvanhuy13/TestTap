@@ -71,6 +71,12 @@ class Attempt(Base):
     rhythm_eligible_since: Mapped[float | None] = mapped_column(Float(53), nullable=True)
 
 
+class WithdrawnExam(Base):
+    """Logical exam withdrawal preserves immutable versions and owned attempts."""
+    __tablename__ = "withdrawn_exams"
+    exam_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+
+
 class RecentExamView(Base):
     __tablename__ = "recent_exam_views"
     __table_args__ = (Index("ix_recent_views_user_time", "user_id", "last_viewed_at", "exam_id"),)

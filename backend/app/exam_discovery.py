@@ -9,14 +9,15 @@ from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from .auth import require_user
+from .catalog import listed_exam
 from .database import ArchivedExamStarts, Attempt, ExamVersion, RecentExamView, User
 from .service import iso, public_exam
 from .statistics import REPORT_TIMEZONE
 
 
 def latest_versions():
-    # Every ExamVersion is already published through the reviewed importer.
-    return select(ExamVersion.exam_id, func.max(ExamVersion.version).label("version")).group_by(
+    # Withdrawals apply to every version, including later reimports.
+    return select(ExamVersion.exam_id, func.max(ExamVersion.version).label("version")).where(listed_exam()).group_by(
         ExamVersion.exam_id).subquery()
 
 
@@ -75,7 +76,7 @@ def record_view(session, user_id, exam_id, now):
     # Locking reads see current rows even if auth opened a MySQL RR snapshot
     # before waiting for the user lock.
     session.scalar(select(User).where(User.id == user_id).with_for_update())
-    if session.scalar(select(ExamVersion.id).where(ExamVersion.exam_id == exam_id).limit(1)) is None:
+    if session.scalar(select(ExamVersion.id).where(ExamVersion.exam_id == exam_id, listed_exam()).limit(1)) is None:
         raise HTTPException(404, "Không tìm thấy đề.")
     view = session.scalar(select(RecentExamView).where(
         RecentExamView.user_id == user_id, RecentExamView.exam_id == exam_id).with_for_update())

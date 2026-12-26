@@ -46,3 +46,16 @@ Khi SQLite đang chạy, dùng `sqlite3.Connection.backup()` vào file riêng tr
 Giữ MySQL local nguyên trạng để đối chiếu. Sau khi SQLite nhận lượt làm mới, không đổi URL về MySQL cũ trực tiếp vì sẽ mất dữ liệu mới; cần dừng ghi, xuất/đối chiếu và chuyển ngược có kiểm chứng. Chưa triển khai công cụ chuyển ngược.
 
 Tham khảo hành vi transaction/foreign key: [SQLAlchemy SQLite 2.0](https://docs.sqlalchemy.org/en/20/dialects/sqlite.html).
+
+
+## Nâng schema và gỡ đề mẫu sau #43
+
+Merge thêm bảng không tự nâng schema runtime. Nếu live healthy nhưng candidate ready 503, kiểm tra kết nối và bảng/cột với metadata image mới; không bỏ readiness hoặc chuyển traffic để thử. Lấy `shared/deploy.lock` bằng flock, xác minh active/current và không pending journal. Dùng SQLite backup API tạo file mới quyền 600, thử migration trên bản sao QA từ image GitHub đã kiểm thử trước.
+
+Trước migrate runtime phải dừng mọi writer (API/candidate/worker/cleanup nếu có), backup mới sau khi dừng ghi. Chạy `python -m backend.app.cli migrate` từ image mới trong container one-shot mount volume hiện có, DATABASE_URL đúng file; không dùng init-db thay migration index. Đối chiếu schema/index, integrity, khóa ngoại và checksum nội dung từng bảng cũ; không in credentials hoặc dữ liệu. Khởi động lại API cũ nếu schema tương thích, rồi rerun deploy. Nếu lỗi, kiểm schema trước khởi động lại; không tự restore đè runtime có dữ liệu mới.
+
+Theo ảnh chủ dự án, đề cần gỡ là `original-demo-001`, tiêu đề “Original English contract fixture — not an official exam”. Thêm bảng `withdrawn_exams` qua migration cộng thêm, rồi operator chạy `python -m backend.app.cli withdraw-exam original-demo-001` trong container image mới. Lệnh yêu cầu ID chính xác, kiểm đề tồn tại, chạy lặp không tăng trùng; không tự chọn theo title hoặc xóa bảng dữ liệu. Không tự gỡ fixture trong mọi database QA khi migrate.
+
+Marker áp dụng toàn bộ phiên bản và các lần reimport tương lai: loại khỏi catalog, chi tiết đề công khai, đề vừa xem và bảng phổ biến; chặn bắt đầu lượt mới. Các lượt đang làm/kết quả/lịch sử và nội dung phiên bản cũ giữ nguyên, tiếp tục kiểm quyền như trước. Không gỡ đề QA khác hoặc đề thi thật ngoài yêu cầu. App cũ bỏ qua bảng marker; chỉ coi việc gỡ đã hiển thị production sau deploy mã mới và kiểm endpoint/browser thực tế.
+
+Bảng mới phải được chuẩn bị trước deploy có metadata mới, trong cửa sổ bảo trì có backup; chưa có migration tự động trong blue-green. Rollback về app cũ có thể hiển thị lại đề đã gỡ, vì vậy cần kiểm publication trước rollback. Không xóa lịch sử để xử lý publication.
