@@ -157,7 +157,7 @@ def main():
         active = '.rhythm-month-days button[tabindex="0"]'
         call('focus', active)
         before = evaluate('document.activeElement.getAttribute("aria-label")')
-        call('press', 'ArrowLeft')
+        call('press', 'ArrowUp')
         after = evaluate('document.activeElement.getAttribute("aria-label")')
         assert before != after
         call('press', 'Enter')
