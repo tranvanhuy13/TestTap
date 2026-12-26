@@ -23,3 +23,7 @@ Chỉ xét user_id NULL, result khác NULL và started_at không sau ngưỡng g
 Apply khóa từng lô bằng MySQL row lock như đường lưu/nộp; xử lý theo ID ổn định để giảm cạnh tranh. Chạy lại không xóa hai lần. Cursor giúp bản ghi lỗi hoặc bài vừa nộp không làm các lô sau bị bỏ đói. Một lần chạy chỉ một lô, chưa tự cài lịch hoặc daemon; người vận hành cần lặp các lô và kiểm tra báo cáo. Database lớn có thể cần index/tối ưu riêng sau đo tải, không coi LIMIT là bảo đảm chi phí quét cố định.
 
 Nghiệm thu: test biên trước/đúng/sau 7 ngày, dry-run không đổi dữ liệu, bảo toàn bài tài khoản/đang làm, dữ liệu mốc lỗi, pagination, mặc định CLI và hai worker đồng thời trên MySQL. Test khoanh vùng kết nối vào đúng version fixture riêng, không xóa dữ liệu sẵn có trong database QA. Kết quả gắn với HEAD trong PR và DOCX.
+
+## Bảo toàn thống kê khám phá đề
+
+Phiên bản bổ sung backend discovery ghi số lượt bắt đầu theo đề/ngày vào archived_exam_starts trong cùng transaction với xóa khách đủ điều kiện. Dry-run không ghi, rollback giữ cả lượt lẫn counter, cleanup lặp không đếm đôi. Cần chạy migrate trước khi dùng phiên bản này; không chạy cleanup bằng phiên bản cũ sau rollout nếu muốn giữ đủ số lượt. Lượt đã xóa trước đây không được tái tạo. Xem [thiết kế chi tiết](exam-discovery-backend.md).

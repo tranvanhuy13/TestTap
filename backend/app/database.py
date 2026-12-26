@@ -1,6 +1,6 @@
 import os
 
-from sqlalchemy import JSON, Float, ForeignKey, Integer, String, UniqueConstraint, create_engine, event
+from sqlalchemy import JSON, BigInteger, CheckConstraint, Float, ForeignKey, Index, Integer, String, UniqueConstraint, create_engine, event
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
@@ -55,6 +55,10 @@ class ExamVersion(Base):
 
 class Attempt(Base):
     __tablename__ = "attempts"
+    __table_args__ = (
+        Index("ix_attempts_user_deadline", "user_id", "ends_at", "id"),
+        Index("ix_attempts_started_version", "started_at", "version_id"),
+    )
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     owner_hash: Mapped[str] = mapped_column(String(64), index=True)
     user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
@@ -65,6 +69,28 @@ class Attempt(Base):
     result: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     rhythm_completed_at: Mapped[float | None] = mapped_column(Float(53), nullable=True)
     rhythm_eligible_since: Mapped[float | None] = mapped_column(Float(53), nullable=True)
+
+
+class RecentExamView(Base):
+    __tablename__ = "recent_exam_views"
+    __table_args__ = (Index("ix_recent_views_user_time", "user_id", "last_viewed_at", "exam_id"),)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    # ExamVersion is keyed by version, not logical exam ID. Resolve the latest
+    # published version at read time without pinning a recent view to old content.
+    exam_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    last_viewed_at: Mapped[float] = mapped_column(Float(53))
+
+
+class ArchivedExamStarts(Base):
+    """Anonymous counts replacing guest attempts removed by retention."""
+    __tablename__ = "archived_exam_starts"
+    __table_args__ = (
+        CheckConstraint("starts > 0", name="ck_archived_starts_positive"),
+        Index("ix_archived_starts_day_exam", "day", "exam_id"),
+    )
+    exam_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    day: Mapped[str] = mapped_column(String(10), primary_key=True)
+    starts: Mapped[int] = mapped_column(BigInteger)
 
 
 class StudyLease(Base):

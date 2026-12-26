@@ -1,6 +1,6 @@
 # Giao diện khám phá đề
 
-Ngày 26/12/2026. Phạm vi PR: React, thiết kế `.fig`, kiểm tra UI và tài liệu. Chưa thêm route FastAPI, migration, bộ đếm lượt làm hoặc lưu lịch sử xem. Không triển khai dịch vụ.
+Thiết kế frontend ban đầu ngày 26/12/2026, đã merge qua PR #41. Backend tương thích đã được bổ sung trên nhánh feature/exam-discovery-api; xem [thiết kế, migration và kiểm thử backend](exam-discovery-backend.md). Chưa áp migration hoặc triển khai phiên bản mới lên production. Các mô tả “backend chưa có” ở phần lịch sử bên dưới là trạng thái tại thời điểm bàn giao frontend.
 
 ## Hành vi đã có trong frontend
 
@@ -12,7 +12,7 @@ Ngày 26/12/2026. Phạm vi PR: React, thiết kế `.fig`, kiểm tra UI và t�
 - Thư viện giữ tìm kiếm, môn, dạng bài, thời lượng, sắp xếp và bắt đầu bài khách. Preview SVG theo dạng bài, không có đáp án/lời giải hoặc ảnh đề giả. Ảnh trang trí có alt rỗng, kích thước cố định và tải lười.
 - API 404/405/501 hiển thị “Mục này đang được chuẩn bị”; lỗi khác có nút thử lại. Rỗng khác với lỗi. Không suy số lượt từ thứ tự thư viện hoặc tạo thống kê minh họa trong sản phẩm.
 
-## Contract frontend đề xuất, backend chưa triển khai
+## Contract frontend và backend tương thích
 
 Các timestamp là ISO 8601 có múi giờ; API dùng camelCase như frontend hiện hành. Summary đề dùng `Exam` hiện có: id/title/category/description/questionCount/durationSeconds/source, có thể thêm subject/version. Không có đáp án/lời giải trước nộp.
 
@@ -23,7 +23,7 @@ Các timestamp là ISO 8601 có múi giờ; API dùng camelCase như frontend hi
 | POST `/api/me/recent-exams/{examId}` | Upsert thời gian server theo user/đề đã xuất bản; phản hồi `{saved: true}`. Cần xác thực, Origin/CSRF và quyền theo chính sách backend. |
 | GET `/api/me/in-progress-attempts?limit=20` | `{serverNow, items: [{id, exam, answeredCount, questionCount, endsAt}]}`. Chỉ lượt của user, tối đa 20, hạn gần nhất trước, summary đúng phiên bản. Không dùng route lịch sử `/me/attempts` để tránh thay contract đã nộp hiện có. |
 
-Backend tương lai: đếm mỗi attempt tạo thành công đúng một lần, gồm khách và tài khoản. Ngày từ 00:00 UTC+7; tuần từ thứ Hai; khoảng nửa mở. Tổng theo dữ liệu còn lưu nếu chưa có counter bền vững trước retention. Gộp phiên bản theo exam ID, đề hiện xuất bản, hòa hạng dùng exam ID. Cần kiểm tra MySQL, nộp/tạo lặp, retention, quyền từng user và index trước khi nghiệm thu thống kê thật.
+Backend hiện thực: đếm mỗi attempt tạo thành công đúng một lần, gồm khách và tài khoản. Ngày từ 00:00 UTC+7; tuần từ thứ Hai; khoảng nửa mở. Tổng theo dữ liệu còn lưu nếu chưa có counter bền vững trước retention. Gộp phiên bản theo exam ID, đề hiện xuất bản, hòa hạng dùng exam ID. Cần kiểm tra MySQL, nộp/tạo lặp, retention, quyền từng user và index trước khi nghiệm thu thống kê thật.
 
 ## Chạy và kiểm tra
 
@@ -38,3 +38,5 @@ Trong `frontend/`: `npm ci`, `npm run build`, `npm test`. Bốn test model mới
 File `.fig` mới nằm tại `docs/design/exam-discovery/fig-handoff/`. Bổ sung page mới vào nguồn v2, giữ nguyên toàn bộ node/tài nguyên gốc. Có 18 frame và 54 liên kết chuyển tab trong cùng page; font Inter. Preview native-vector local chỉ để xem thiết kế, không thay screenshot ứng dụng. Chưa xác minh import bản v3 trong Figma.
 
 Đóng gói lại bằng `scripts/package_exam_discovery_fig.py`; dependency công cụ nằm ngoài app. DOCX và PR Artifact ghi revision thực sự được kiểm tra, tình trạng CI và phần backend/import chưa nghiệm thu. Giữ PR mở/non-draft, không tự merge/deploy.
+
+Backend mới giữ số đếm sau TTL bằng bucket archive ghi cùng transaction xóa; đọc chi tiết trong tài liệu backend. Recent/ongoing dùng phiên thật, không cần đổi payload React. Đã có bài acceptance nối React với FastAPI/SQLite thật; Google thật và production vẫn cần nghiệm thu riêng.

@@ -26,3 +26,9 @@ def migrate(engine):
         if not any(key["constrained_columns"] == ["user_id"] for key in foreign_keys):
             with engine.begin() as connection:
                 connection.execute(text("ALTER TABLE attempts ADD CONSTRAINT fk_attempts_user FOREIGN KEY (user_id) REFERENCES users(id)"))
+
+    # create_all adds new discovery tables, but does not add indexes to an
+    # existing attempts table. Index.create(checkfirst) is repeatable on both DBs.
+    for index in Base.metadata.tables["attempts"].indexes:
+        if index.name in {"ix_attempts_user_deadline", "ix_attempts_started_version"}:
+            index.create(engine, checkfirst=True)

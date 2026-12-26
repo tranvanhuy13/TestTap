@@ -208,8 +208,8 @@ class CalendarTests(unittest.TestCase):
             engine, factory = database(f'sqlite:///{tmp}/migration.sqlite')
             try:
                 with engine.begin() as connection:
-                    connection.execute(text('CREATE TABLE attempts (id VARCHAR(36) PRIMARY KEY, owner_hash VARCHAR(64), result JSON)'))
-                    connection.execute(text('INSERT INTO attempts VALUES (:id, :owner, :result)'), {'id':'legacy','owner':'old','result':'{"elapsedSeconds":100}'})
+                    connection.execute(text('CREATE TABLE attempts (id VARCHAR(36) PRIMARY KEY, owner_hash VARCHAR(64), result JSON, version_id VARCHAR(36), started_at DOUBLE, ends_at DOUBLE)'))
+                    connection.execute(text('INSERT INTO attempts (id, owner_hash, result) VALUES (:id, :owner, :result)'), {'id':'legacy','owner':'old','result':'{"elapsedSeconds":100}'})
                 migrate(engine)
                 migrate(engine)
                 with engine.connect() as connection:

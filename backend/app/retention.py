@@ -4,7 +4,8 @@ import math
 
 from sqlalchemy import select
 
-from .database import Attempt
+from .database import Attempt, ExamVersion
+from .exam_discovery import archive_attempt_start
 
 GUEST_RETENTION_SECONDS = 7 * 86400
 
@@ -46,6 +47,8 @@ def cleanup_guests(factory, now, *, apply=False, batch_size=100, after=None):
         query = query.with_for_update()
     with factory.begin() as session:
         rows = list(session.scalars(query))
+        version_exams = dict(session.execute(select(ExamVersion.id, ExamVersion.exam_id).where(
+            ExamVersion.id.in_({row.version_id for row in rows}))).all()) if apply and rows else {}
         eligible, invalid = 0, 0
         for row in rows:
             finished = completed_at(row)
@@ -55,6 +58,7 @@ def cleanup_guests(factory, now, *, apply=False, batch_size=100, after=None):
             if finished <= cutoff:
                 eligible += 1
                 if apply:
+                    archive_attempt_start(session, version_exams[row.version_id], row.started_at)
                     session.delete(row)
         return {'mode': 'apply' if apply else 'dry-run', 'retention_seconds': GUEST_RETENTION_SECONDS,
                 'cutoff': datetime.fromtimestamp(cutoff, timezone.utc).isoformat(),
