@@ -78,3 +78,7 @@ Mặc định dùng SQLite tạm để kiểm tra contract/quyền/chấm điể
 ## Nhịp học
 
 API cá nhân, telemetry chủ động và migration bảo toàn dữ liệu: [contract/vận hành Nhịp học](../docs/engineering/study-rhythm.md). Khi nâng cấp schema hiện có, dừng API/worker và dùng `migrate`; không dùng riêng `init-db`. Không backfill thời gian chủ động từ `elapsedSeconds`.
+
+## Khám phá đề
+
+API phổ biến công khai, đề vừa xem theo tài khoản và bài đang làm đã có contract khớp React. Cần chạy `migrate` khi nâng schema: thêm recent_exam_views, archived_exam_starts và index lượt làm; không tự áp production trong PR. Cleanup khách mới giữ bucket đếm trước khi xóa, trong cùng transaction. Chi tiết quyền, ngày/tuần UTC+7, migration và giới hạn: [thiết kế backend khám phá đề](../docs/engineering/exam-discovery-backend.md).

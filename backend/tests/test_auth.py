@@ -299,8 +299,8 @@ class TokenTests(unittest.TestCase):
             engine, _ = database(f"sqlite:///{temp}/upgrade.sqlite")
             try:
                 with engine.begin() as connection:
-                    connection.execute(text("CREATE TABLE attempts (id VARCHAR(36) PRIMARY KEY, owner_hash VARCHAR(64))"))
-                    connection.execute(text("INSERT INTO attempts VALUES ('old', 'guest-hash')"))
+                    connection.execute(text("CREATE TABLE attempts (id VARCHAR(36) PRIMARY KEY, owner_hash VARCHAR(64), version_id VARCHAR(36), started_at DOUBLE, ends_at DOUBLE)"))
+                    connection.execute(text("INSERT INTO attempts (id, owner_hash) VALUES ('old', 'guest-hash')"))
                 migrate(engine)
                 migrate(engine)
                 with engine.connect() as connection:

@@ -20,6 +20,7 @@ from .admin import admin_router
 from .operations import RequestLimiter
 from .statistics import account_results, summarize
 from .study_rhythm import rhythm_router
+from .exam_discovery import discovery_router
 
 LOG = logging.getLogger('uvicorn.error.testtap')
 
@@ -48,6 +49,8 @@ def create_app(factory=None, clock=time.time, secure_cookie=True, limiter=None):
 
     app.include_router(admin_router(sessions, clock))
     app.include_router(rhythm_router(sessions, clock))
+    # Register the literal /exams/popular before the generic /exams/{exam_id}.
+    app.include_router(discovery_router(sessions, clock))
     register_auth(app, sessions, clock, secure_cookie)
 
     @app.exception_handler(HTTPException)
