@@ -36,9 +36,17 @@ class GatewayTests(unittest.TestCase):
         output = io.StringIO()
         with patch.object(gateway, 'urlopen', side_effect=self.responses()) as request, redirect_stdout(output):
             gateway.probe('https://example.test', 'fixture-secret')
-        self.assertFalse(request.call_args_list[0].args[0].headers)
+        self.assertIsNone(request.call_args_list[0].args[0].get_header('X-testtap-gateway'))
+        for call in request.call_args_list:
+            self.assertEqual(call.args[0].get_header('User-agent'),
+                             'TestTap-Deploy/1.0 (+https://testtap.io.vn)')
         self.assertEqual(request.call_args_list[1].args[0].get_header('X-testtap-gateway'), 'fixture-secret')
         self.assertNotIn('fixture-secret', output.getvalue())
+
+    def test_edge_forbidden_is_still_a_failure(self):
+        with patch.object(gateway, 'urlopen', return_value=Response(403)):
+            with self.assertRaisesRegex(RuntimeError, 'expected 404, received 403'):
+                gateway.probe('https://example.test', 'fixture-secret')
 
     def test_unexpected_ready_database_fails_no_database_gate(self):
         responses = self.responses()

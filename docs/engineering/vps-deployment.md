@@ -1,4 +1,12 @@
-# SQLite tạm thời — 26/12/2026
+# Recovery #41 và kích hoạt SQLite — 26/12/2026
+
+Cloudflare hiện proxy API host; User-Agent mặc định `Python-urllib/3.12` bị 403/error 1010, trong khi curl và User-Agent nhận diện TestTap trả đúng 404. Deploy run `51891437747` lỗi ở smoke sau switch và cả rollback. Đã áp bản vá User-Agent vào script của release #41, giữ bản gốc, recovery dưới deploy lock rồi triển khai lại đúng image GitHub đã CI xanh. 22 unit test Linux đạt; status/body/revision và token/admin vẫn được kiểm tra.
+
+Theo yêu cầu mới, đã kích hoạt SQLite snapshot staged từ PR #40 sau đối chiếu checksum và integrity/khóa ngoại 9 bảng. Giữ snapshot và tạo backup bằng SQLite backup API; chỉ thay DATABASE_URL, không migrate hoặc chạy worker. Active `92da096c903be7e52b71bf1273fbf2ff61a61229`, digest `sha256:35e1ee2c38573780c1b60df7dd77a1ba5dba8e69efda9c27107c376ed2848519`, `database_ready: true`; current/state cùng release, không pending journal và đã dọn container cũ. Sáu probe gateway đạt, qua Vercel live/ready/exams đều 200 với 4 đề. Chi tiết backup/giới hạn tại [runbook SQLite](sqlite-temporary.md). Chưa nghiệm thu nộp bài/OAuth production hoặc backup tự động.
+
+Đây là recovery vận hành với smoke script đã vá; run GitHub cũ vẫn failed. Bản sửa lâu dài trên nhánh `bugfix/deploy-smoke-user-agent`, chờ review/merge. Remote nguồn #41 `feature/exam-discovery-ui` đã xác minh SHA `0a3bb7c4` tích hợp develop, không có PR mở dùng head/base, xóa và đọc lại remote xác nhận; worktree local giữ nguyên. Nguồn #37–#40 đã không còn remote khi rà soát; workspace chính giữ nguyên thay đổi khác.
+
+## Lịch sử stage SQLite — 26/12/2026
 
 Chủ dự án yêu cầu chuyển MySQL local sang SQLite. Snapshot đầu đã chuyển đủ 9 bảng và đối chiếu số dòng/hash; MySQL nguồn giữ nguyên. Worktree feature/temporary-sqlite tách từ develop 253d5df. Runtime VPS lúc kiểm tra là testtap-api-253d5df793f5-e878d9ed, process healthy; đây là revision mới hơn snapshot cdcffb3 lịch sử bên dưới. Chưa chuyển traffic sang SQLite; cần PR merge và CI/CD theo runbook [SQLite](sqlite-temporary.md). Không đổi Vercel/domain/OCI hoặc bật worker.
 
