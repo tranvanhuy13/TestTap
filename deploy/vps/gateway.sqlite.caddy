@@ -7,12 +7,15 @@ api.testtap.io.vn {
   Cache-Control "private, no-store"
   -Server
  }
- @blocked path /admin /admin/* /api/admin /api/admin/*
+ @blocked {
+  path /admin /admin/* /api/admin /api/admin/*
+  not path /admin/crawl /api/admin/crawl /api/admin/crawl/*
+ }
  handle @blocked {
   respond 404
  }
  @gateway {
-  path /api/*
+  path /api/* /admin/crawl
   header X-TestTap-Gateway {$TESTTAP_GATEWAY_TOKEN}
  }
  handle @gateway {
