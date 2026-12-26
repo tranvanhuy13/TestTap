@@ -50,3 +50,7 @@ Giữ nguyên dữ liệu hover gốc trên các node được giữ, gồm tran
 - ZIP cuối không lỗi và chứa đúng canvas đã kiểm tra, metadata, thumbnail và các entry tài nguyên gốc.
 
 **Chưa xác minh import và chạy prototype trong Figma**, do MCP hết hạn mức và truy cập trình duyệt trả 403 ở phiên trước. Kiểm tra thực tế sau import vẫn cần thiết, đặc biệt việc Figma tính lại font/auto-layout, vị trí overlay và hành vi cuộn mobile. Không coi kiểm tra nhị phân là bằng chứng tương thích Figma hoàn toàn. Các ảnh preview chỉ để xem nhanh bố cục.
+
+## Bản tiếp theo: khám phá đề
+
+Theo yêu cầu ngày 26/12/2026, bản v3 bổ sung page khám phá đề công khai/cá nhân, giữ nguyên nội dung v2. File bàn giao mới: [TestTap — Khám phá đề — v3.fig](../../exam-discovery/fig-handoff/TestTap%20—%20Khám%20phá%20đề%20—%20v3.fig). Xem [hướng dẫn và giới hạn import](../../exam-discovery/fig-handoff/README.md). Trạng thái v2 ở trên là lịch sử, chưa có bằng chứng import v3 thành công.

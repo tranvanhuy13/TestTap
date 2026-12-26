@@ -1,0 +1,162 @@
+{
+  "originalNodesPreserved": 11164,
+  "addedNodes": 2743,
+  "originalBlobs": 1243,
+  "newPage": "78:1",
+  "nativeFrames": [
+    {
+      "id": "78:2",
+      "name": "Khách / Khám phá đề / 1440 / day",
+      "size": {
+        "x": 1440,
+        "y": 2120
+      }
+    },
+    {
+      "id": "78:3",
+      "name": "Khách / Khám phá đề / 1440 / week",
+      "size": {
+        "x": 1440,
+        "y": 2120
+      }
+    },
+    {
+      "id": "78:4",
+      "name": "Khách / Khám phá đề / 1440 / all",
+      "size": {
+        "x": 1440,
+        "y": 2120
+      }
+    },
+    {
+      "id": "78:5",
+      "name": "Khách / Khám phá đề / 1280 / day",
+      "size": {
+        "x": 1280,
+        "y": 2120
+      }
+    },
+    {
+      "id": "78:6",
+      "name": "Khách / Khám phá đề / 1280 / week",
+      "size": {
+        "x": 1280,
+        "y": 2120
+      }
+    },
+    {
+      "id": "78:7",
+      "name": "Khách / Khám phá đề / 1280 / all",
+      "size": {
+        "x": 1280,
+        "y": 2120
+      }
+    },
+    {
+      "id": "78:8",
+      "name": "Khách / Khám phá đề / 390 / day",
+      "size": {
+        "x": 390,
+        "y": 3202
+      }
+    },
+    {
+      "id": "78:9",
+      "name": "Khách / Khám phá đề / 390 / week",
+      "size": {
+        "x": 390,
+        "y": 3202
+      }
+    },
+    {
+      "id": "78:10",
+      "name": "Khách / Khám phá đề / 390 / all",
+      "size": {
+        "x": 390,
+        "y": 3202
+      }
+    },
+    {
+      "id": "78:11",
+      "name": "Học viên / Khám phá đề / 1440 / day",
+      "size": {
+        "x": 1440,
+        "y": 2200
+      }
+    },
+    {
+      "id": "78:12",
+      "name": "Học viên / Khám phá đề / 1440 / week",
+      "size": {
+        "x": 1440,
+        "y": 2200
+      }
+    },
+    {
+      "id": "78:13",
+      "name": "Học viên / Khám phá đề / 1440 / all",
+      "size": {
+        "x": 1440,
+        "y": 2200
+      }
+    },
+    {
+      "id": "78:14",
+      "name": "Học viên / Khám phá đề / 1280 / day",
+      "size": {
+        "x": 1280,
+        "y": 2200
+      }
+    },
+    {
+      "id": "78:15",
+      "name": "Học viên / Khám phá đề / 1280 / week",
+      "size": {
+        "x": 1280,
+        "y": 2200
+      }
+    },
+    {
+      "id": "78:16",
+      "name": "Học viên / Khám phá đề / 1280 / all",
+      "size": {
+        "x": 1280,
+        "y": 2200
+      }
+    },
+    {
+      "id": "78:17",
+      "name": "Học viên / Khám phá đề / 390 / day",
+      "size": {
+        "x": 390,
+        "y": 3692
+      }
+    },
+    {
+      "id": "78:18",
+      "name": "Học viên / Khám phá đề / 390 / week",
+      "size": {
+        "x": 390,
+        "y": 3692
+      }
+    },
+    {
+      "id": "78:19",
+      "name": "Học viên / Khám phá đề / 390 / all",
+      "size": {
+        "x": 390,
+        "y": 3692
+      }
+    }
+  ],
+  "tabLinks": 54,
+  "validation": {
+    "uniqueGuids": true,
+    "parentReferences": true,
+    "binaryRoundtrip": true,
+    "originalNodesUnchanged": true,
+    "samePageTabLinks": true,
+    "fontFamily": "Inter",
+    "figmaImportVerified": false
+  }
+}
