@@ -39,6 +39,52 @@ class SQLiteTests(unittest.TestCase):
         with self.assertRaises(IntegrityError), self.factory.begin() as session:
             session.add(AuthSession(token_hash='a'*64, user_id='missing', expires_at=1))
 
+    def test_upgrade_adds_admin_tables_and_attempt_configuration_safely(self):
+        migrate(self.engine)
+        with self.engine.begin() as connection:
+            connection.execute(text('DROP TABLE admin_audit'))
+            connection.execute(text('DROP TABLE user_controls'))
+            # Simulate an attempts table created before PR #53 (without configuration column).
+            connection.execute(text(
+                'CREATE TABLE attempts_legacy ('
+                'id VARCHAR(36) PRIMARY KEY, owner_hash VARCHAR(64) NOT NULL, '
+                'user_id VARCHAR(36) REFERENCES users(id), version_id VARCHAR(36) NOT NULL REFERENCES exam_versions(id), '
+                'started_at FLOAT NOT NULL, ends_at FLOAT NOT NULL, answers JSON NOT NULL, '
+                'result JSON, rhythm_completed_at FLOAT, rhythm_eligible_since FLOAT)'
+            ))
+            connection.execute(text(
+                "INSERT INTO users (id, google_sub, name, email) VALUES ('u1', 'sub1', 'Legacy', 'legacy@example.test')"
+            ))
+            connection.execute(text(
+                "INSERT INTO exam_versions (id, exam_id, version, subject, content) "
+                "VALUES ('v1', 'e1', 1, 'math', '{}')"
+            ))
+            connection.execute(text(
+                "INSERT INTO attempts_legacy (id, owner_hash, user_id, version_id, started_at, ends_at, answers) "
+                "VALUES ('a1', 'h1', 'u1', 'v1', 1.0, 2.0, '{}')"
+            ))
+            connection.execute(text('DROP TABLE attempts'))
+            connection.execute(text('ALTER TABLE attempts_legacy RENAME TO attempts'))
+
+        with TestClient(create_app(self.factory)) as client:
+            self.assertEqual(client.get('/api/health/ready').status_code, 503)
+            # Repeatable/idempotent additive upgrade.
+            migrate(self.engine)
+            migrate(self.engine)
+            self.assertEqual(client.get('/api/health/ready').status_code, 200)
+
+        with self.engine.connect() as connection:
+            tables = {row[0] for row in connection.execute(
+                text("SELECT name FROM sqlite_master WHERE type='table'")
+            )}
+            self.assertTrue({'user_controls', 'admin_audit'}.issubset(tables))
+            self.assertEqual(connection.execute(text('PRAGMA integrity_check')).scalar(), 'ok')
+            self.assertEqual(connection.execute(text('PRAGMA foreign_key_check')).fetchall(), [])
+            row = connection.execute(text(
+                "SELECT user_id, version_id, configuration FROM attempts WHERE id='a1'"
+            )).fetchone()
+            self.assertEqual(tuple(row), ('u1', 'v1', None))
+
     def test_copy_checks_all_rows_json_and_source_is_unchanged(self):
         migrate(self.engine)
         with self.factory.begin() as session:
