@@ -26,7 +26,7 @@ export function ExamCard({ exam, onStart, busy }: { exam: Exam; onStart: (exam: 
     <div className="exam-meta"><span><FileText size={15} aria-hidden="true" />{exam.questionCount} câu</span><span><Clock3 size={15} aria-hidden="true" />{exam.durationSeconds / 60} phút</span></div>
     <p className="solution-label"><Check size={14} aria-hidden="true" />Có lời giải chi tiết</p>
     <button className="button button-primary full-width" disabled={busy} onClick={() => onStart(exam)}>{busy ? 'Đang mở bài…' : 'Làm bài ngay'}<ArrowRight size={16} aria-hidden="true" /></button>
-    {exam.durationSeconds > 600 ? <Link className="card-quick-link" to={`/exams/${exam.id}?practice=quick`}>Luyện nhanh theo thời gian<Clock3 size={14} aria-hidden="true" /></Link> : null}
+    <div className="card-quick-slot">{exam.durationSeconds > 600 ? <Link className="card-quick-link" to={`/exams/${exam.id}?practice=quick`}>Luyện nhanh theo thời gian<Clock3 size={14} aria-hidden="true" /></Link> : null}</div>
     <span className="source-label">{exam.source}</span></div></article>
 }
 export function Loading({ message = 'Đang tải nội dung…' }: { message?: string }) { return <div className="loading-state" role="status"><span className="spinner" />{message}</div> }
