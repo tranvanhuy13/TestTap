@@ -63,3 +63,13 @@ test('management API is explicitly allowlisted without allowing arbitrary admin 
   for (const path of ['admin/users', 'admin/users/qa-123', 'admin/users/qa-123/status', 'admin/attempts', 'admin/attempts/qa-123', 'admin/audit']) assert.equal(backendUrl('https://api.example.com', path).pathname, '/api/' + path)
   for (const path of ['admin/users/qa/role', 'admin/users/qa/status/extra', 'admin/audit/extra', 'admin/attempts/qa/delete']) assert.throws(() => backendUrl('https://api.example.com', path))
 })
+
+test('feedback API allows only /feedback, /feedback/eligibility and /feedback/dismiss', () => {
+  assert.equal(backendUrl('https://api.example.com', 'feedback').pathname, '/api/feedback')
+  assert.equal(backendUrl('https://api.example.com', 'feedback/eligibility', { attemptId: 'a1' }).href,
+    'https://api.example.com/api/feedback/eligibility?attemptId=a1')
+  assert.equal(backendUrl('https://api.example.com', 'feedback/dismiss').pathname, '/api/feedback/dismiss')
+  for (const path of ['feedback/other', 'feedback/dismiss/extra', 'feedback/../admin']) {
+    assert.throws(() => backendUrl('https://api.example.com', path))
+  }
+})

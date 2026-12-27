@@ -145,6 +145,41 @@ class StudyStream(Base):
     stream: Mapped[str] = mapped_column(String(36), primary_key=True)
 
 
+class ExamFeedback(Base):
+    __tablename__ = "exam_feedback"
+    __table_args__ = (
+        CheckConstraint("rating >= 1 AND rating <= 5", name="ck_exam_feedback_rating"),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    attempt_id: Mapped[str | None] = mapped_column(
+        ForeignKey("attempts.id", ondelete="SET NULL"), nullable=True, unique=True
+    )
+    exam_version_id: Mapped[str] = mapped_column(String(36), index=True)
+    user_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    guest_session_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    rating: Mapped[int] = mapped_column(Integer)
+    selected_tags: Mapped[list] = mapped_column(JSON, default=list)
+    continue_intent: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    comment: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    prompt_version: Mapped[str] = mapped_column(String(16), default="v1")
+    created_at: Mapped[float] = mapped_column(Float(53), index=True)
+
+
+class FeedbackPromptState(Base):
+    __tablename__ = "feedback_prompt_states"
+    __table_args__ = (
+        CheckConstraint("last_action IN ('submitted', 'dismissed')", name="ck_feedback_prompt_action"),
+    )
+    subject_key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    last_action: Mapped[str] = mapped_column(String(16))
+    dismiss_count: Mapped[int] = mapped_column(Integer, default=0)
+    attempts_at_last_action: Mapped[int] = mapped_column(Integer, default=0)
+    next_eligible_at: Mapped[float] = mapped_column(Float(53), index=True)
+    updated_at: Mapped[float] = mapped_column(Float(53))
+
+
 def database(url=None):
     url = url or os.environ.get("DATABASE_URL")
     if not url:
