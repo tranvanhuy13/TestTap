@@ -4,7 +4,23 @@ Cấu hình workspace dùng chung nguồn quy tắc và skill với Codex, khôn
 
 ## Bắt đầu
 
-Tạm thời chỉ kích hoạt skill/workflow khi chủ dự án gọi tên hoặc yêu cầu rõ việc dùng chúng. Loại công việc tự nó không kích hoạt skill; bảng dưới chỉ là danh mục dùng thủ công. Ngoại lệ CI/nhãn PR và ưu tiên browser theo `AGENTS.md`.
+Luồng chạy của Antigravity **bắt buộc tuân thủ** các quy tắc, bảng kiểm thử và cấu hình trong `.antigravity/` và `.agent/`, đồng bộ với luồng `.codex/`:
+
+1. Đọc `AGENTS.md`, `RULES.md` và rule khởi động [testtap.md](../.agent/rules/testtap.md) (`trigger: always_on`) trước khi thao tác.
+2. Kiểm tra trạng thái thực tế (git, môi trường, file liên quan) trước khi sửa; giữ nguyên thay đổi ngoài phạm vi.
+3. Thực thi đúng phạm vi được giao; giữ luồng khách làm bài ngay, chấm phía server và lịch sử riêng từng tài khoản.
+4. Chạy kiểm tra phù hợp theo [bảng chọn kiểm thử](testing.md), báo kết quả thực tế và phần chưa xác minh. Không tự commit, push, merge hay deploy khi chưa được yêu cầu.
+5. Khi tạo/cập nhật PR, **bắt buộc** thực hiện đầy đủ mọi quy định trong `RULES.md`: kiểm tra CI đúng HEAD (`testtap-ci`), gán và xác minh nhãn remote (`testtap-pr-labels`), viết description PR chuẩn kèm checklist và cập nhật DOCX (`docs/engineering/pr-handoff.md`), chụp/tạo minh chứng thực tế và publish vào PR Artifact (`gh pr-artifact publish` theo `docs/engineering/pr-artifacts.md`, không nhúng ảnh trực tiếp vào description), giữ PR mở (`draft: false`) và để checkbox chưa tick cho phần chưa xác minh.
+
+Theo PR #45, tạm thời chỉ kích hoạt skill/workflow khi chủ dự án gọi tên hoặc yêu cầu rõ việc dùng chúng. Loại công việc tự nó không kích hoạt skill; bảng dưới chỉ là danh mục dùng thủ công. Ngoại lệ CI/nhãn PR và ưu tiên browser theo `AGENTS.md`.
+
+### Prompt tác vụ (đồng bộ từ `.codex/prompts/`)
+
+- [prompts/plan.md](prompts/plan.md): yêu cầu lập kế hoạch (chưa triển khai mã).
+- [prompts/implement.md](prompts/implement.md): triển khai phần đã được giao theo `.antigravity/testing.md`.
+- [prompts/review.md](prompts/review.md): kiểm tra thay đổi trước khi duyệt (chỉ review, không tự sửa/commit).
+
+Tham chiếu file prompt trong yêu cầu khi muốn dùng; không giả định các file này được tự động nạp.
 
 Mở root repository bằng Antigravity, không mở riêng thư mục `.antigravity`. Rule khởi động tại [testtap.md](../.agent/rules/testtap.md) dùng `trigger: always_on`, dẫn tới [AGENTS.md](../AGENTS.md) và quy tắc dự án. Bộ skill hiện có ở `.agent/skills/` được dùng chung; [testtap-workflow](../.agent/skills/testtap-workflow/SKILL.md) điều phối khảo sát → plan → triển khai → kiểm thử → review → bàn giao PR.
 
