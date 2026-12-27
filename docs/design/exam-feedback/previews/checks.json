@@ -1,0 +1,32 @@
+[
+  {
+    "screen": "feedback-result-1440-expanded.svg",
+    "width": 1440,
+    "height": 1260,
+    "textWithinCanvas": true
+  },
+  {
+    "screen": "feedback-result-1280-initial.svg",
+    "width": 1280,
+    "height": 1040,
+    "textWithinCanvas": true
+  },
+  {
+    "screen": "feedback-1280-low-rating.svg",
+    "width": 1280,
+    "height": 1180,
+    "textWithinCanvas": true
+  },
+  {
+    "screen": "feedback-result-390-expanded.svg",
+    "width": 390,
+    "height": 1640,
+    "textWithinCanvas": true
+  },
+  {
+    "screen": "feedback-states-1440.svg",
+    "width": 1440,
+    "height": 1120,
+    "textWithinCanvas": true
+  }
+]
