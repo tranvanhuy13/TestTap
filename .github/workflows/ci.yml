@@ -162,6 +162,10 @@ jobs:
         env:
           TEST_DATABASE_URL: mysql+pymysql://testtap:isolated-test-password@127.0.0.1:3306/testtap_test
         run: uv run --locked python scripts/acceptance.py --lighthouse
+      - name: Admin management FE against real FastAPI and MySQL
+        env:
+          TEST_DATABASE_URL: mysql+pymysql://testtap:isolated-test-password@127.0.0.1:3306/testtap_test
+        run: uv run --locked python scripts/admin_management_acceptance.py
       - name: Discovery UI against real FastAPI and isolated SQLite
         run: uv run --locked python scripts/discovery_acceptance.py
       - name: Account UI with synthetic API fixtures
@@ -186,6 +190,8 @@ jobs:
             artifacts/account-ui/*.png
             artifacts/admin-ui/*.json
             artifacts/admin-ui/*.png
+            artifacts/admin-management/*.json
+            artifacts/admin-management/*.png
             artifacts/study-rhythm-ui/*.json
             artifacts/study-rhythm-ui/*.png
   oracle:

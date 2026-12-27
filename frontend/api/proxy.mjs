@@ -8,7 +8,8 @@ export function backendUrl(origin, path, query = {}) {
   const route = parts.join('/')
   const crawlPage = route === 'crawl-page'
   const crawlApi = /^admin\/crawl(?:\/[^?#\\]*)?$/.test(route)
-  if ((!crawlPage && !crawlApi && !/^(exams|attempts|auth|me|health)(\/[^?#\\]*)?$/.test(route))
+  const managementApi = /^admin\/(?:users(?:\/[a-zA-Z0-9-]+(?:\/status)?)?|attempts(?:\/[a-zA-Z0-9-]+)?|audit)$/.test(route)
+  if ((!crawlPage && !crawlApi && !managementApi && !/^(exams|attempts|auth|me|health)(\/[^?#\\]*)?$/.test(route))
       || route.split('/').some(x => x === '.' || x === '..' || /%|\x00/.test(x))) {
     throw new Error('Unsupported public API route')
   }

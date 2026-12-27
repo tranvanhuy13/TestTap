@@ -18,6 +18,7 @@ from .database import Attempt, Base, ExamVersion, database
 from .catalog import listed_exam
 from .service import grade, public_attempt, public_exam
 from .admin import admin_router
+from .admin_management import admin_management_router
 from .operations import RequestLimiter
 from .statistics import account_results, summarize
 from .study_rhythm import rhythm_router
@@ -49,6 +50,7 @@ def create_app(factory=None, clock=time.time, secure_cookie=True, limiter=None):
         return factory
 
     app.include_router(admin_router(sessions, clock))
+    app.include_router(admin_management_router(sessions, clock))
     app.include_router(rhythm_router(sessions, clock))
     # Register the literal /exams/popular before the generic /exams/{exam_id}.
     app.include_router(discovery_router(sessions, clock))

@@ -33,6 +33,27 @@ class AuthSession(Base):
     expires_at: Mapped[float] = mapped_column(Float(53), index=True)
 
 
+class UserControl(Base):
+    __tablename__ = "user_controls"
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    status: Mapped[str] = mapped_column(String(16), default="active")
+    joined_at: Mapped[float | None] = mapped_column(Float(53), nullable=True)
+    last_login_at: Mapped[float | None] = mapped_column(Float(53), nullable=True)
+    __table_args__ = (CheckConstraint("status IN ('active', 'locked')", name="ck_user_control_status"),)
+
+
+class AdminAudit(Base):
+    __tablename__ = "admin_audit"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    actor_id: Mapped[str] = mapped_column(String(36), index=True)
+    actor_name: Mapped[str] = mapped_column(String(255))
+    target_id: Mapped[str] = mapped_column(String(36), index=True)
+    target_name: Mapped[str] = mapped_column(String(255))
+    action: Mapped[str] = mapped_column(String(24))
+    reason: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[float] = mapped_column(Float(53), index=True)
+
+
 class OAuthTransaction(Base):
     __tablename__ = "oauth_transactions"
     state_hash: Mapped[str] = mapped_column(String(64), primary_key=True)

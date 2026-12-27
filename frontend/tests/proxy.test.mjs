@@ -7,7 +7,7 @@ test('fixed HTTPS origin preserves API path and query', () => {
     'https://api.example.com/api/exams?year=2026')
 })
 test('admin, traversal, encoded path and insecure upstream are rejected', () => {
-  for (const path of ['admin/users', 'admin/crawl-evil', 'crawl-page/extra', '../admin', 'exams/../admin', 'exams/%2e%2e', '//evil.test']) {
+  for (const path of ['admin/unknown', 'admin/users-evil', 'admin/crawl-evil', 'crawl-page/extra', '../admin', 'exams/../admin', 'exams/%2e%2e', '//evil.test']) {
     assert.throws(() => backendUrl('https://api.example.com', path))
   }
   for (const origin of ['http://api.example.com', 'https://user:pass@api.example.com', 'https://api.example.com/subpath']) {
@@ -58,3 +58,8 @@ test('only crawl page and crawl API are forwarded, with private responses', () =
 })
 
 test("embedded workspace uses the protected crawl API",()=>{assert.equal(backendUrl("https://api.example.com","admin/crawl/workspace").pathname,"/api/admin/crawl/workspace")})
+
+test('management API is explicitly allowlisted without allowing arbitrary admin paths', () => {
+  for (const path of ['admin/users', 'admin/users/qa-123', 'admin/users/qa-123/status', 'admin/attempts', 'admin/attempts/qa-123', 'admin/audit']) assert.equal(backendUrl('https://api.example.com', path).pathname, '/api/' + path)
+  for (const path of ['admin/users/qa/role', 'admin/users/qa/status/extra', 'admin/audit/extra', 'admin/attempts/qa/delete']) assert.throws(() => backendUrl('https://api.example.com', path))
+})

@@ -12,7 +12,7 @@ function reviewedQuestion(q: ReviewedQuestion): boolean {
     && Array.isArray(q.options) && q.options.every(o => o && typeof o.id === 'string' && typeof o.text === 'string')
 }
 function member(data: Member): Member {
-  if (!data || !['active', 'locked'].includes(data.status) || !['admin', 'user'].includes(data.role) || ![data.id, data.name, data.email, data.joinedAt].every(v => typeof v === 'string') || !count(data.completedCount) || !score(data.averageScore) || !score(data.bestScore)) throw unavailable()
+  if (!data || !['active', 'locked'].includes(data.status) || !['admin', 'user'].includes(data.role) || ![data.id, data.name, data.email].every(v => typeof v === 'string') || !(data.joinedAt === null || typeof data.joinedAt === 'string') || !count(data.completedCount) || !score(data.averageScore) || !score(data.bestScore)) throw unavailable()
   return data
 }
 function attempt(data: AttemptDetail['attempt']): AttemptDetail['attempt'] {
