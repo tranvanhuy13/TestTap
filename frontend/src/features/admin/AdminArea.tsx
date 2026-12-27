@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Link, Navigate, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Activity, ArrowDownToLine, ArrowUpRight, BookOpen, ChartNoAxesCombined, Database, Search, ShieldCheck, Users } from 'lucide-react'
+import { Activity, ArrowDownToLine, ArrowUpRight, ChartNoAxesCombined, Database, Search, ShieldCheck, Users } from 'lucide-react'
 import { Loading, PageHeading } from '../../components/UI'
 import { useAuth } from '../../lib/auth'
 import { ApiError } from '../../lib/api'
@@ -10,6 +10,7 @@ import { downloadCsv } from './csv'
 import { useAdminQuery } from './useAdminQuery'
 import { AdminDialog, AdminFailure, Identity, Pagination, PrivacyNote, QueryState, Status, dateLabel, scoreLabel } from './UI'
 import type { AdminAttempt, AttemptsPage, Member, MembersPage } from './types'
+import CrawlPage from '../../pages/Crawl'
 import './admin.css'
 
 const LIMIT = 8
@@ -24,12 +25,13 @@ const titles: Record<Mode, [string, string]> = {
 export default function AdminArea() {
   const { pathname, search } = useLocation()
   const { user } = useAuth()
+  const crawling = pathname === '/admin/crawl'
   const mode: Mode = pathname === '/admin/results' ? 'results' : pathname === '/admin/activity' ? 'activity' : 'members'
   if (pathname === '/admin' || pathname === '/admin/') return <Navigate to="/admin/members" replace />
-  if (!['/admin/members', '/admin/results', '/admin/activity'].includes(pathname)) return <main id="main" className="empty-state"><h1>Không tìm thấy trang quản trị</h1><Link to="/admin/members" className="button button-primary">Về quản lý thành viên</Link></main>
-  return <div className="admin-shell"><aside className="admin-sidebar"><div className="admin-brand"><BookOpen size={23} />TestTap <span>ADMIN</span></div><p className="admin-nav-label">KHÔNG GIAN QUẢN TRỊ</p><nav aria-label="Thanh điều hướng admin">
+  if (!['/admin/members', '/admin/results', '/admin/activity', '/admin/crawl'].includes(pathname)) return <main id="main" className="empty-state"><h1>Không tìm thấy trang quản trị</h1><Link to="/admin/members" className="button button-primary">Về quản lý thành viên</Link></main>
+  return <div className="admin-shell"><aside className="admin-sidebar"><p className="admin-nav-label">KHÔNG GIAN QUẢN TRỊ</p><nav aria-label="Thanh điều hướng admin">
     <NavLink to="/admin/members"><Users size={18} />Thành viên</NavLink><NavLink to="/admin/results"><ChartNoAxesCombined size={18} />Kết quả bài làm</NavLink><NavLink to="/admin/activity"><Activity size={18} />Nhật ký quản trị</NavLink><NavLink to="/admin/crawl"><Database size={18} />Crawl dữ liệu</NavLink>
-  </nav><div className="admin-sidebar-note"><ShieldCheck size={22} /><strong>Quản trị có trách nhiệm</strong><p>Chỉ truy cập thông tin cần thiết để hỗ trợ thành viên.</p></div><div className="admin-current-user"><strong>{user?.name}</strong><small>Quản trị viên</small></div></aside><main id="main" className="admin-main"><div className="admin-breadcrumb">Quản trị <span>/</span> {titles[mode][0]}</div><AdminContent key={pathname + search} mode={mode} /></main></div>
+  </nav><div className="admin-sidebar-note"><ShieldCheck size={22} /><strong>Quản trị có trách nhiệm</strong><p>Chỉ truy cập thông tin cần thiết để hỗ trợ thành viên.</p></div><div className="admin-current-user"><strong>{user?.name}</strong><small>Quản trị viên</small></div></aside><main id="main" className="admin-main"><div className="admin-breadcrumb">Quản trị <span>/</span> {crawling ? 'Crawl dữ liệu' : titles[mode][0]}</div>{crawling ? <CrawlPage embedded /> : <AdminContent key={pathname + search} mode={mode} />}</main></div>
 }
 
 function useListFilters(mode: Mode) {

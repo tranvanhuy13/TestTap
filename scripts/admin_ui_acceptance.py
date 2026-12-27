@@ -135,17 +135,20 @@ def main():
                 call('screenshot', str(output / 'admin-nav-desktop-fixture.png'))
             call('click', '.header-actions button')
             call('wait', 'dialog[open]')
-            links = evaluate("document.querySelectorAll('.main-nav a[href=\"/admin/members\"], dialog a[href=\"/admin/crawl\"]').length")
+            links = evaluate("document.querySelectorAll('.main-nav a[href=\"/admin/members\"], dialog a[href=\"/admin/members\"]').length")
             assert links == (2 if role == 'admin' else 0), (role, links)
             if args.screenshots and role == 'admin':
                 call('screenshot', 'dialog[open]', str(output / 'admin-account-fixture.png'))
             if role == 'admin':
                 evaluate('window.__qaShell = true')
-                call('click', 'dialog a[href="/admin/crawl"]')
+                call('click', 'dialog a[href="/admin/members"]')
+                call('wait', '.admin-sidebar')
+                call('click', '.admin-sidebar a[href="/admin/crawl"]')
                 call('wait', '.crawl-workspace')
                 call('wait', '--fn', "document.querySelector('.crawl-workspace').contentDocument?.getElementById('workspace')?.hidden === false")
                 assert evaluate("window.__qaShell === true && document.querySelectorAll('.site-header').length === 1 && document.querySelector('.main-nav a[aria-current=page]').textContent === 'Quản trị'")
                 assert evaluate("getComputedStyle(document.querySelector('.crawl-workspace').contentDocument.querySelector('header')).display === 'none'")
+                assert evaluate("document.querySelectorAll('main#main').length === 1 && !!document.querySelector('.admin-sidebar a[href=\"/admin/crawl\"][aria-current=page]') && !document.querySelector('.admin-brand')")
                 if args.screenshots:
                     call('screenshot', '--full', str(output / 'crawl-react-shell-1440-fixture.png'))
                     call('set', 'viewport', '390', '844')
