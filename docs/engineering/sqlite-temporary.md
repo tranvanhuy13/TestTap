@@ -59,3 +59,30 @@ Theo ảnh chủ dự án, đề cần gỡ là `original-demo-001`, tiêu đề
 Marker áp dụng toàn bộ phiên bản và các lần reimport tương lai: loại khỏi catalog, chi tiết đề công khai, đề vừa xem và bảng phổ biến; chặn bắt đầu lượt mới. Các lượt đang làm/kết quả/lịch sử và nội dung phiên bản cũ giữ nguyên, tiếp tục kiểm quyền như trước. Không gỡ đề QA khác hoặc đề thi thật ngoài yêu cầu. App cũ bỏ qua bảng marker; chỉ coi việc gỡ đã hiển thị production sau deploy mã mới và kiểm endpoint/browser thực tế.
 
 Bảng mới phải được chuẩn bị trước deploy có metadata mới, trong cửa sổ bảo trì có backup; chưa có migration tự động trong blue-green. Rollback về app cũ có thể hiển thị lại đề đã gỡ, vì vậy cần kiểm publication trước rollback. Không xóa lịch sử để xử lý publication.
+
+## Nâng schema sau #52 và #53 (27/12/2026)
+
+Khi kiểm tra trực tiếp trên VPS ngày 27/12/2026 trước khi deploy lại:
+
+- Hai bảng `user_controls` và `admin_audit` của PR #52 (`ba7c85f`) **đã tồn tại** trên SQLite production (đã có backup `before-admin-schema-20261227T053309Z.sqlite`); kiểm tra schema đối chiếu với image `ba7c85f` đạt.
+- `origin/develop` lúc đó đã tiến tới PR #53 (`c7d30d5`, `feature/quick-practice`), bổ sung cột `attempts.configuration`; đối chiếu schema production với image `c7d30d5` lỗi `no such column: attempts.configuration`.
+
+Quy trình đã thực hiện trên VPS `161.248.147.14`:
+
+1. Thử migration trên bản sao QA tạo bằng SQLite backup API từ image `ghcr.io/tranvanhuy13/testtap-api@sha256:5bc0efbb8cde1b265666d6cfed54e42142c28918ace99ae0f1719a5e725c71d9` (`c7d30d5`): chạy `python -m backend.app.cli migrate` lặp 2 lần đều đạt, kiểm tra readiness toàn bộ bảng/cột đạt, `PRAGMA integrity_check = ok`, `foreign_key_check = []`, SHA256 toàn bộ 14 bảng khớp (bỏ qua cột mới `attempts.configuration` đều `NULL` ở dữ liệu cũ), sau đó xóa file QA tạm.
+2. Giữ `shared/deploy.lock`, xác nhận không có `pending-api.json`, dừng hai tiến trình ghi (`testtap-crawl-worker` và API cũ `testtap-api-94a7686e3872-587d428a`).
+3. Tạo backup offline bằng SQLite backup API tại `/var/lib/testtap/before-quick-practice-20261227T074456Z.sqlite` (mode 600).
+4. Chạy `python -m backend.app.cli migrate` từ image `c7d30d5`; đối chiếu lại 14 bảng, `integrity = ok`, `fk = []` và SHA256 nội dung khớp với backup offline.
+5. Khởi động lại API cũ và crawl worker, rồi chạy `blue_green.py` với image `c7d30d5f99420761470f098e376485e72f446759` digest `sha256:5bc0efbb8cde1b265666d6cfed54e42142c28918ace99ae0f1719a5e725c71d9`. Tất cả 8 probe gateway đạt trước và sau drain 35s (`live` 404/200, `ready` 200, `exams` 200, `admin/crawl` 404/401, `admin/crawl/sources` 401, `admin/jobs` 404); API active hiện là `testtap-api-c7d30d5f9942-98e1d9ea` (`database_ready: true`, healthy), container cũ đã dừng/xóa.
+
+PR này bổ sung test hồi quy `test_upgrade_adds_admin_tables_and_attempt_configuration_safely` trong `backend/tests/test_sqlite.py` để xác minh nâng schema cộng thêm và tính lặp lại từ schema cũ thiếu `user_controls`, `admin_audit` và `attempts.configuration`.
+
+## Công cụ vận hành và hướng dài hạn
+
+- **Log chẩn đoán readiness an toàn:** `/api/health/ready` ghi log JSON gồm `event: readiness_unavailable`, tên bảng đang kiểm tra (`table`) và loại lỗi (`errorType`), không in `DATABASE_URL`, credentials hay dữ liệu người dùng.
+- **Script nâng schema offline cho operator:** `deploy/vps/offline_migrate.py` chuẩn hóa toàn bộ quy trình trên VPS (giữ `shared/deploy.lock`, kiểm tra không có `pending-api.json`, thử migrate lặp 2 lần trên bản sao QA và dọn file QA, dừng `testtap-crawl-worker` + API cũ, tạo backup offline mode `600`, chạy `cli migrate`, xác minh readiness/integrity/FK và khởi động lại dịch vụ). Hỗ trợ `--dry-run` để chỉ kiểm thử trên bản sao QA:
+  ```bash
+  python3 deploy/vps/offline_migrate.py ghcr.io/tranvanhuy13/testtap-api@sha256:<digest> --label <ten-ngan> --dry-run
+  python3 deploy/vps/offline_migrate.py ghcr.io/tranvanhuy13/testtap-api@sha256:<digest> --label <ten-ngan>
+  ```
+- **Hướng dài hạn:** Khi chuyển sang MySQL production, nên thay `ALTER TABLE` thủ công trong `backend/app/migrations.py` bằng migration có versioning (ví dụ Alembic) để tránh bỏ sót cột/index mới ở các bảng đã tồn tại.
