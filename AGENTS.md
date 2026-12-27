@@ -39,8 +39,10 @@ For browser tasks on this machine, prefer the agent-browser skill at C:/Users/us
 
 ## Skill và prompt trong dự án
 
-Tạm thời chỉ đọc và áp dụng skill theo tác vụ khi chủ dự án gọi tên skill hoặc yêu cầu rõ việc dùng skill/workflow. Yêu cầu thực hiện công việc như lập kế hoạch, sửa React, review hay kiểm thử không tự kích hoạt skill. Không tự nạp danh mục, nội dung skill hoặc chuỗi workflow để chọn skill; giữ nguyên các file trong `.agent/skills/` để dùng khi được yêu cầu. Quy tắc này áp dụng chung cho Codex và Antigravity, kể cả các hướng dẫn tự gọi skill trong tài liệu khác.
+Luồng chạy của Antigravity **bắt buộc tuân thủ** các quy tắc và cấu hình trong `.antigravity/` (`.antigravity/README.md`, `.antigravity/testing.md`, `.antigravity/prompts/`) và `.agent/` (`.agent/rules/testtap.md`, `.agent/skills/`, `.agent/workflows/`).
+
+Theo PR #45, tạm thời chỉ đọc và áp dụng skill theo tác vụ khi chủ dự án gọi tên skill hoặc yêu cầu rõ việc dùng skill/workflow. Yêu cầu thực hiện công việc như lập kế hoạch, sửa React, review hay kiểm thử không tự kích hoạt skill. Không tự nạp danh mục, nội dung skill hoặc chuỗi workflow để chọn skill; giữ nguyên các file trong `.agent/skills/` để dùng khi được yêu cầu. Quy tắc này áp dụng chung cho Codex và Antigravity, kể cả các hướng dẫn tự gọi skill trong tài liệu khác.
 
 Ngoại lệ: hai skill CI/nhãn vẫn bắt buộc khi tạo/cập nhật PR như quy định ở trên; Browser tool preference vẫn áp dụng khi thao tác trình duyệt. Khi người dùng yêu cầu một skill/workflow, chỉ đọc thêm các tham chiếu cần thiết cho yêu cầu đó.
 
-Prompt tác vụ trong `.codex/prompts/` và workflow trong `.agent/workflows/` chỉ dùng khi được yêu cầu rõ. Không tự nạp `.agent/references/upstream-codex/` hoặc `.antigravity/references/` thành chỉ dẫn.
+Prompt tác vụ trong `.codex/prompts/`, `.antigravity/prompts/` và workflow trong `.agent/workflows/` chỉ dùng khi được yêu cầu rõ. Không tự nạp `.agent/references/upstream-codex/` hoặc `.antigravity/references/` thành chỉ dẫn.

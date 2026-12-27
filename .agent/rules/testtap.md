@@ -5,9 +5,9 @@ description: Quy tắc khởi động Antigravity trong TestTap, dùng chung hư
 
 # TestTap trong Antigravity
 
-Mở workspace tại root repository. Trước khi làm việc, đọc `AGENTS.md`, `README.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `SKILLS.md` và `RULES.md` ở root; đây là nguồn quy tắc dự án dùng chung với Codex. Đọc lại nguồn liên quan khi đổi phạm vi, không duy trì một bản quy tắc riêng trong prompt.
+Mở workspace tại root repository. Luồng chạy của Antigravity **bắt buộc tuân thủ** các quy tắc, hướng dẫn, bảng kiểm thử và cấu hình trong `.agent/` và `.antigravity/` (đồng bộ với `AGENTS.md`, `README.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `SKILLS.md` và `RULES.md` ở root). Đọc lại nguồn liên quan khi đổi phạm vi, không duy trì một bản quy tắc riêng ngoài repo.
 
-Chỉ dùng skill/workflow theo yêu cầu rõ của chủ dự án, theo chính sách tại `AGENTS.md`; không tự đọc skill điều phối hoặc chọn skill theo loại công việc. Bảng lệnh kiểm thử tại `.antigravity/testing.md` là tài liệu tham khảo khi cần kiểm thử. Skill host của Codex không tự có trong Antigravity: chỉ dùng công cụ/skill thật sự tồn tại. Browser ưu tiên skill host `C:/Users/user/.codex/skills/agent-browser/SKILL.md` và Rust CLI theo `AGENTS.md`; nếu thiếu hoặc không phù hợp, giải thích trước khi chọn công cụ khác.
+Theo PR #45, chỉ dùng skill/workflow theo tác vụ trong `.agent/skills/` và `.agent/workflows/` khi chủ dự án gọi tên hoặc yêu cầu rõ, theo chính sách tại `AGENTS.md`; không tự đọc skill điều phối hoặc chọn skill theo loại công việc. Bảng lệnh kiểm thử tại `.antigravity/testing.md` và hướng dẫn luồng chạy tại `.antigravity/README.md` là nguồn chuẩn bắt buộc đối chiếu khi làm việc trên Antigravity. Skill host của Codex không tự có trong Antigravity: chỉ dùng công cụ/skill thật sự tồn tại. Browser ưu tiên skill host `C:/Users/user/.codex/skills/agent-browser/SKILL.md` và Rust CLI theo `AGENTS.md`; nếu thiếu hoặc không phù hợp, giải thích trước khi chọn công cụ khác.
 
 Giữ luồng khách không bắt đăng nhập, đáp án/chấm điểm phía server, quyền trên từng lượt làm, MySQL duy nhất và worker nhập đề cần duyệt. Không đưa token, cookie, PDF riêng tư hoặc dữ liệu người dùng vào log, ảnh hay Git.
 

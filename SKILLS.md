@@ -18,7 +18,7 @@ Khi dùng React Best Practices: kiểm tra phiên bản framework, không log co
 
 ## Cách áp dụng
 
-Skill [testtap-workflow](.agent/skills/testtap-workflow/SKILL.md) điều phối đầu-cuối dùng chung Codex/Antigravity. Ba entrypoint `testtap-implement`, `testtap-test`, `testtap-pr` dùng lại nội dung workflow để hỗ trợ slash command trên App/CLI/IDE. Các skill chuyên môn trong bảng giữ nguồn hiện có; Antigravity có rule/workflow và hướng dẫn kích hoạt tại [.antigravity/README.md](.antigravity/README.md).
+Skill [testtap-workflow](.agent/skills/testtap-workflow/SKILL.md) điều phối đầu-cuối dùng chung Codex/Antigravity (chỉ kích hoạt khi được yêu cầu rõ). Ba entrypoint `testtap-implement`, `testtap-test`, `testtap-pr` dùng lại nội dung workflow để hỗ trợ slash command trên App/CLI/IDE. Các skill chuyên môn trong bảng giữ nguồn hiện có; luồng chạy của Antigravity bắt buộc tuân thủ `.agent/` và `.antigravity/` (xem [.antigravity/README.md](.antigravity/README.md)).
 
 Sau mỗi lượt tạo/cập nhật PR, cập nhật DOCX bàn giao và checklist mô tả theo `docs/engineering/pr-handoff.md`; giữ PR mở/non-draft và ghi rõ việc chưa xong.
 
