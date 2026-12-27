@@ -98,8 +98,14 @@ class SelectionTests(unittest.TestCase):
         package = package_fixture()
         del package["exam"]["practice"]
         config = configure(package, "quick", 10, rng=random.Random(2))
-        self.assertFalse(config["shuffleQuestions"])
-        self.assertFalse(config["shuffleOptions"])
+        self.assertTrue(config["shuffleQuestions"])
+        self.assertTrue(config["shuffleOptions"])
+        package["exam"]["practice"] = {"shuffle_questions": False, "shuffle_options": False}
+        disabled = configure(package, "quick", 10, rng=random.Random(2))
+        self.assertFalse(disabled["shuffleQuestions"])
+        self.assertFalse(disabled["shuffleOptions"])
+        with self.assertRaises(ValueError):
+            configure(package, "quick", 10, shuffle_questions=True)
         with self.assertRaises(ValueError):
             configure(package, "quick", 10, shuffle_options=True)
         package["exam"]["practice"] = {"shuffle_options": True}
