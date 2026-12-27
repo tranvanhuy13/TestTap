@@ -6,6 +6,7 @@ import { ExamPreview } from '../features/exam-discovery/ExamPreview'
 import type { Exam } from '../types'
 import { categoryLabel } from '../lib/api'
 import { isNavigationSelected } from '../lib/navigation'
+import { subjectLabel, subjectTheme } from '../lib/subjects'
 
 export function Header({ onAccount, accountName, isAdmin = false }: { onAccount: () => void; accountName?: string; isAdmin?: boolean }) {
   const { pathname, search } = useLocation()
@@ -20,7 +21,7 @@ export function PageHeading({ eyebrow, title, description, action }: { eyebrow?:
   return <div className="page-heading"><div>{eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}<h1>{title}</h1>{description ? <p className="muted heading-description">{description}</p> : null}</div>{action}</div>
 }
 export function ExamCard({ exam, onStart, busy }: { exam: Exam; onStart: (exam: Exam) => void; busy: boolean }) {
-  return <article className="exam-card"><ExamPreview category={exam.category} /><div className="exam-card-body"><div className="card-top"><span className="tag">{categoryLabel(exam.category)}</span><span className="card-level">Ôn nhanh</span></div>
+  return <article className="exam-card" data-subject={subjectTheme(exam.subject)}><ExamPreview category={exam.category} /><div className="exam-card-body"><div className="card-top"><div className="card-tags"><span className="tag subject-tag">{subjectLabel(exam.subject)}</span><span className="tag">{categoryLabel(exam.category)}</span></div><span className="card-level">Ôn nhanh</span></div>
     <Link className="exam-title" to={`/exams/${exam.id}`}><h2>{exam.title}</h2></Link><p className="card-description">{exam.description}</p>
     <div className="exam-meta"><span><FileText size={15} aria-hidden="true" />{exam.questionCount} câu</span><span><Clock3 size={15} aria-hidden="true" />{exam.durationSeconds / 60} phút</span></div>
     <p className="solution-label"><Check size={14} aria-hidden="true" />Có lời giải chi tiết</p>
