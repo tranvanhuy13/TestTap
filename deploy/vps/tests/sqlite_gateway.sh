@@ -21,7 +21,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         body = json.dumps([] if self.path == '/api/exams' else {
             'status': 'alive' if self.path.endswith('/live') else 'ready'}).encode()
-        self.send_response(401 if self.path == '/admin/crawl' or self.path.startswith('/api/admin/crawl/') else 200)
+        self.send_response(401 if self.path == '/admin/crawl' or self.path.startswith('/api/admin/') else 200)
         self.end_headers()
         self.wfile.write(body)
 HTTPServer(('0.0.0.0', 8000), Handler).serve_forever()
@@ -54,6 +54,9 @@ for path, token, expected in [
     ('/api/auth/me', True, 200), ('/admin/crawl', False, 404), ('/admin/crawl', True, 401),
     ('/api/admin/crawl/sources', False, 404), ('/api/admin/crawl/sources', True, 401),
     ('/api/admin/jobs', True, 404), ('/api/admin/ocr', True, 404),
+    ('/api/admin/users', False, 404), ('/api/admin/users', True, 401),
+    ('/api/admin/users/qa/status', True, 401),
+    ('/api/admin/attempts', True, 401), ('/api/admin/audit', True, 401),
 ]:
     try:
         response = urlopen(Request(origin + path, headers={

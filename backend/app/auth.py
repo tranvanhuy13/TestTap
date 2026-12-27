@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 
-from .database import AuthSession, OAuthTransaction, User
+from .database import AuthSession, OAuthTransaction, User, UserControl
 
 SESSION_COOKIE = "testtap_auth"
 FLOW_COOKIE = "testtap_oauth"
@@ -33,7 +33,12 @@ def current_user(session, request, now):
     if not token:
         return None
     auth = session.get(AuthSession, digest(token))
-    return session.get(User, auth.user_id) if auth and auth.expires_at > now else None
+    if not auth or auth.expires_at <= now:
+        return None
+    control = session.get(UserControl, auth.user_id)
+    if control and control.status == "locked":
+        return None
+    return session.get(User, auth.user_id)
 
 
 def require_user(session, request, now):
@@ -164,7 +169,8 @@ def register_auth(app, sessions, clock, secure_cookie):
         for retry in range(2):
             try:
                 with sessions().begin() as session:
-                    user = session.scalar(select(User).where(User.google_sub == claims["sub"]))
+                    user = session.scalar(select(User).where(User.google_sub == claims["sub"]).with_for_update())
+                    created = user is None
                     if user is None:
                         user = User(id=str(uuid4()), google_sub=claims["sub"],
                                     name=str(claims.get("name") or "Người học")[:255], email=claims["email"][:320])
@@ -172,6 +178,13 @@ def register_auth(app, sessions, clock, secure_cookie):
                         session.flush()
                     else:
                         user.email = claims["email"][:320]
+                    control = session.get(UserControl, user.id)
+                    if control and control.status == "locked":
+                        return failed("account_locked")
+                    if control is None:
+                        control = UserControl(user_id=user.id, status="active", joined_at=clock() if created else None)
+                        session.add(control)
+                    control.last_login_at = clock()
                     old = request.cookies.get(SESSION_COOKIE)
                     if old:
                         session.execute(delete(AuthSession).where(AuthSession.token_hash == digest(old)))

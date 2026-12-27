@@ -2,7 +2,7 @@ import type { Result } from '../../types'
 
 export interface Member {
   id: string; name: string; email: string; role: 'admin' | 'user'
-  status: 'active' | 'locked'; joinedAt: string; lastActiveAt: string | null
+  status: 'active' | 'locked'; joinedAt: string | null; lastActiveAt: string | null
   completedCount: number; averageScore: number | null; bestScore: number | null
 }
 export interface AdminAttempt {

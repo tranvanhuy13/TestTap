@@ -13,7 +13,7 @@ Thực hiện ngày 26/12/2026 theo yêu cầu triển khai FE từ [prototype �
 - Dữ liệu quản trị không cache chung, không dùng localStorage; query có AbortController và key theo route/bộ lọc, bỏ kết quả cũ sau hủy/đổi tài khoản. Admin được lazy-load thành chunk riêng.
 - Có tải/rỗng/lỗi/404 chưa khả dụng/403 thiếu quyền/401 hết phiên. Không fallback sang fixture trong ứng dụng sản phẩm.
 
-Dev proxy trước đây bắt mọi `/admin`, khiến route React mới bị gửi sang FastAPI. Đã giới hạn proxy HTML vào đúng `/admin/crawl` và đường dẫn con; `/api` giữ nguyên. Crawl vẫn là trang backend hiện có.
+Sau PR #51, các trang admin dùng chung khung React; Crawl nhúng workspace backend qua API được bảo vệ. Dev proxy chỉ chuyển `/api` tới backend, không chuyển các route React `/admin/*`.
 
 ## Sửa lỗi mục đang chọn khi đăng nhập
 
@@ -21,9 +21,9 @@ Trước đây `NavLink` chỉ so pathname, nên `/history` hoặc `/progress` c
 
 Frontend và backend cùng chấp nhận chính xác ba đích admin mới sau OAuth. Thay đổi backend chỉ bổ sung allowlist điều hướng bằng `app/navigation.py`; không cấp quyền admin, không thêm API dữ liệu hay thay xác minh Google. Redirect ngoài/đường dẫn lạ vẫn về `/`.
 
-## Contract chờ backend
+## Contract backend
 
-**Các API dưới đây chưa được triển khai ở backend hiện tại.** Đây là contract FE đề nghị để tích hợp tiếp; không phải bằng chứng tính năng đã vận hành với database. Kiểu chi tiết tại `frontend/src/features/admin/types.ts`.
+Các API dưới đây được triển khai trong lượt BE tiếp theo; xem [backend quản trị](admin-management-api.md) về migration, quyền và giới hạn nghiệm thu. Phần mô tả trạng thái “chờ backend” ở snapshot FE trước là lịch sử. Kiểu chi tiết tại `frontend/src/features/admin/types.ts`; joinedAt có thể null với tài khoản cũ không ghi nhận ngày tạo.
 
 | Method / URL | Response FE chờ |
 | --- | --- |
@@ -40,7 +40,7 @@ Query danh sách: `q` (tối đa 200 ký tự), `status`, `sort=recent|score|nam
 
 Backend phải kiểm tra quyền trên từng request/tài nguyên, không tin role/status do client tự gửi. Khóa tài khoản cần chính sách phiên, bài đang làm và đăng nhập; lưu trạng thái và nhật ký trong cùng giao dịch. Dùng `expectedStatus` như điều kiện so sánh để trả `409` nếu trạng thái đã đổi; không tự ghi lại thao tác trùng. Chưa cấp quyền cho UI sửa role, sửa điểm hoặc xóa dữ liệu.
 
-Vercel API proxy và Caddy public hiện vẫn chặn API admin theo chính sách hạ tầng. Lượt này **không nới proxy, DNS hoặc cổng public**. Muốn dùng dữ liệu thật cần backend và đường truy cập quản trị đã được duyệt riêng; khi chưa có API/đường truy cập, FE hiển thị chưa khả dụng. OAuth thật và DB chưa nghiệm thu cho phần này.
+Lượt BE bổ sung allowlist chính xác cho API quản trị ở Vercel/VPS gateway, vẫn yêu cầu gateway token và cookie admin do server xác minh. Không tự deploy hoặc đổi DNS; chưa nghiệm thu OAuth/database production. Cấu hình/migration và kiểm chứng xem tài liệu backend quản trị.
 
 ## QA local có thể chạy lại
 

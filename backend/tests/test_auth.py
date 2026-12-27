@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete, select, text
 
 from app.auth import digest, verify_google
-from app.database import Attempt, AuthSession, OAuthTransaction, User
+from app.database import Attempt, AuthSession, OAuthTransaction, User, UserControl
 from app.migrations import migrate
 import test_api
 
@@ -73,6 +73,20 @@ class AuthTests(test_api.ApiTests):
         with self.factory() as session:
             tx = session.get(OAuthTransaction, digest(params['state'][0]))
             self.assertEqual(tx.return_to, '/admin/crawl')
+
+    def test_locked_account_cannot_use_session_or_create_new_google_session(self):
+        self.login()
+        with self.factory.begin() as session:
+            user = session.scalar(select(User).where(User.google_sub == self.subject))
+            session.get(UserControl, user.id).status = 'locked'
+            user_id = user.id
+        self.assertIsNone(self.client.get('/api/auth/me').json()['user'])
+        params = self.flow()
+        with patch('app.auth.verify_google', return_value={'sub': self.subject, 'email': 'synthetic@example.test', 'name': 'Test learner'}):
+            response = self.client.get('/api/auth/google/callback', params={'state': params['state'][0], 'code': 'synthetic'}, follow_redirects=False)
+        self.assertIn('auth=failed', response.headers['location'])
+        with self.factory() as session:
+            self.assertEqual(len(session.scalars(select(AuthSession).where(AuthSession.user_id == user_id)).all()), 1)
 
     def test_account_history_and_guest_not_claimed(self):
         guest_id = self.start()

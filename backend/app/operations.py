@@ -21,7 +21,7 @@ class RequestLimiter:
             group = 'attempts'
         elif method == 'GET' and path == '/api/auth/google/start':
             group = 'oauth'
-        elif path.startswith('/api/admin/crawl'):
+        elif path.startswith('/api/admin/'):
             group = 'admin'
         else:
             # Saving/submitting an existing attempt is never throttled by this gate.
