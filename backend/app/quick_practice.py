@@ -48,8 +48,8 @@ def choose_groups(units, target, rng=None):
 
 def capabilities(content):
     approved = content["exam"].get("practice", {})
-    return {"shuffleQuestionsAvailable": approved.get("shuffle_questions") is True,
-            "shuffleOptionsAvailable": approved.get("shuffle_options") is True and any(
+    return {"shuffleQuestionsAvailable": approved.get("shuffle_questions") is not False,
+            "shuffleOptionsAvailable": approved.get("shuffle_options") is not False and any(
                 q.get("practice", {}).get("shuffle_options", True) for q in content["questions"])}
 
 
