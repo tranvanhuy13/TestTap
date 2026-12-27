@@ -2,7 +2,7 @@
 
 LOGIN_RETURN_PATHS = frozenset({
     "/", "/history", "/progress", "/admin/crawl",
-    "/admin/members", "/admin/results", "/admin/activity",
+    "/admin/members", "/admin/results", "/admin/feedback", "/admin/activity",
 })
 
 

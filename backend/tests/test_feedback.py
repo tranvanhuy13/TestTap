@@ -220,6 +220,59 @@ class FeedbackTests(unittest.TestCase):
             self.assertIsNotNone(state)
             self.assertEqual(state.last_action, "submitted")
 
+    def test_criteria_ratings_and_optional_email(self):
+        attempt_id = self._complete_attempt(self.client)
+        # Reject invalid email
+        bad_email = self.client.post(
+            "/api/feedback",
+            json={
+                "attemptId": attempt_id,
+                "criteriaRatings": {"ui_experience": 5, "exam_quality": 4},
+                "email": "not-an-email",
+            },
+        )
+        self.assertEqual(bad_email.status_code, 422)
+
+        # Reject unknown criterion key
+        bad_criteria = self.client.post(
+            "/api/feedback",
+            json={
+                "attemptId": attempt_id,
+                "criteriaRatings": {"unknown_key": 5},
+            },
+        )
+        self.assertEqual(bad_criteria.status_code, 422)
+
+        # Accept criteriaRatings without explicit rating + valid optional email
+        ok = self.client.post(
+            "/api/feedback",
+            json={
+                "attemptId": attempt_id,
+                "criteriaRatings": {
+                    "ui_experience": 5,
+                    "exam_quality": 4,
+                    "explanation_clarity": 5,
+                    "overall_satisfaction": 4,
+                },
+                "email": "  hocsinh@example.com  ",
+            },
+        )
+        self.assertEqual(ok.status_code, 201)
+        with self.factory() as session:
+            fb = session.scalar(select(ExamFeedback).where(ExamFeedback.attempt_id == attempt_id))
+            self.assertIsNotNone(fb)
+            self.assertEqual(fb.rating, 5)
+            self.assertEqual(
+                fb.criteria_ratings,
+                {
+                    "ui_experience": 5,
+                    "exam_quality": 4,
+                    "explanation_clarity": 5,
+                    "overall_satisfaction": 4,
+                },
+            )
+            self.assertEqual(fb.contact_email, "hocsinh@example.com")
+
     def test_additive_migration_and_readiness_on_existing_sqlite(self):
         with self.engine.begin() as conn:
             conn.execute(text("DROP TABLE exam_feedback"))

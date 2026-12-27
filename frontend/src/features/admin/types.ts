@@ -25,3 +25,18 @@ export interface AttemptsPage extends Page<AdminAttempt> {
 }
 export interface MemberDetail { member: Member; recentAttempts: AdminAttempt[] }
 export interface AttemptDetail { attempt: AdminAttempt; result: Result | null }
+export interface AdminFeedbackItem {
+  id: string
+  attemptId: string | null
+  examTitle: string
+  rating: number
+  criteriaComments: Record<string, string>
+  comment: string | null
+  email: string | null
+  user: Pick<Member, 'id' | 'name' | 'email'> | null
+  isGuest: boolean
+  createdAt: string
+}
+export interface FeedbackPage extends Page<AdminFeedbackItem> {
+  summary: { total: number; averageRating: number | null; withEmail: number; lowRating: number }
+}

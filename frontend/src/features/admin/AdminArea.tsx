@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Link, Navigate, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Activity, ArrowDownToLine, ArrowUpRight, ChartNoAxesCombined, Database, Search, ShieldCheck, Users } from 'lucide-react'
+import { Activity, ArrowDownToLine, ArrowUpRight, ChartNoAxesCombined, Database, MessageSquare, Search, ShieldCheck, Star, Users } from 'lucide-react'
 import { Loading, PageHeading } from '../../components/UI'
 import { useAuth } from '../../lib/auth'
 import { ApiError } from '../../lib/api'
 import { optionLabel, practiceLabel } from '../../lib/practice'
+import { FEEDBACK_CRITERIA } from '../../lib/feedback'
 import { adminApi } from './api'
 import { downloadCsv } from './csv'
 import { useAdminQuery } from './useAdminQuery'
@@ -15,11 +16,12 @@ import CrawlPage from '../../pages/Crawl'
 import './admin.css'
 
 const LIMIT = 8
-type Mode = 'members' | 'results' | 'activity'
+type Mode = 'members' | 'results' | 'feedback' | 'activity'
 type Selection = { kind: 'member' | 'attempt'; id: string } | null
 const titles: Record<Mode, [string, string]> = {
   members: ['Quản lý thành viên', 'Hiểu hoạt động học tập, hỗ trợ đúng người, đúng lúc.'],
   results: ['Kết quả bài làm', 'Theo dõi bài làm của thành viên và mở từng kết quả để đối chiếu.'],
+  feedback: ['Đánh giá sau bài thi', 'Tổng hợp điểm sao, nhận xét theo tiêu chí và email liên hệ từ người làm bài.'],
   activity: ['Nhật ký quản trị', 'Đối chiếu thay đổi tài khoản với người thực hiện, thời gian và lý do.'],
 }
 
@@ -27,11 +29,11 @@ export default function AdminArea() {
   const { pathname, search } = useLocation()
   const { user } = useAuth()
   const crawling = pathname === '/admin/crawl'
-  const mode: Mode = pathname === '/admin/results' ? 'results' : pathname === '/admin/activity' ? 'activity' : 'members'
+  const mode: Mode = pathname === '/admin/results' ? 'results' : pathname === '/admin/feedback' ? 'feedback' : pathname === '/admin/activity' ? 'activity' : 'members'
   if (pathname === '/admin' || pathname === '/admin/') return <Navigate to="/admin/members" replace />
-  if (!['/admin/members', '/admin/results', '/admin/activity', '/admin/crawl'].includes(pathname)) return <main id="main" className="empty-state"><h1>Không tìm thấy trang quản trị</h1><Link to="/admin/members" className="button button-primary">Về quản lý thành viên</Link></main>
+  if (!['/admin/members', '/admin/results', '/admin/feedback', '/admin/activity', '/admin/crawl'].includes(pathname)) return <main id="main" className="empty-state"><h1>Không tìm thấy trang quản trị</h1><Link to="/admin/members" className="button button-primary">Về quản lý thành viên</Link></main>
   return <div className="admin-shell"><aside className="admin-sidebar"><p className="admin-nav-label">KHÔNG GIAN QUẢN TRỊ</p><nav aria-label="Thanh điều hướng admin">
-    <NavLink to="/admin/members"><Users size={18} />Thành viên</NavLink><NavLink to="/admin/results"><ChartNoAxesCombined size={18} />Kết quả bài làm</NavLink><NavLink to="/admin/activity"><Activity size={18} />Nhật ký quản trị</NavLink><NavLink to="/admin/crawl"><Database size={18} />Crawl dữ liệu</NavLink>
+    <NavLink to="/admin/members"><Users size={18} />Thành viên</NavLink><NavLink to="/admin/results"><ChartNoAxesCombined size={18} />Kết quả bài làm</NavLink><NavLink to="/admin/feedback"><MessageSquare size={18} />Đánh giá</NavLink><NavLink to="/admin/activity"><Activity size={18} />Nhật ký quản trị</NavLink><NavLink to="/admin/crawl"><Database size={18} />Crawl dữ liệu</NavLink>
   </nav><div className="admin-sidebar-note"><ShieldCheck size={22} /><strong>Quản trị có trách nhiệm</strong><p>Chỉ truy cập thông tin cần thiết để hỗ trợ thành viên.</p></div><div className="admin-current-user"><strong>{user?.name}</strong><small>Quản trị viên</small></div></aside><main id="main" className="admin-main"><div className="admin-breadcrumb">Quản trị <span>/</span> {crawling ? 'Crawl dữ liệu' : titles[mode][0]}</div>{crawling ? <CrawlPage embedded /> : <AdminContent key={pathname + search} mode={mode} />}</main></div>
 }
 
@@ -78,6 +80,7 @@ function Metrics({ mode, data }: { mode: Mode; data: MembersPage | AttemptsPage 
 
 function AdminContent({ mode }: { mode: Mode }) {
   if (mode === 'activity') return <AuditPage />
+  if (mode === 'feedback') return <FeedbackAdminPage />
   return <Listing mode={mode} />
 }
 
@@ -165,4 +168,70 @@ function AuditPage() {
   const load = useCallback((signal: AbortSignal) => adminApi.audit(filters.query, signal), [filters.query])
   const { data, error, retry } = useAdminQuery(filters.query, load)
   return <><PageHeading eyebrow="QUẢN TRỊ CÓ TRÁCH NHIỆM" title={titles.activity[0]} description={titles.activity[1]} /><section className="admin-panel" aria-labelledby="audit-title"><div className="admin-panel-heading"><h2 id="audit-title">Hoạt động quản trị</h2><button className="admin-text-button" onClick={retry}>Làm mới</button></div><QueryState data={data?.items ?? null} error={error} retry={retry} empty="Chưa ghi nhận thay đổi tài khoản trong nhật ký.">{data?.items.map(entry => <article className="admin-audit-entry" key={entry.id}><Activity size={20} /><div><p><strong>{entry.actor.name}</strong> {entry.action === 'lock_user' ? 'đã khóa' : 'đã mở khóa'} tài khoản <strong>{entry.target.name}</strong></p><small>{dateLabel(entry.createdAt)} · {entry.target.id}</small><p className="muted">Lý do: {entry.reason}</p></div></article>)}</QueryState>{data ? <Pagination offset={filters.offset} total={data.total} limit={LIMIT} change={filters.page} /> : null}</section><PrivacyNote /></>
+}
+
+const CRITERION_LABELS = Object.fromEntries(FEEDBACK_CRITERIA.map(item => [item.id, item.label]))
+
+function FeedbackAdminPage() {
+  const [params, setParams] = useSearchParams()
+  const rawOffset = Number(params.get('offset') ?? 0)
+  const offset = Number.isSafeInteger(rawOffset) && rawOffset >= 0 && rawOffset <= 1_000_000 ? Math.floor(rawOffset / LIMIT) * LIMIT : 0
+  const ratingFilter = ['1', '2', '3', '4', '5'].includes(params.get('rating') ?? '') ? params.get('rating')! : ''
+  const query = new URLSearchParams({ offset: String(offset), limit: String(LIMIT), ...(ratingFilter ? { rating: ratingFilter } : {}) }).toString()
+  const load = useCallback((signal: AbortSignal) => adminApi.feedback(query, signal), [query])
+  const { data, error, retry } = useAdminQuery(`feedback:${query}`, load)
+
+  function update(values: Record<string, string>) {
+    const next = new URLSearchParams(params)
+    next.set('offset', '0')
+    Object.entries(values).forEach(([key, value]) => { if (value) next.set(key, value); else next.delete(key) })
+    setParams(next)
+  }
+
+  const summary = data?.summary
+  return <>
+    <PageHeading eyebrow="PHẢN HỒI NGƯỜI HỌC" title={titles.feedback[0]} description={titles.feedback[1]} />
+    <section className="admin-metrics" aria-label="Tổng quan đánh giá">
+      {[
+        ['Tổng đánh giá', summary?.total, 'Toàn bộ phản hồi đã gửi'],
+        ['Điểm sao trung bình', summary?.averageRating !== null && summary?.averageRating !== undefined ? `${summary.averageRating.toLocaleString('vi-VN')} / 5` : '—', 'Tính trên tất cả lượt gửi'],
+        ['Có email liên hệ', summary?.withEmail, 'Người học để lại email tùy chọn'],
+        ['Đánh giá 1–3 sao', summary?.lowRating, 'Cần ưu tiên xem và cải thiện'],
+      ].map(([label, value, note]) => <article key={String(label)}><span>{label}</span><strong>{typeof value === 'number' ? value.toLocaleString('vi-VN') : value ?? '—'}</strong><small>{note}</small></article>)}
+    </section>
+    <section className="admin-panel" aria-labelledby="admin-feedback-title">
+      <div className="admin-panel-heading">
+        <h2 id="admin-feedback-title">Danh sách đánh giá</h2>
+        <div className="admin-feedback-controls">
+          <label><span className="sr-only">Lọc theo số sao</span><select value={ratingFilter} onChange={e => update({ rating: e.target.value })}><option value="">Tất cả mức sao</option><option value="5">5 sao</option><option value="4">4 sao</option><option value="3">3 sao</option><option value="2">2 sao</option><option value="1">1 sao</option></select></label>
+          <button className="admin-text-button" onClick={retry}>Làm mới</button>
+        </div>
+      </div>
+      <QueryState data={data?.items ?? null} error={error} retry={retry} empty="Chưa có đánh giá nào được gửi.">
+        <div className="admin-feedback-list">
+          {data?.items.map(item => {
+            const entries = Object.entries(item.criteriaComments ?? {}).filter(([, text]) => Boolean(text))
+            return <article className="admin-feedback-card" key={item.id}>
+              <div className="admin-feedback-card-head">
+                <div>
+                  <span className={`admin-rating-pill${item.rating <= 3 ? ' is-low' : ''}`}><Star size={14} fill="currentColor" aria-hidden="true" />{item.rating} / 5 sao</span>
+                  <strong>{item.examTitle}</strong>
+                </div>
+                <small>{dateLabel(item.createdAt)}</small>
+              </div>
+              <div className="admin-feedback-meta">
+                <span>{item.user ? `${item.user.name} (${item.user.email})` : 'Khách không đăng nhập'}</span>
+                {item.email ? <span>· Email liên hệ: <strong>{item.email}</strong></span> : null}
+              </div>
+              {entries.length > 0 ? <ul className="admin-feedback-comments">{entries.map(([key, text]) => <li key={key}><strong>{CRITERION_LABELS[key] ?? key}:</strong> {text}</li>)}</ul> : null}
+              {item.comment ? <p className="admin-feedback-note">{item.comment}</p> : null}
+              {entries.length === 0 && !item.comment ? <p className="muted admin-feedback-empty">Người học chỉ gửi đánh giá sao, không kèm nhận xét.</p> : null}
+            </article>
+          })}
+        </div>
+      </QueryState>
+      {data ? <Pagination offset={offset} limit={LIMIT} total={data.total} change={next => update({ offset: String(next) })} /> : null}
+    </section>
+    <PrivacyNote />
+  </>
 }

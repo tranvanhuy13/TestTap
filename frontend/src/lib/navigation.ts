@@ -1,4 +1,4 @@
-const accountPaths = new Set(['/', '/history', '/progress', '/admin/crawl', '/admin/members', '/admin/results', '/admin/activity'])
+const accountPaths = new Set(['/', '/history', '/progress', '/admin/crawl', '/admin/members', '/admin/results', '/admin/feedback', '/admin/activity'])
 
 export function accountDestination(value: string | null): string {
   return value && accountPaths.has(value) ? value : '/'

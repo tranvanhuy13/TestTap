@@ -1,5 +1,5 @@
 import { ApiError, request } from '../../lib/api.ts'
-import type { AttemptDetail, AttemptsPage, AuditEntry, Member, MemberDetail, MembersPage, Page } from './types'
+import type { AttemptDetail, AttemptsPage, AuditEntry, FeedbackPage, Member, MemberDetail, MembersPage, Page } from './types'
 import type { ReviewedQuestion } from '../../types'
 
 const segment = encodeURIComponent
@@ -48,6 +48,10 @@ export const adminApi = {
   }),
   audit: (query: string, signal: AbortSignal) => read<Page<AuditEntry>>(`/admin/audit?${query}`, signal).then(paged).then(data => {
     if (!data.items.every(e => e && ['lock_user', 'unlock_user'].includes(e.action) && e.actor && e.target && [e.id, e.actor.name, e.target.name, e.target.id, e.createdAt, e.reason].every(v => typeof v === 'string'))) throw unavailable()
+    return data
+  }),
+  feedback: (query: string, signal: AbortSignal) => read<FeedbackPage>(`/admin/feedback?${query}`, signal).then(paged).then(data => {
+    if (!data.summary || ![data.summary.total, data.summary.withEmail, data.summary.lowRating].every(count)) throw unavailable()
     return data
   }),
   status: (member: Member, reason: string, signal: AbortSignal) => request<{ member: Member }>(`/admin/users/${segment(member.id)}/status`, {

@@ -45,9 +45,11 @@ export interface FeedbackPrompt {
 export interface FeedbackSubmitPayload {
   attemptId: string
   rating: number
-  selectedTags: string[]
-  continueIntent: FeedbackContinueIntent | null
-  comment: string | null
+  criteriaComments?: Record<string, string>
+  selectedTags?: string[]
+  continueIntent?: FeedbackContinueIntent | null
+  comment?: string | null
+  email?: string | null
   promptVersion?: string
 }
 export interface FeedbackSubmitResponse {

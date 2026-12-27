@@ -3,11 +3,10 @@ import test from 'node:test'
 
 import {
   FEEDBACK_STORAGE_KEY,
-  filterTagsForRating,
+  cleanCriteriaComments,
   isLocallyCooledDown,
+  isValidOptionalEmail,
   recordLocalCooldown,
-  tagOptionsForRating,
-  toggleTagSelection,
 } from '../src/lib/feedback.ts'
 
 function memoryStorage() {
@@ -18,25 +17,29 @@ function memoryStorage() {
   }
 }
 
-test('tag options adapt by rating branch and clear incompatible tags when switching stars', () => {
-  assert.equal(tagOptionsForRating(5).some(t => t.id === 'clean_ui'), true)
-  assert.equal(tagOptionsForRating(2).some(t => t.id === 'content_or_key_issue'), true)
-  assert.deepEqual(filterTagsForRating(2, ['clean_ui', 'brief_explanations']), ['brief_explanations'])
-  assert.deepEqual(filterTagsForRating(4, ['clean_ui', 'brief_explanations']), ['clean_ui'])
+test('cleanCriteriaComments trims values and drops empty fields', () => {
+  assert.deepEqual(
+    cleanCriteriaComments({
+      ui_experience: '  Giao diện dễ nhìn  ',
+      exam_quality: '   ',
+      explanation_clarity: 'Lời giải rõ ràng',
+    }),
+    {
+      ui_experience: 'Giao diện dễ nhìn',
+      explanation_clarity: 'Lời giải rõ ràng',
+    },
+  )
 })
 
-test('toggleTagSelection enforces maximum of 3 tags and toggles off', () => {
-  let tags = []
-  tags = toggleTagSelection(tags, 'a')
-  tags = toggleTagSelection(tags, 'b')
-  tags = toggleTagSelection(tags, 'c')
-  tags = toggleTagSelection(tags, 'd')
-  assert.deepEqual(tags, ['a', 'b', 'c'])
-  tags = toggleTagSelection(tags, 'b')
-  assert.deepEqual(tags, ['a', 'c'])
+test('isValidOptionalEmail allows empty string and valid emails, rejects malformed values', () => {
+  assert.equal(isValidOptionalEmail(''), true)
+  assert.equal(isValidOptionalEmail('   '), true)
+  assert.equal(isValidOptionalEmail('student@testtap.io.vn'), true)
+  assert.equal(isValidOptionalEmail('invalid-email'), false)
+  assert.equal(isValidOptionalEmail('a@b'), false)
 })
 
-test('local cooldown storage respects expiry and stores no comment text', () => {
+test('local cooldown storage respects expiry and stores no email text', () => {
   const storage = memoryStorage()
   const now = Date.parse('2026-12-27T10:00:00Z')
   assert.equal(isLocallyCooledDown(storage, now), false)

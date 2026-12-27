@@ -1,58 +1,63 @@
-import type { FeedbackContinueIntent } from '../types'
-
 export const FEEDBACK_STORAGE_KEY = 'testtap.feedback.cooldown.v1'
-export const FEEDBACK_MAX_TAGS = 3
 export const FEEDBACK_MAX_COMMENT = 300
 
-export interface FeedbackTagOption {
-  id: string
+export interface FeedbackCriterion {
+  id: 'ui_experience' | 'exam_quality' | 'explanation_clarity' | 'overall_satisfaction'
   label: string
+  placeholder: string
 }
 
+export const FEEDBACK_CRITERIA: FeedbackCriterion[] = [
+  {
+    id: 'ui_experience',
+    label: 'Giao diện & trải nghiệm làm bài',
+    placeholder: 'Nhận xét về bố cục, nút bấm, thao tác chuyển câu…',
+  },
+  {
+    id: 'exam_quality',
+    label: 'Chất lượng đề thi',
+    placeholder: 'Nhận xét về độ rõ ràng, độ khó hoặc nội dung câu hỏi…',
+  },
+  {
+    id: 'explanation_clarity',
+    label: 'Đáp án & lời giải',
+    placeholder: 'Nhận xét về độ chính xác, mức độ chi tiết của lời giải…',
+  },
+  {
+    id: 'overall_satisfaction',
+    label: 'Góp ý thêm khác',
+    placeholder: 'Mong muốn cải thiện hoặc đề xuất thêm tính năng…',
+  },
+]
+
 export const STAR_LABELS: Record<number, string> = {
-  1: 'Chưa tốt — cần cải thiện nhiều',
-  2: 'Dưới kỳ vọng',
+  1: 'Rất tệ',
+  2: 'Chưa tốt',
   3: 'Bình thường',
-  4: 'Tốt, dễ sử dụng',
+  4: 'Tốt',
   5: 'Rất hài lòng',
 }
 
-export const POSITIVE_TAG_OPTIONS: FeedbackTagOption[] = [
-  { id: 'clean_ui', label: 'Giao diện làm bài dễ nhìn' },
-  { id: 'smooth_timer_nav', label: 'Đồng hồ và chuyển câu mượt' },
-  { id: 'clear_explanations', label: 'Lời giải chi tiết, dễ hiểu' },
-  { id: 'thpt_aligned', label: 'Nội dung đề sát đề THPT' },
-  { id: 'guest_friendly', label: 'Không cần đăng nhập vẫn làm được' },
-]
+export type CriteriaComments = Partial<Record<FeedbackCriterion['id'], string>>
 
-export const NEGATIVE_TAG_OPTIONS: FeedbackTagOption[] = [
-  { id: 'content_or_key_issue', label: 'Đề hoặc đáp án có lỗi / khó hiểu' },
-  { id: 'brief_explanations', label: 'Lời giải chưa đủ chi tiết' },
-  { id: 'ui_interaction_issue', label: 'Giao diện khó thao tác / bị che' },
-  { id: 'slow_or_network_error', label: 'Tải chậm hoặc lỗi kết nối' },
-  { id: 'hard_to_find_exam', label: 'Khó tìm đề phù hợp' },
-]
-
-export const CONTINUE_INTENT_OPTIONS: { id: FeedbackContinueIntent; label: string }[] = [
-  { id: 'definitely', label: 'Chắc chắn có' },
-  { id: 'maybe', label: 'Có thể' },
-  { id: 'unsure', label: 'Chưa rõ' },
-  { id: 'no', label: 'Không' },
-]
-
-export function tagOptionsForRating(rating: number): FeedbackTagOption[] {
-  return rating >= 4 ? POSITIVE_TAG_OPTIONS : NEGATIVE_TAG_OPTIONS
+export function cleanCriteriaComments(comments: CriteriaComments): Record<string, string> {
+  const cleaned: Record<string, string> = {}
+  for (const criterion of FEEDBACK_CRITERIA) {
+    const raw = comments[criterion.id]
+    if (typeof raw === 'string') {
+      const trimmed = raw.trim().slice(0, FEEDBACK_MAX_COMMENT)
+      if (trimmed) cleaned[criterion.id] = trimmed
+    }
+  }
+  return cleaned
 }
 
-export function filterTagsForRating(rating: number, selected: string[]): string[] {
-  const allowed = new Set(tagOptionsForRating(rating).map(item => item.id))
-  return selected.filter(id => allowed.has(id)).slice(0, FEEDBACK_MAX_TAGS)
-}
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-export function toggleTagSelection(selected: string[], tagId: string, max = FEEDBACK_MAX_TAGS): string[] {
-  if (selected.includes(tagId)) return selected.filter(item => item !== tagId)
-  if (selected.length >= max) return selected
-  return [...selected, tagId]
+export function isValidOptionalEmail(value: string): boolean {
+  const trimmed = value.trim()
+  if (!trimmed) return true
+  return trimmed.length <= 254 && EMAIL_PATTERN.test(trimmed)
 }
 
 export interface LocalCooldownState {
