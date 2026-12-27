@@ -1,3 +1,4 @@
+import { practiceLabel } from '../../lib/practice'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -69,7 +70,7 @@ function OngoingSection() {
   return <section className="personal-section" aria-labelledby="ongoing-heading"><div className="personal-heading"><h2 id="ongoing-heading">Đang làm dở{data?.items.length ? <span> · {data.items.length} bài</span> : null}</h2>{data && data.items.length > 2 ? <button onClick={() => setExpanded(!expanded)}>{expanded ? 'Thu gọn' : 'Xem thêm'}</button> : null}</div>
     {error || !data || !items?.length ? <SectionStatus loading={!data && !error} error={error} empty="Chưa có bài đang làm. Chọn một đề để bắt đầu." retry={retry} /> : <div className="ongoing-list">{items.map(item => {
       const ended = Date.parse(item.endsAt) <= serverNow
-      return <article className="ongoing-card" key={item.id}><span className="tag">{categoryLabel(item.exam.category)}</span><h3>{item.exam.title}</h3><div className="ongoing-meta"><span>Đã trả lời <strong>{item.answeredCount}/{item.questionCount}</strong></span><time dateTime={item.endsAt} title={timestampFormat.format(new Date(item.endsAt))}>{ended ? 'Đã hết giờ' : `Hạn ${timeFormat.format(new Date(item.endsAt))}`}</time></div><progress value={item.answeredCount} max={item.questionCount} aria-label={`Đã trả lời ${item.answeredCount} trên ${item.questionCount} câu`} /><p>{ended ? 'Mở bài để cập nhật kết quả từ máy chủ.' : 'Rời trang không dừng giờ.'}</p><Link className="button button-primary full-width" to={`/attempts/${encodeURIComponent(item.id)}`}>{ended ? 'Xem bài' : 'Tiếp tục làm'}<ArrowRight size={15} aria-hidden="true" /></Link></article>
+      return <article className="ongoing-card" key={item.id}><span className="tag">{categoryLabel(item.exam.category)}</span><h3>{item.exam.title}</h3>{item.practice?.mode === 'quick' ? <p className="ongoing-practice-label">{practiceLabel(item.practice, item.questionCount)}</p> : null}<div className="ongoing-meta"><span>Đã trả lời <strong>{item.answeredCount}/{item.questionCount}</strong></span><time dateTime={item.endsAt} title={timestampFormat.format(new Date(item.endsAt))}>{ended ? 'Đã hết giờ' : `Hạn ${timeFormat.format(new Date(item.endsAt))}`}</time></div><progress value={item.answeredCount} max={item.questionCount} aria-label={`Đã trả lời ${item.answeredCount} trên ${item.questionCount} câu`} /><p>{ended ? 'Mở bài để cập nhật kết quả từ máy chủ.' : 'Rời trang không dừng giờ.'}</p><Link className="button button-primary full-width" to={`/attempts/${encodeURIComponent(item.id)}`}>{ended ? 'Xem bài' : 'Tiếp tục làm'}<ArrowRight size={15} aria-hidden="true" /></Link></article>
     })}</div>}
   </section>
 }

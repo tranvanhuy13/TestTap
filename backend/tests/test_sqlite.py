@@ -92,7 +92,6 @@ class SQLiteConcurrencyTests(test_api.ApiTests):
     def test_parallel_answer_updates_preserve_both_answers(self):
         import copy
         from app.database import ExamVersion
-        aid = self.start()
         with self.factory.begin() as session:
             version = session.get(ExamVersion, self.version_id)
             content = copy.deepcopy(version.content)
@@ -100,6 +99,8 @@ class SQLiteConcurrencyTests(test_api.ApiTests):
             question['id'] = 'q2'
             content['questions'].append(question)
             version.content = content
+        # Construct the complete fixture before an attempt snapshots its IDs.
+        aid = self.start()
         cookies = dict(self.client.cookies)
         def save(question):
             with TestClient(self.app) as client:

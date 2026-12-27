@@ -1,4 +1,4 @@
-import type { Exam } from '../../types'
+import type { Exam, Practice } from '../../types'
 
 export type PopularPeriod = 'day' | 'week' | 'all'
 export interface PopularExams {
@@ -11,5 +11,6 @@ export interface PopularExams {
 }
 export interface RecentExam { exam: Exam; lastViewedAt: string }
 export interface OngoingAttempt {
+  practice?: Practice
   id: string; exam: Exam; answeredCount: number; questionCount: number; endsAt: string
 }
