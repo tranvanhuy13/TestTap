@@ -160,10 +160,13 @@ class ExamFeedback(Base):
     )
     guest_session_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     rating: Mapped[int] = mapped_column(Integer)
+    criteria_ratings: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+    criteria_comments: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     selected_tags: Mapped[list] = mapped_column(JSON, default=list)
     continue_intent: Mapped[str | None] = mapped_column(String(16), nullable=True)
     comment: Mapped[str | None] = mapped_column(String(300), nullable=True)
-    prompt_version: Mapped[str] = mapped_column(String(16), default="v1")
+    contact_email: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    prompt_version: Mapped[str] = mapped_column(String(16), default="v2")
     created_at: Mapped[float] = mapped_column(Float(53), index=True)
 
 
