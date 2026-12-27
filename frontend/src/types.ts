@@ -34,9 +34,36 @@ export interface ReviewedQuestion extends Question {
   correctOptions?: string[]; isCorrect?: boolean
   explanation: string; alternatives: Record<string, string>; evidence: string
 }
+export type FeedbackContinueIntent = 'definitely' | 'maybe' | 'unsure' | 'no'
+export interface FeedbackPrompt {
+  eligible: boolean
+  promptVersion: string
+  reason: string
+  nextEligibleAt?: string | null
+  minAdditionalAttempts?: number
+}
+export interface FeedbackSubmitPayload {
+  attemptId: string
+  rating: number
+  selectedTags: string[]
+  continueIntent: FeedbackContinueIntent | null
+  comment: string | null
+  promptVersion?: string
+}
+export interface FeedbackSubmitResponse {
+  id: string
+  saved: boolean
+  alreadySubmitted?: boolean
+  cooldown: { nextEligibleAt: string; minAdditionalAttempts: number }
+}
+export interface FeedbackDismissResponse {
+  dismissed: boolean
+  cooldown: { nextEligibleAt: string; cooldownDays: number; dismissCount: number }
+}
 export interface Result {
   accountOwned?: boolean
   practice?: Practice
+  feedbackPrompt?: FeedbackPrompt
   id: string; exam: Exam; questions: ReviewedQuestion[]; passage: string
   correct: number; incorrect: number; unanswered: number
   elapsedSeconds: number; submittedAt: string

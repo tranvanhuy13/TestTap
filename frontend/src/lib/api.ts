@@ -1,4 +1,4 @@
-import type { Attempt, Exam, Result, StartOptions } from '../types'
+import type { Attempt, Exam, FeedbackDismissResponse, FeedbackPrompt, FeedbackSubmitPayload, FeedbackSubmitResponse, Result, StartOptions } from '../types'
 
 export class ApiError extends Error {
   status: number
@@ -48,6 +48,9 @@ export const api = {
   answer: (id: string, questionId: string, optionId: string) => request<{ saved: boolean }>(`/attempts/${id}/answers`, { method: 'PUT', body: JSON.stringify({ questionId, optionId }) }),
   submit: (id: string) => request<Result>(`/attempts/${id}/submit`, { method: 'POST' }),
   result: (id: string, signal?: AbortSignal) => request<Result>(`/attempts/${id}/result`, { signal }),
+  feedbackEligibility: (attemptId: string, signal?: AbortSignal) => request<FeedbackPrompt>(`/feedback/eligibility?attemptId=${encodeURIComponent(attemptId)}`, { signal }),
+  submitFeedback: (payload: FeedbackSubmitPayload) => request<FeedbackSubmitResponse>('/feedback', { method: 'POST', body: JSON.stringify(payload) }),
+  dismissFeedback: (attemptId: string, promptVersion = 'v1') => request<FeedbackDismissResponse>('/feedback/dismiss', { method: 'POST', body: JSON.stringify({ attemptId, promptVersion }) }),
 }
 
 export interface User { id: string; name: string; email: string; role: 'admin' | 'user' }
