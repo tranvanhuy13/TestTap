@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1180" viewBox="0 0 1280 1180" role="img">
+  <title>TestTap — Nhánh đánh giá thấp 2 sao (1280px)</title>
+  <rect x="0" y="0" width="1280" height="1180" rx="0" fill="#ffffff"/>
+  <rect x="0" y="0" width="1280" height="86" rx="0" fill="#ffffff"/>
+  <line x1="0" y1="86" x2="1280" y2="86" stroke="#e2e7e3" stroke-width="1"/>
+  <rect x="48" y="31" width="24" height="24" rx="5" fill="#edf7f1" stroke="#0b6b50" stroke-width="1.5"/>
+  <line x1="60" y1="34" x2="60" y2="52" stroke="#0b6b50" stroke-width="1.5"/>
+  <text x="82" y="51" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="24" font-weight="800" fill="#0b6b50">TestTap</text>
+  <circle cx="182" cy="49" r="3" fill="#8bb39b"/>
+  <text x="258" y="48" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="500" fill="#66706b">Thư viện đề</text>
+  <text x="374" y="48" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="500" fill="#66706b">Lịch sử</text>
+  <text x="458" y="48" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="500" fill="#66706b">Tiến bộ</text>
+  <rect x="922" y="29" width="134" height="28" rx="5" fill="#faf6e4" stroke="#eee9d1" stroke-width="1"/>
+  <text x="989" y="47" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#797340" text-anchor="middle">Dữ liệu minh họa</text>
+  <rect x="1076" y="21" width="156" height="44" rx="6" fill="#ffffff" stroke="#d5ddd6" stroke-width="1"/>
+  <text x="1154.0" y="48.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#35453b" text-anchor="middle">Đăng nhập Google</text>
+  <text x="48" y="122" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#0b6b50" letter-spacing="1.1">THÊM MỘT BƯỚC TIẾN</text>
+  <text x="48" y="156" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="30" font-weight="700" fill="#202923">Kết quả và lời giải</text>
+  <text x="48" y="182" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="400" fill="#66706b">Đề minh họa Tiếng Anh THPT — Mã đề 001 (Lần nộp bài đầu tiên)</text>
+  <rect x="1084" y="136" width="148" height="34" rx="17" fill="#edf7f1" stroke="#edf7f1" stroke-width="1"/>
+  <text x="1158" y="158" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#0b6b50" text-anchor="middle">✓  Đã hoàn thành</text>
+  <rect x="48" y="206" width="1184" height="112" rx="8" fill="#f6f8f6" stroke="#e2e7e3" stroke-width="1"/>
+  <text x="76" y="258" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="36" font-weight="800" fill="#0b6b50">32</text>
+  <text x="124" y="258" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="20" font-weight="600" fill="#66706b">/ 40</text>
+  <text x="76" y="282" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="400" fill="#66706b">câu trả lời đúng · Điểm: 8,0 / 10</text>
+  <line x1="348" y1="226" x2="348" y2="298" stroke="#e2e7e3" stroke-width="1"/>
+  <text x="376" y="256" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" fill="#202923">6 / 2</text>
+  <text x="376" y="282" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="400" fill="#66706b">sai / chưa trả lời</text>
+  <line x1="548" y1="226" x2="548" y2="298" stroke="#e2e7e3" stroke-width="1"/>
+  <text x="576" y="256" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" fill="#202923">41:18</text>
+  <text x="576" y="282" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="400" fill="#66706b">thời gian làm bài</text>
+  <rect x="856" y="240" width="212" height="44" rx="6" fill="#0b6b50" stroke="#0b6b50" stroke-width="1"/>
+  <text x="962.0" y="267.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#ffffff" text-anchor="middle">Đăng nhập để lưu lịch sử</text>
+  <rect x="1080" y="240" width="128" height="44" rx="6" fill="#ffffff" stroke="#d5ddd6" stroke-width="1"/>
+  <text x="1144.0" y="267.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#35453b" text-anchor="middle">Làm bài tiếp →</text>
+  <rect x="48" y="342" width="1184" height="472" rx="8" fill="#ffffff" stroke="#c88a12" stroke-width="1.5"/>
+  <rect x="48" y="342" width="6" height="472" rx="3" fill="#c88a12"/>
+  <text x="76" y="374" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#8a5d07" letter-spacing="1.0">GÓP Ý CẢI THIỆN — NHÁNH 1–3 SAO</text>
+  <text x="76" y="404" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="20" font-weight="700" fill="#202923">Rất tiếc vì trải nghiệm chưa như mong đợi</text>
+  <text x="76" y="428" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="400" fill="#66706b">Chọn nhanh vấn đề bạn gặp phải để TestTap ưu tiên sửa — hoàn toàn không cần đăng nhập.</text>
+  <rect x="1096" y="366" width="112" height="44" rx="6" fill="transparent"/>
+  <text x="1152.0" y="393.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#66706b" text-anchor="middle">Để lần sau</text>
+  <rect x="76" y="448" width="46" height="44" rx="8" fill="#fef6e4" stroke="#ebd08a" stroke-width="1"/>
+  <polygon points="99.0,458.0 102.2,465.6 110.4,466.3 104.1,471.7 106.1,479.7 99.0,475.4 91.9,479.7 93.9,471.7 87.6,466.3 95.8,465.6" fill="#c88a12" stroke="#c88a12" stroke-width="1.6" stroke-linejoin="round"/>
+  <rect x="130" y="448" width="46" height="44" rx="8" fill="#fef6e4" stroke="#ebd08a" stroke-width="1"/>
+  <polygon points="153.0,458.0 156.2,465.6 164.4,466.3 158.1,471.7 160.1,479.7 153.0,475.4 145.9,479.7 147.9,471.7 141.6,466.3 149.8,465.6" fill="#c88a12" stroke="#c88a12" stroke-width="1.6" stroke-linejoin="round"/>
+  <rect x="184" y="448" width="46" height="44" rx="8" fill="#ffffff" stroke="#e2e7e3" stroke-width="1"/>
+  <polygon points="207.0,458.0 210.2,465.6 218.4,466.3 212.1,471.7 214.1,479.7 207.0,475.4 199.9,479.7 201.9,471.7 195.6,466.3 203.8,465.6" fill="#ffffff" stroke="#b9c4be" stroke-width="1.6" stroke-linejoin="round"/>
+  <rect x="238" y="448" width="46" height="44" rx="8" fill="#ffffff" stroke="#e2e7e3" stroke-width="1"/>
+  <polygon points="261.0,458.0 264.2,465.6 272.4,466.3 266.1,471.7 268.1,479.7 261.0,475.4 253.9,479.7 255.9,471.7 249.6,466.3 257.8,465.6" fill="#ffffff" stroke="#b9c4be" stroke-width="1.6" stroke-linejoin="round"/>
+  <rect x="292" y="448" width="46" height="44" rx="8" fill="#ffffff" stroke="#e2e7e3" stroke-width="1"/>
+  <polygon points="315.0,458.0 318.2,465.6 326.4,466.3 320.1,471.7 322.1,479.7 315.0,475.4 307.9,479.7 309.9,471.7 303.6,466.3 311.8,465.6" fill="#ffffff" stroke="#b9c4be" stroke-width="1.6" stroke-linejoin="round"/>
+  <rect x="354" y="454" width="168" height="32" rx="16" fill="#fef6e4" stroke="#ebd08a" stroke-width="1"/>
+  <text x="438" y="475" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#7a5208" text-anchor="middle">2 / 5 sao · Dưới kỳ vọng</text>
+  <line x1="76" y1="510" x2="1204" y2="510" stroke="#e2e7e3" stroke-width="1"/>
+  <text x="76" y="538" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#202923">1. Bạn gặp khó khăn ở điểm nào? (Chọn tối đa 3 mục — tùy chọn)</text>
+  <rect x="76" y="552" width="244" height="40" rx="20" fill="#fef6e4" stroke="#c88a12" stroke-width="1.5"/>
+  <text x="198.0" y="577.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#7a5208" text-anchor="middle">✓  Đề hoặc đáp án có lỗi / khó hiểu</text>
+  <rect x="330" y="552" width="196" height="40" rx="20" fill="#fef6e4" stroke="#c88a12" stroke-width="1.5"/>
+  <text x="428.0" y="577.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#7a5208" text-anchor="middle">✓  Lời giải chưa đủ chi tiết</text>
+  <rect x="536" y="552" width="232" height="40" rx="20" fill="#ffffff" stroke="#d5ddd6" stroke-width="1"/>
+  <text x="652.0" y="577.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="500" fill="#35453b" text-anchor="middle">Giao diện khó thao tác / bị che</text>
+  <rect x="778" y="552" width="196" height="40" rx="20" fill="#ffffff" stroke="#d5ddd6" stroke-width="1"/>
+  <text x="876.0" y="577.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="500" fill="#35453b" text-anchor="middle">Tải chậm hoặc lỗi kết nối</text>
+  <rect x="984" y="552" width="174" height="40" rx="20" fill="#ffffff" stroke="#d5ddd6" stroke-width="1"/>
+  <text x="1071.0" y="577.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="500" fill="#35453b" text-anchor="middle">Khó tìm đề phù hợp</text>
+  <text x="76" y="622" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#202923">2. Bạn có muốn tiếp tục luyện tập trên TestTap không? (Tùy chọn)</text>
+  <rect x="76" y="636" width="178" height="44" rx="8" fill="#ffffff" stroke="#d5ddd6" stroke-width="1"/>
+  <circle cx="98" cy="658" r="8" fill="#ffffff" stroke="#9aa8a0" stroke-width="1.6"/>
+  <text x="116" y="663" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="500" fill="#202923">Chắc chắn có</text>
+  <rect x="266" y="636" width="178" height="44" rx="8" fill="#edf7f1" stroke="#0b6b50" stroke-width="1.5"/>
+  <circle cx="288" cy="658" r="8" fill="#ffffff" stroke="#0b6b50" stroke-width="1.6"/>
+  <circle cx="288" cy="658" r="4.2" fill="#0b6b50"/>
+  <text x="306" y="663" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#0b6b50">Có thể</text>
+  <rect x="456" y="636" width="178" height="44" rx="8" fill="#ffffff" stroke="#d5ddd6" stroke-width="1"/>
+  <circle cx="478" cy="658" r="8" fill="#ffffff" stroke="#9aa8a0" stroke-width="1.6"/>
+  <text x="496" y="663" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="500" fill="#202923">Chưa rõ</text>
+  <rect x="646" y="636" width="178" height="44" rx="8" fill="#ffffff" stroke="#d5ddd6" stroke-width="1"/>
+  <circle cx="668" cy="658" r="8" fill="#ffffff" stroke="#9aa8a0" stroke-width="1.6"/>
+  <text x="686" y="663" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="500" fill="#202923">Không</text>
+  <text x="76" y="710" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#66706b">Mô tả thêm (không bắt buộc — ví dụ số câu bị lỗi)</text>
+  <text x="1204" y="710" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" fill="#66706b" text-anchor="end">42 / 300 ký tự</text>
+  <rect x="76" y="720" width="852" height="46" rx="6" fill="#f6f8f6" stroke="#e2e7e3" stroke-width="1"/>
+  <text x="92" y="748" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="400" fill="#202923">Câu 18 phần đọc hiểu lời giải hơi ngắn.</text>
+  <rect x="948" y="720" width="152" height="46" rx="6" fill="#0b6b50" stroke="#0b6b50" stroke-width="1"/>
+  <text x="1024.0" y="748.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#ffffff" text-anchor="middle">Gửi đánh giá</text>
+  <rect x="1112" y="720" width="92" height="46" rx="6" fill="#ffffff" stroke="#d5ddd6" stroke-width="1"/>
+  <text x="1158.0" y="748.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#35453b" text-anchor="middle">Bỏ qua</text>
+  <text x="76" y="792" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" fill="#66706b">Góp ý được ghi nhận ẩn danh theo mã lượt làm bài (attemptId) để đối chiếu đúng phiên bản đề, không lộ thông tin cá nhân.</text>
+  <rect x="48" y="842" width="1184" height="220" rx="8" fill="#f6f8f6" stroke="#e2e7e3" stroke-width="1"/>
+  <text x="72" y="878" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#202923">Khu vực xem lại câu hỏi và lời giải (giữ nguyên bên dưới)</text>
+  <text x="72" y="906" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="400" fill="#66706b">Người học vẫn có thể cuộn xuống xem toàn bộ 40 câu và lời giải bất cứ lúc nào mà không bị khóa bởi hộp thoại.</text>
+  <rect x="72" y="934" width="118" height="34" rx="17" fill="#edf7f1" stroke="#0b6b50" stroke-width="1.5"/>
+  <text x="131.0" y="956.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#0b6b50" text-anchor="middle">✓  Tất cả (40)</text>
+  <rect x="200" y="934" width="92" height="34" rx="17" fill="#ffffff" stroke="#d5ddd6" stroke-width="1"/>
+  <text x="246.0" y="956.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="500" fill="#35453b" text-anchor="middle">Sai (6)</text>
+  <rect x="302" y="934" width="128" height="34" rx="17" fill="#ffffff" stroke="#d5ddd6" stroke-width="1"/>
+  <text x="366.0" y="956.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="500" fill="#35453b" text-anchor="middle">Bỏ trống (2)</text>
+  <text x="72" y="1010" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="500" fill="#202923">Câu 1 / 40 · The word &#x27;preserve&#x27; in paragraph 2 is closest in meaning to _____.  →  Đáp án A (protect)</text>
+  <text x="48" y="1156" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" fill="#66706b">Thiết kế SVG local (1280×1180) • Nhánh câu hỏi thích ứng khi người dùng chọn 1–3 sao</text>
+</svg>

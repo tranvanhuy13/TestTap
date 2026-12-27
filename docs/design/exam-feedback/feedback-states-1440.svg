@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1120" viewBox="0 0 1440 1120" role="img">
+  <title>TestTap — Các trạng thái tương tác và Cooldown của thẻ đánh giá (1440px)</title>
+  <rect x="0" y="0" width="1440" height="1120" rx="0" fill="#ffffff"/>
+  <rect x="0" y="0" width="1440" height="86" rx="0" fill="#ffffff"/>
+  <line x1="0" y1="86" x2="1440" y2="86" stroke="#e2e7e3" stroke-width="1"/>
+  <rect x="48" y="31" width="24" height="24" rx="5" fill="#edf7f1" stroke="#0b6b50" stroke-width="1.5"/>
+  <line x1="60" y1="34" x2="60" y2="52" stroke="#0b6b50" stroke-width="1.5"/>
+  <text x="82" y="51" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="24" font-weight="800" fill="#0b6b50">TestTap</text>
+  <circle cx="182" cy="49" r="3" fill="#8bb39b"/>
+  <text x="258" y="48" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="500" fill="#66706b">Thư viện đề</text>
+  <text x="374" y="48" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="500" fill="#66706b">Lịch sử</text>
+  <text x="458" y="48" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="500" fill="#66706b">Tiến bộ</text>
+  <rect x="1082" y="29" width="134" height="28" rx="5" fill="#faf6e4" stroke="#eee9d1" stroke-width="1"/>
+  <text x="1149" y="47" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" fill="#797340" text-anchor="middle">Dữ liệu minh họa</text>
+  <rect x="1236" y="21" width="156" height="44" rx="6" fill="#ffffff" stroke="#d5ddd6" stroke-width="1"/>
+  <text x="1314.0" y="48.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#35453b" text-anchor="middle">Đăng nhập Google</text>
+  <text x="48" y="130" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#0b6b50" letter-spacing="1.1">HỆ THỐNG TRẠNG THÁI &amp; COOLDOWN</text>
+  <text x="48" y="164" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="28" font-weight="700" fill="#202923">Bốn trạng thái phụ của tính năng đánh giá</text>
+  <text x="48" y="190" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="400" fill="#66706b">Đảm bảo không mất dữ liệu khi lỗi mạng, phản hồi rõ lúc đang gửi và tôn trọng cooldown sau khi gửi hoặc bỏ qua.</text>
+  <text x="48" y="216" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#202923">A. Đang gửi đánh giá (Submitting)</text>
+  <rect x="48" y="232" width="658" height="340" rx="8" fill="#ffffff" stroke="#e2e7e3" stroke-width="1"/>
+  <text x="72" y="268" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#202923">Trải nghiệm làm bài vừa rồi của bạn thế nào?</text>
+  <rect x="72" y="288" width="46" height="44" rx="8" fill="#fef6e4" stroke="#ebd08a" stroke-width="1"/>
+  <polygon points="95.0,298.0 98.2,305.6 106.4,306.3 100.1,311.7 102.1,319.7 95.0,315.4 87.9,319.7 89.9,311.7 83.6,306.3 91.8,305.6" fill="#c88a12" stroke="#c88a12" stroke-width="1.6" stroke-linejoin="round"/>
+  <rect x="126" y="288" width="46" height="44" rx="8" fill="#fef6e4" stroke="#ebd08a" stroke-width="1"/>
+  <polygon points="149.0,298.0 152.2,305.6 160.4,306.3 154.1,311.7 156.1,319.7 149.0,315.4 141.9,319.7 143.9,311.7 137.6,306.3 145.8,305.6" fill="#c88a12" stroke="#c88a12" stroke-width="1.6" stroke-linejoin="round"/>
+  <rect x="180" y="288" width="46" height="44" rx="8" fill="#fef6e4" stroke="#ebd08a" stroke-width="1"/>
+  <polygon points="203.0,298.0 206.2,305.6 214.4,306.3 208.1,311.7 210.1,319.7 203.0,315.4 195.9,319.7 197.9,311.7 191.6,306.3 199.8,305.6" fill="#c88a12" stroke="#c88a12" stroke-width="1.6" stroke-linejoin="round"/>
+  <rect x="234" y="288" width="46" height="44" rx="8" fill="#fef6e4" stroke="#ebd08a" stroke-width="1"/>
+  <polygon points="257.0,298.0 260.2,305.6 268.4,306.3 262.1,311.7 264.1,319.7 257.0,315.4 249.9,319.7 251.9,311.7 245.6,306.3 253.8,305.6" fill="#c88a12" stroke="#c88a12" stroke-width="1.6" stroke-linejoin="round"/>
+  <rect x="288" y="288" width="46" height="44" rx="8" fill="#ffffff" stroke="#e2e7e3" stroke-width="1"/>
+  <polygon points="311.0,298.0 314.2,305.6 322.4,306.3 316.1,311.7 318.1,319.7 311.0,315.4 303.9,319.7 305.9,311.7 299.6,306.3 307.8,305.6" fill="#ffffff" stroke="#b9c4be" stroke-width="1.6" stroke-linejoin="round"/>
+  <text x="350" y="315" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="400" fill="#66706b">4 / 5 sao · Đã khóa tạm lúc gửi</text>
+  <rect x="72" y="348" width="212" height="38" rx="19" fill="#edf7f1" stroke="#0b6b50" stroke-width="1.5"/>
+  <text x="178.0" y="372.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#0b6b50" text-anchor="middle">✓  Giao diện làm bài dễ nhìn</text>
+  <rect x="296" y="348" width="204" height="38" rx="19" fill="#edf7f1" stroke="#0b6b50" stroke-width="1.5"/>
+  <text x="398.0" y="372.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#0b6b50" text-anchor="middle">✓  Lời giải chi tiết, dễ hiểu</text>
+  <rect x="72" y="404" width="610" height="44" rx="6" fill="#f6f8f6" stroke="#e2e7e3" stroke-width="1"/>
+  <text x="88" y="431" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="400" fill="#66706b">Lời giải đọc hiểu rõ ràng…</text>
+  <rect x="72" y="468" width="184" height="44" rx="6" fill="#95bdb0" stroke="#95bdb0" stroke-width="1"/>
+  <text x="164.0" y="495.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#ffffff" text-anchor="middle">Đang gửi đánh giá…</text>
+  <text x="272" y="495" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" fill="#66706b">Khóa nút gửi để tránh gửi lặp hai lần</text>
+  <text x="72" y="546" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" fill="#66706b">POST /api/feedback kèm attemptId · Server bảo vệ bằng UNIQUE(attempt_id).</text>
+  <text x="734" y="216" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#202923">B. Đã gửi thành công &amp; kích hoạt Cooldown</text>
+  <rect x="734" y="232" width="658" height="340" rx="8" fill="#ffffff" stroke="#e2e7e3" stroke-width="1"/>
+  <rect x="758" y="260" width="610" height="128" rx="8" fill="#edf7f1" stroke="#b9dec8" stroke-width="1"/>
+  <circle cx="790" cy="308" r="18" fill="#0b6b50"/>
+  <text x="790" y="314" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle">✓</text>
+  <text x="822" y="302" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#0b6b50">Cảm ơn bạn đã góp ý cho TestTap!</text>
+  <text x="822" y="328" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="400" fill="#202923">Đánh giá của bạn giúp đội ngũ cải thiện đề thi và lời giải.</text>
+  <text x="822" y="352" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" fill="#66706b">Hệ thống sẽ không hiển thị lại mục này trong 30 ngày tới (và ít nhất 5 lượt nộp mới).</text>
+  <rect x="1274" y="410" width="94" height="44" rx="6" fill="#ffffff" stroke="#d5ddd6" stroke-width="1"/>
+  <text x="1321.0" y="437.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#35453b" text-anchor="middle">Đóng</text>
+  <text x="758" y="490" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="400" fill="#66706b">Tài khoản: lưu cooldown vào MySQL (feedback_prompt_states).</text>
+  <text x="758" y="514" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="400" fill="#66706b">Khách: lưu theo cookie phiên khách + fallback localStorage (không chứa PII).</text>
+  <text x="758" y="546" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" fill="#0b6b50">Reload trang kết quả hiện tại không bật lại thẻ đánh giá.</text>
+  <text x="48" y="600" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#202923">C. Lỗi mạng / máy chủ (giữ nguyên toàn bộ lựa chọn)</text>
+  <rect x="48" y="616" width="658" height="340" rx="8" fill="#ffffff" stroke="#a33030" stroke-width="1.2"/>
+  <rect x="72" y="640" width="610" height="66" rx="6" fill="#fff0ed" stroke="#e8b8b4" stroke-width="1"/>
+  <text x="88" y="666" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#a33030">!  Chưa thể gửi đánh giá lúc này</text>
+  <text x="88" y="688" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" fill="#a33030">Kết nối tới máy chủ bị gián đoạn. Lựa chọn sao và góp ý của bạn vẫn được giữ nguyên.</text>
+  <rect x="72" y="724" width="46" height="44" rx="8" fill="#fef6e4" stroke="#ebd08a" stroke-width="1"/>
+  <polygon points="95.0,734.0 98.2,741.6 106.4,742.3 100.1,747.7 102.1,755.7 95.0,751.4 87.9,755.7 89.9,747.7 83.6,742.3 91.8,741.6" fill="#c88a12" stroke="#c88a12" stroke-width="1.6" stroke-linejoin="round"/>
+  <rect x="126" y="724" width="46" height="44" rx="8" fill="#fef6e4" stroke="#ebd08a" stroke-width="1"/>
+  <polygon points="149.0,734.0 152.2,741.6 160.4,742.3 154.1,747.7 156.1,755.7 149.0,751.4 141.9,755.7 143.9,747.7 137.6,742.3 145.8,741.6" fill="#c88a12" stroke="#c88a12" stroke-width="1.6" stroke-linejoin="round"/>
+  <rect x="180" y="724" width="46" height="44" rx="8" fill="#ffffff" stroke="#e2e7e3" stroke-width="1"/>
+  <polygon points="203.0,734.0 206.2,741.6 214.4,742.3 208.1,747.7 210.1,755.7 203.0,751.4 195.9,755.7 197.9,747.7 191.6,742.3 199.8,741.6" fill="#ffffff" stroke="#b9c4be" stroke-width="1.6" stroke-linejoin="round"/>
+  <rect x="234" y="724" width="46" height="44" rx="8" fill="#ffffff" stroke="#e2e7e3" stroke-width="1"/>
+  <polygon points="257.0,734.0 260.2,741.6 268.4,742.3 262.1,747.7 264.1,755.7 257.0,751.4 249.9,755.7 251.9,747.7 245.6,742.3 253.8,741.6" fill="#ffffff" stroke="#b9c4be" stroke-width="1.6" stroke-linejoin="round"/>
+  <rect x="288" y="724" width="46" height="44" rx="8" fill="#ffffff" stroke="#e2e7e3" stroke-width="1"/>
+  <polygon points="311.0,734.0 314.2,741.6 322.4,742.3 316.1,747.7 318.1,755.7 311.0,751.4 303.9,755.7 305.9,747.7 299.6,742.3 307.8,741.6" fill="#ffffff" stroke="#b9c4be" stroke-width="1.6" stroke-linejoin="round"/>
+  <text x="350" y="751" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#7a5208">2 / 5 sao · Giữ nguyên</text>
+  <rect x="72" y="782" width="240" height="38" rx="19" fill="#fef6e4" stroke="#c88a12" stroke-width="1.5"/>
+  <text x="192.0" y="806.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#7a5208" text-anchor="middle">✓  Đề hoặc đáp án có lỗi / khó hiểu</text>
+  <rect x="324" y="782" width="196" height="38" rx="19" fill="#fef6e4" stroke="#c88a12" stroke-width="1.5"/>
+  <text x="422.0" y="806.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#7a5208" text-anchor="middle">✓  Lời giải chưa đủ chi tiết</text>
+  <rect x="72" y="844" width="148" height="44" rx="6" fill="#0b6b50" stroke="#0b6b50" stroke-width="1"/>
+  <text x="146.0" y="871.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#ffffff" text-anchor="middle">Thử gửi lại</text>
+  <rect x="232" y="844" width="118" height="44" rx="6" fill="#ffffff" stroke="#d5ddd6" stroke-width="1"/>
+  <text x="291.0" y="871.0" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="#35453b" text-anchor="middle">Để lần sau</text>
+  <text x="72" y="926" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" fill="#66706b">Không tự động retry vô hạn; người dùng chủ động bấm Thử gửi lại hoặc đóng thẻ.</text>
+  <text x="734" y="600" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#202923">D. Đang trong thời gian Cooldown (ẩn hoàn toàn thẻ đánh giá)</text>
+  <rect x="734" y="616" width="658" height="340" rx="8" fill="#f6f8f6" stroke="#e2e7e3" stroke-width="1"/>
+  <rect x="758" y="640" width="610" height="80" rx="8" fill="#ffffff" stroke="#e2e7e3" stroke-width="1"/>
+  <text x="774" y="672" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#0b6b50">35 / 40 câu đúng · Điểm: 8,75 / 10</text>
+  <text x="774" y="696" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="400" fill="#66706b">Khối tổng kết điểm kết nối trực tiếp tới khu vực xem lại câu hỏi.</text>
+  <rect x="758" y="736" width="610" height="60" rx="6" fill="#ffffff" stroke="#b9c8bf" stroke-width="1" stroke-dasharray="6,4"/>
+  <text x="1063.0" y="771" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" fill="#66706b" text-anchor="middle">feedbackPrompt.eligible = false → Không render thẻ đánh giá (không để khoảng trống)</text>
+  <rect x="758" y="812" width="610" height="118" rx="8" fill="#ffffff" stroke="#e2e7e3" stroke-width="1"/>
+  <text x="774" y="840" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#202923">Ma trận Cooldown đề xuất:</text>
+  <text x="774" y="864" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" fill="#66706b">• Sau khi gửi thành công: 30 ngày + tối thiểu 5 lượt nộp bài mới</text>
+  <text x="774" y="886" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" fill="#66706b">• Sau khi bấm Để lần sau: Lần 1 = 7 ngày · Lần 2 = 30 ngày · Lần 3+ = 90 ngày</text>
+  <text x="774" y="908" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" fill="#66706b">• Chưa từng nộp bài nào: không hiển thị (chỉ kích hoạt từ lần nộp đầu tiên)</text>
+  <text x="48" y="1096" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="12" font-weight="400" fill="#66706b">Thiết kế SVG local (1440×1120) • Bảng trạng thái tương tác và quy tắc Cooldown</text>
+</svg>
