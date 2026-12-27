@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 
 from .database import Attempt, ExamVersion
+from .quick_practice import attempt_content, public_practice
 
 
 def iso(value):
@@ -26,9 +27,11 @@ def questions(content):
 
 
 def public_attempt(attempt, version, now):
+    content = attempt_content(attempt, version)
     return {"id": attempt.id, "exam": public_exam(version),
-            "passage": "\n\n".join(p["text"] for p in version.content["passages"]),
-            "questions": questions(version.content), "answers": attempt.answers,
+            "passage": "\n\n".join(p["text"] for p in content["passages"]),
+            "questions": questions(content), "answers": attempt.answers,
+            "practice": public_practice(attempt, version),
             "startedAt": iso(attempt.started_at), "endsAt": iso(attempt.ends_at), "serverNow": iso(now),
             "submitted": attempt.result is not None, "accountOwned": attempt.user_id is not None}
 
@@ -37,8 +40,9 @@ def grade(attempt, version, now):
     if attempt.result is not None:
         return attempt.result
     reviewed = []
-    public_questions = {q["id"]: q for q in questions(version.content)}
-    for q in version.content["questions"]:
+    content = attempt_content(attempt, version)
+    public_questions = {q["id"]: q for q in questions(content)}
+    for q in content["questions"]:
         explanation = q["explanation"]
         accepted = q.get("accepted_answers", [q["answer"]])
         reviewed.append({**public_questions[q["id"]],
@@ -56,7 +60,8 @@ def grade(attempt, version, now):
             and any(q["chosenOption"] in {o["id"] for o in q["options"]} for q in reviewed)):
         attempt.rhythm_completed_at = end
     attempt.result = {"id": attempt.id, "exam": public_exam(version), "questions": reviewed,
-                      "passage": "\n\n".join(p["text"] for p in version.content["passages"]),
+                      "passage": "\n\n".join(p["text"] for p in content["passages"]),
+                      "practice": public_practice(attempt, version),
                       "correct": correct, "incorrect": len(reviewed) - correct - unanswered,
                       "unanswered": unanswered, "score": round(10 * correct / len(reviewed), 2),
                       "elapsedSeconds": max(0, int(end - attempt.started_at)), "submittedAt": iso(end),

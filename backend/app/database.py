@@ -87,6 +87,7 @@ class Attempt(Base):
     started_at: Mapped[float] = mapped_column(Float(53))
     ends_at: Mapped[float] = mapped_column(Float(53), index=True)
     answers: Mapped[dict] = mapped_column(JSON, default=dict)
+    configuration: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     result: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     rhythm_completed_at: Mapped[float | None] = mapped_column(Float(53), nullable=True)
     rhythm_eligible_since: Mapped[float | None] = mapped_column(Float(53), nullable=True)

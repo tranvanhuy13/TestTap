@@ -5,6 +5,7 @@ import os
 import secrets
 import time
 from uuid import uuid4
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -17,6 +18,7 @@ from .auth import register_auth, current_user, require_user
 from .database import Attempt, Base, ExamVersion, database
 from .catalog import listed_exam
 from .service import grade, public_attempt, public_exam
+from .quick_practice import attempt_content, capabilities, configure, practice_options
 from .admin import admin_router
 from .admin_management import admin_management_router
 from .operations import RequestLimiter
@@ -30,6 +32,11 @@ LOG = logging.getLogger('uvicorn.error.testtap')
 class StartBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     examId: str = Field(min_length=1, max_length=128)
+    mode: Literal["full", "quick"] = "full"
+    durationMinutes: Literal[10, 15, 20, 30] | None = None
+    shuffleQuestions: bool | None = Field(default=None, strict=True)
+    shuffleOptions: bool | None = Field(default=None, strict=True)
+    expectedVersion: int | None = Field(default=None, ge=1, strict=True)
 
 
 class AnswerBody(BaseModel):
@@ -139,7 +146,8 @@ def create_app(factory=None, clock=time.time, secure_cookie=True, limiter=None):
                 ExamVersion.exam_id == exam_id, listed_exam()).order_by(ExamVersion.version.desc()))
             if not version:
                 raise HTTPException(404, "Không tìm thấy đề.")
-            return public_exam(version)
+            return {**public_exam(version), "practiceOptions": practice_options(version.content),
+                    **capabilities(version.content)}
 
     @app.post("/api/attempts", status_code=201)
     def start(body: StartBody, request: Request, response: Response):
@@ -153,13 +161,20 @@ def create_app(factory=None, clock=time.time, secure_cookie=True, limiter=None):
                 ExamVersion.exam_id == body.examId, listed_exam()).order_by(ExamVersion.version.desc()))
             if version is None:
                 raise HTTPException(404, "Không tìm thấy đề.")
+            if body.expectedVersion is not None and body.expectedVersion != version.version:
+                raise HTTPException(409, "Đề đã có phiên bản mới. Vui lòng tải lại để chọn thời lượng.")
+            try:
+                configuration = configure(version.content, body.mode, body.durationMinutes,
+                                          body.shuffleQuestions, body.shuffleOptions)
+            except ValueError as error:
+                raise HTTPException(422, str(error)) from error
             user = current_user(session, request, clock())
             if request.cookies.get("testtap_auth") and user is None:
                 raise HTTPException(401, "Phiên đã hết hạn. Vui lòng đăng nhập lại.")
             now = clock()
             attempt = Attempt(id=str(uuid4()), owner_hash=hashlib.sha256(token.encode()).hexdigest(),
                               user_id=user.id if user else None, version_id=version.id, started_at=now,
-                              ends_at=now + version.content["exam"]["duration_seconds"], answers={})
+                              ends_at=now + configuration["durationSeconds"], answers={}, configuration=configuration)
             attempt.rhythm_eligible_since = now if user else None
             session.add(attempt)
             return public_attempt(attempt, version, clock())
@@ -177,7 +192,7 @@ def create_app(factory=None, clock=time.time, secure_cookie=True, limiter=None):
             if item.result is not None:
                 # Commit expiry before returning the conflict response.
                 return JSONResponse({"message": "Lượt làm đã kết thúc."}, status_code=409)
-            question = next((q for q in version.content["questions"] if q["id"] == body.questionId), None)
+            question = next((q for q in attempt_content(item, version)["questions"] if q["id"] == body.questionId), None)
             if not question or body.optionId not in {o["id"] for o in question["options"]}:
                 raise HTTPException(400, "Câu hỏi hoặc lựa chọn không hợp lệ.")
             item.answers = {**item.answers, body.questionId: body.optionId}

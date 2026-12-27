@@ -4,6 +4,7 @@ import type { Result } from '../types'
 import { ReportLoading } from '../components/ReportLoading'
 import { Link } from 'react-router-dom'
 import { StudyRhythm } from '../features/study-rhythm/StudyRhythm'
+import { practiceLabel } from '../lib/practice'
 import { api, timeLabel } from '../lib/api'
 import { useResource } from '../lib/useResource'
 import { ReportFilters, subjectLabel, useReportFilters } from '../components/ReportFilters'
@@ -14,11 +15,12 @@ const dateLabel = (date: string) => new Intl.DateTimeFormat('vi-VN', { dateStyle
 function HistoryRows({ items }: { items: Result[] }) {
   return <>
     <div className="table-scroll history-desktop"><table className="history-table"><thead><tr><th>Bài luyện tập</th><th>Ngày nộp (UTC+7)</th><th>Điểm / 10</th><th>Thời gian</th><th>Thao tác</th></tr></thead><tbody>{items.map(result => <tr key={result.id}>
-      <td><Link to={`/results/${result.id}`}>{result.exam.title}</Link><small>{subjectLabel(result.exam.subject ?? 'english')} · {result.exam.questionCount ?? result.questions?.length ?? 0} câu</small></td>
+      <td><Link to={`/results/${result.id}`}>{result.exam.title}</Link><small>{subjectLabel(result.exam.subject ?? 'english')} · {practiceLabel(result.practice, result.questions?.length ?? result.exam.questionCount ?? 0)}</small></td>
       <td>{dateLabel(result.submittedAt)}</td><td><span className="score-pill">{result.score?.toLocaleString('vi-VN') ?? '—'}</span></td><td>{timeLabel(result.elapsedSeconds)}</td><td><Link className="table-action" aria-label={`Xem kết quả: ${result.exam.title}`} to={`/results/${result.id}`}>Xem kết quả</Link></td>
     </tr>)}</tbody></table></div>
     <ul className="history-cards" aria-label="Bài đã làm">{items.map(result => <li key={result.id}>
       <h2><Link to={`/results/${result.id}`}>{result.exam.title}</Link></h2><p className="muted">{dateLabel(result.submittedAt)} (UTC+7)</p>
+      <p className="history-practice-label">{practiceLabel(result.practice, result.questions?.length ?? result.exam.questionCount ?? 0)}</p>
       <div className="history-card-metrics"><strong>{result.score?.toLocaleString('vi-VN') ?? '—'} / 10 điểm</strong><span>{timeLabel(result.elapsedSeconds)} phút</span></div>
       <Link className="table-action" aria-label={`Xem kết quả và lời giải: ${result.exam.title}`} to={`/results/${result.id}`}>Xem kết quả và lời giải<ArrowRight size={16} /></Link>
     </li>)}</ul>

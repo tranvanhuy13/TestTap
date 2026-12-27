@@ -60,7 +60,7 @@ export const exams = definitions.map(([id, title, category, description, minutes
 }))
 export function publicExam(exam) {
   const { id, title, category, description, durationSeconds, questionCount, source } = exam
-  return { id, title, category, description, durationSeconds, questionCount, source }
+  return { id, title, category, description, durationSeconds, questionCount, source, version: 1 }
 }
 export function publicQuestions(exam) {
   return exam.questions.map(({ id, stem, options }) => ({ id, stem, options }))

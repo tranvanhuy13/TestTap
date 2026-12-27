@@ -17,7 +17,15 @@
         "subject": {"type": "string", "minLength": 1},
         "exam_code": {"type": "string", "minLength": 1},
         "duration_seconds": {"type": "integer", "minimum": 1},
-        "scoring_policy": {"type": "string", "minLength": 1}
+        "scoring_policy": {"type": "string", "minLength": 1},
+        "practice": {
+          "type": "object", "additionalProperties": false,
+          "description": "Reviewed safety approval: no positional question, answer-label or explanation references are invalidated by these permutations.",
+          "properties": {
+            "shuffle_questions": {"type": "boolean"},
+            "shuffle_options": {"type": "boolean"}
+          }
+        }
       }
     },
     "source": {
@@ -70,6 +78,13 @@
         "type": {"enum": ["single_choice", "true_false", "short_answer"]},
         "stem": {"type": "string", "minLength": 1},
         "passage_id": {"type": ["string", "null"]},
+        "practice": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "group_id": {"type": "string", "minLength": 1},
+            "shuffle_options": {"type": "boolean"}
+          }
+        },
         "source_pages": {"$ref": "#/$defs/pages"},
         "answer_pages": {"$ref": "#/$defs/pages"},
         "options": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/option"}},

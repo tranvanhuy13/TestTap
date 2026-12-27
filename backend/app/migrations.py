@@ -7,6 +7,9 @@ from .database import Base
 def migrate(engine):
     Base.metadata.create_all(engine)
     columns = {column["name"] for column in inspect(engine).get_columns("attempts")}
+    if "configuration" not in columns:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE attempts ADD COLUMN configuration JSON NULL"))
     if "rhythm_completed_at" not in columns:
         with engine.begin() as connection:
             connection.execute(text("ALTER TABLE attempts ADD COLUMN rhythm_completed_at DOUBLE NULL"))

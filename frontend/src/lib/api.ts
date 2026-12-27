@@ -1,4 +1,4 @@
-import type { Attempt, Exam, Result } from '../types'
+import type { Attempt, Exam, Result, StartOptions } from '../types'
 
 export class ApiError extends Error {
   status: number
@@ -43,7 +43,7 @@ export const api = {
   statistics: (signal?: AbortSignal, filters = '') => request<Statistics>(`/me/statistics?${filters}`, { signal }).then(requireStatistics),
   exams: (signal?: AbortSignal) => request<Exam[]>('/exams', { signal }),
   exam: (id: string, signal?: AbortSignal) => request<Exam>(`/exams/${id}`, { signal }),
-  start: (id: string) => request<Attempt>('/attempts', { method: 'POST', body: JSON.stringify({ examId: id }) }),
+  start: (id: string, options?: StartOptions) => request<Attempt>('/attempts', { method: 'POST', body: JSON.stringify({ examId: id, ...options }) }),
   attempt: (id: string, signal?: AbortSignal) => request<Attempt>(`/attempts/${id}`, { signal }),
   answer: (id: string, questionId: string, optionId: string) => request<{ saved: boolean }>(`/attempts/${id}/answers`, { method: 'PUT', body: JSON.stringify({ questionId, optionId }) }),
   submit: (id: string) => request<Result>(`/attempts/${id}/submit`, { method: 'POST' }),

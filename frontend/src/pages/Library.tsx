@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, CheckCircle2, Search } from 'lucide-react'
+import { useNavigate, Link, useLocation } from 'react-router-dom'
+import { ArrowLeft, CheckCircle2, Search } from 'lucide-react'
 import { api, categoryLabel } from '../lib/api'
 import { useResource } from '../lib/useResource'
 import { DemoNote, EmptyState, ErrorState, ExamCard, Loading, PageHeading } from '../components/UI'
 import { ExamDiscovery } from '../features/exam-discovery/ExamDiscovery'
+import { QuickPracticePanel } from '../components/QuickPracticePanel'
 import { recordRecent } from '../features/exam-discovery/api'
 import { useAuth } from '../lib/auth'
 import type { Exam } from '../types'
@@ -39,6 +40,7 @@ export function Library() {
 }
 export function ExamDetail({ id }: { id: string }) {
   const { user } = useAuth()
+  const { search: locationSearch } = useLocation()
   const loader = useCallback((signal: AbortSignal) => api.exam(id, signal), [id])
   const { data: exam, error, retry } = useResource(loader)
   useEffect(() => {
@@ -48,8 +50,5 @@ export function ExamDetail({ id }: { id: string }) {
     void recordRecent(id, controller.signal).catch(() => {})
     return () => controller.abort()
   }, [id, exam, user?.id])
-  const [busy, setBusy] = useState(false), [startError, setStartError] = useState('')
-  const navigate = useNavigate()
-  async function start() { if (!exam || busy) return; setBusy(true); try { const a = await api.start(exam.id); navigate(`/attempts/${a.id}`) } catch (error) { setStartError((error as Error).message); setBusy(false) } }
-  return <main id="main" className="page-container"><Link className="back-link" to="/"><ArrowLeft size={16} />Thư viện đề</Link>{error ? <ErrorState message={error} retry={retry} /> : !exam ? <Loading /> : <div className="detail-layout"><section><span className="tag">{categoryLabel(exam.category)}</span><h1>{exam.title}</h1><p className="muted detail-description">{exam.description}</p><div className="detail-metrics"><div><strong>{exam.questionCount}</strong><span>câu hỏi</span></div><div><strong>{exam.durationSeconds / 60}</strong><span>phút làm bài</span></div><div><strong>Có</strong><span>lời giải chi tiết</span></div></div><h2>Bạn sẽ làm gì?</h2><p>Đọc nội dung và chọn một đáp án cho mỗi câu. Sau khi nộp, bạn có thể đối chiếu đáp án, xem giải thích và đọc lại ngữ cảnh.</p><DemoNote /></section><aside className="start-panel"><h2>Sẵn sàng bắt đầu?</h2><p>Không cần đăng nhập. Đồng hồ bắt đầu khi máy chủ tạo lượt làm.</p><ul><li>Có thể đổi đáp án trước khi nộp</li><li>Xem lại các câu đã đánh dấu</li><li>Chủ động lưu kết quả trên thiết bị</li></ul>{startError ? <p className="inline-error" role="alert">{startError}</p> : null}<button className="button button-primary full-width" onClick={start} disabled={busy}>{busy ? 'Đang mở bài…' : 'Bắt đầu làm bài'}<ArrowRight size={17} /></button></aside></div>}</main>
+  return <main id="main" className="page-container"><Link className="back-link" to="/"><ArrowLeft size={16} />Thư viện đề</Link>{error ? <ErrorState message={error} retry={retry} /> : !exam ? <Loading /> : <div className="detail-layout"><section><span className="tag">{categoryLabel(exam.category)}</span><h1>{exam.title}</h1><p className="muted detail-description">{exam.description}</p><div className="detail-metrics"><div><strong>{exam.questionCount}</strong><span>câu hỏi</span></div><div><strong>{exam.durationSeconds / 60}</strong><span>phút làm bài</span></div><div><strong>Có</strong><span>lời giải chi tiết</span></div></div><h2>Bạn sẽ làm gì?</h2><p>Đọc nội dung và chọn một đáp án cho mỗi câu. Sau khi nộp, bạn có thể đối chiếu đáp án, xem giải thích và đọc lại ngữ cảnh.</p><DemoNote /></section><QuickPracticePanel key={`${exam.id}:${exam.version}`} exam={exam} preferQuick={new URLSearchParams(locationSearch).get('practice') === 'quick'} refresh={retry} /></div>}</main>
 }

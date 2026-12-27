@@ -12,6 +12,7 @@ from .auth import require_user
 from .catalog import listed_exam
 from .database import ArchivedExamStarts, Attempt, ExamVersion, RecentExamView, User
 from .service import iso, public_exam
+from .quick_practice import public_practice
 from .statistics import REPORT_TIMEZONE
 
 
@@ -105,7 +106,8 @@ def ongoing_attempts(session, user_id, now, limit):
         Attempt.user_id == user_id, Attempt.result.is_(None), Attempt.ends_at > now).order_by(
             Attempt.ends_at.asc(), Attempt.id.asc()).limit(limit)).all()
     return {"serverNow": iso(now), "items": [{"id": attempt.id, "exam": public_exam(version),
-        "answeredCount": len(attempt.answers), "questionCount": len(version.content["questions"]),
+        "answeredCount": len(attempt.answers), "questionCount": public_practice(attempt, version)["selectedQuestionCount"],
+        "practice": public_practice(attempt, version),
         "endsAt": iso(attempt.ends_at)} for attempt, version in rows]}
 
 
