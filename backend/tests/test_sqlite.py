@@ -87,6 +87,44 @@ class SQLiteTests(unittest.TestCase):
             )).fetchone()
             self.assertEqual(tuple(row), ('u1', 'v1', None))
 
+    def test_upgrade_adds_exam_feedback_v2_columns_safely(self):
+        migrate(self.engine)
+        with self.engine.begin() as connection:
+            connection.execute(text('DROP TABLE exam_feedback'))
+            connection.execute(text(
+                'CREATE TABLE exam_feedback ('
+                'id VARCHAR(36) PRIMARY KEY, '
+                'attempt_id VARCHAR(36) UNIQUE REFERENCES attempts(id) ON DELETE SET NULL, '
+                'exam_version_id VARCHAR(36) NOT NULL, '
+                'user_id VARCHAR(36) REFERENCES users(id) ON DELETE SET NULL, '
+                'guest_session_hash VARCHAR(64), '
+                'rating INTEGER NOT NULL, '
+                'selected_tags JSON NOT NULL, '
+                'continue_intent VARCHAR(16), '
+                'comment VARCHAR(300), '
+                'prompt_version VARCHAR(16) NOT NULL, '
+                'created_at FLOAT NOT NULL)'
+            ))
+            connection.execute(text(
+                "INSERT INTO exam_feedback (id, exam_version_id, rating, selected_tags, prompt_version, created_at) "
+                "VALUES ('fb1', 'v1', 5, '[]', 'v1', 100.0)"
+            ))
+
+        with TestClient(create_app(self.factory)) as client:
+            self.assertEqual(client.get('/api/health/ready').status_code, 503)
+            migrate(self.engine)
+            migrate(self.engine)
+            self.assertEqual(client.get('/api/health/ready').status_code, 200)
+
+        with self.engine.connect() as connection:
+            self.assertEqual(connection.execute(text('PRAGMA integrity_check')).scalar(), 'ok')
+            self.assertEqual(connection.execute(text('PRAGMA foreign_key_check')).fetchall(), [])
+            row = connection.execute(text(
+                "SELECT rating, criteria_ratings, criteria_comments, contact_email "
+                "FROM exam_feedback WHERE id='fb1'"
+            )).fetchone()
+            self.assertEqual(tuple(row), (5, None, None, None))
+
     def test_copy_checks_all_rows_json_and_source_is_unchanged(self):
         migrate(self.engine)
         with self.factory.begin() as session:
