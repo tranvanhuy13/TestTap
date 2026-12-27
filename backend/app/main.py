@@ -100,14 +100,21 @@ def create_app(factory=None, clock=time.time, secure_cookie=True, limiter=None):
 
     @app.get('/api/health/ready')
     def ready():
+        checking = 'connection'
         try:
             with sessions()() as session:
                 session.execute(text('SELECT 1'))
                 # A reachable but empty/outdated database must not pass readiness.
                 for table in Base.metadata.sorted_tables:
+                    checking = table.name
                     session.execute(select(*table.columns).limit(0))
-        except Exception:
-            LOG.warning('readiness_unavailable')
+        except Exception as error:
+            # Log only table name and exception type; never log URL, credentials or data.
+            LOG.warning(json.dumps({
+                'event': 'readiness_unavailable',
+                'table': checking,
+                'errorType': type(error).__name__,
+            }))
             return JSONResponse({'status': 'unavailable'}, status_code=503)
         return {'status': 'ready'}
 

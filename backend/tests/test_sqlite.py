@@ -67,7 +67,9 @@ class SQLiteTests(unittest.TestCase):
             connection.execute(text('ALTER TABLE attempts_legacy RENAME TO attempts'))
 
         with TestClient(create_app(self.factory)) as client:
-            self.assertEqual(client.get('/api/health/ready').status_code, 503)
+            with self.assertLogs(level='WARNING') as logs:
+                self.assertEqual(client.get('/api/health/ready').status_code, 503)
+            self.assertTrue(any('"event": "readiness_unavailable"' in line and '"table":' in line for line in logs.output))
             # Repeatable/idempotent additive upgrade.
             migrate(self.engine)
             migrate(self.engine)

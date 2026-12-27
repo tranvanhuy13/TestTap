@@ -76,3 +76,13 @@ Quy trình đã thực hiện trên VPS `161.248.147.14`:
 5. Khởi động lại API cũ và crawl worker, rồi chạy `blue_green.py` với image `c7d30d5f99420761470f098e376485e72f446759` digest `sha256:5bc0efbb8cde1b265666d6cfed54e42142c28918ace99ae0f1719a5e725c71d9`. Tất cả 8 probe gateway đạt trước và sau drain 35s (`live` 404/200, `ready` 200, `exams` 200, `admin/crawl` 404/401, `admin/crawl/sources` 401, `admin/jobs` 404); API active hiện là `testtap-api-c7d30d5f9942-98e1d9ea` (`database_ready: true`, healthy), container cũ đã dừng/xóa.
 
 PR này bổ sung test hồi quy `test_upgrade_adds_admin_tables_and_attempt_configuration_safely` trong `backend/tests/test_sqlite.py` để xác minh nâng schema cộng thêm và tính lặp lại từ schema cũ thiếu `user_controls`, `admin_audit` và `attempts.configuration`.
+
+## Công cụ vận hành và hướng dài hạn
+
+- **Log chẩn đoán readiness an toàn:** `/api/health/ready` ghi log JSON gồm `event: readiness_unavailable`, tên bảng đang kiểm tra (`table`) và loại lỗi (`errorType`), không in `DATABASE_URL`, credentials hay dữ liệu người dùng.
+- **Script nâng schema offline cho operator:** `deploy/vps/offline_migrate.py` chuẩn hóa toàn bộ quy trình trên VPS (giữ `shared/deploy.lock`, kiểm tra không có `pending-api.json`, thử migrate lặp 2 lần trên bản sao QA và dọn file QA, dừng `testtap-crawl-worker` + API cũ, tạo backup offline mode `600`, chạy `cli migrate`, xác minh readiness/integrity/FK và khởi động lại dịch vụ). Hỗ trợ `--dry-run` để chỉ kiểm thử trên bản sao QA:
+  ```bash
+  python3 deploy/vps/offline_migrate.py ghcr.io/tranvanhuy13/testtap-api@sha256:<digest> --label <ten-ngan> --dry-run
+  python3 deploy/vps/offline_migrate.py ghcr.io/tranvanhuy13/testtap-api@sha256:<digest> --label <ten-ngan>
+  ```
+- **Hướng dài hạn:** Khi chuyển sang MySQL production, nên thay `ALTER TABLE` thủ công trong `backend/app/migrations.py` bằng migration có versioning (ví dụ Alembic) để tránh bỏ sót cột/index mới ở các bảng đã tồn tại.
