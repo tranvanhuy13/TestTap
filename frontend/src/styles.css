@@ -158,3 +158,29 @@
 @media(prefers-reduced-motion:reduce){
   .feedback-star,.feedback-chip{transition:none}
 }
+
+/* Subject-specific color tokens and accents */
+:root{
+  --subject-english:#0b6b50;--subject-english-tint:#edf7f1;--subject-english-border:#b8d9c6;
+  --subject-math:#1d4ed8;--subject-math-tint:#eff6ff;--subject-math-border:#bfdbfe;
+  --subject-physics:#6d28d9;--subject-physics-tint:#f5f3ff;--subject-physics-border:#ddd6fe;
+  --subject-chemistry:#9d174d;--subject-chemistry-tint:#fdf2f8;--subject-chemistry-border:#fbcfe8;
+  --subject-biology:#3f6212;--subject-biology-tint:#f4f9ec;--subject-biology-border:#cde3aa;
+  --subject-history:#9a4a0c;--subject-history-tint:#fef6ec;--subject-history-border:#f5d5b0;
+  --subject-geography:#0e7490;--subject-geography-tint:#ecfeff;--subject-geography-border:#a5f3fc;
+  --subject-accent:var(--brand);--subject-tint:var(--tint);--subject-border:#b8d9c6;
+}
+[data-subject="english"]{--subject-accent:var(--subject-english);--subject-tint:var(--subject-english-tint);--subject-border:var(--subject-english-border)}
+[data-subject="math"]{--subject-accent:var(--subject-math);--subject-tint:var(--subject-math-tint);--subject-border:var(--subject-math-border)}
+[data-subject="physics"]{--subject-accent:var(--subject-physics);--subject-tint:var(--subject-physics-tint);--subject-border:var(--subject-physics-border)}
+[data-subject="chemistry"]{--subject-accent:var(--subject-chemistry);--subject-tint:var(--subject-chemistry-tint);--subject-border:var(--subject-chemistry-border)}
+[data-subject="biology"]{--subject-accent:var(--subject-biology);--subject-tint:var(--subject-biology-tint);--subject-border:var(--subject-biology-border)}
+[data-subject="history"]{--subject-accent:var(--subject-history);--subject-tint:var(--subject-history-tint);--subject-border:var(--subject-history-border)}
+[data-subject="geography"]{--subject-accent:var(--subject-geography);--subject-tint:var(--subject-geography-tint);--subject-border:var(--subject-geography-border)}
+.card-tags{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px}
+.subject-tag{color:var(--subject-accent);background:var(--subject-tint);border:1px solid var(--subject-border)}
+.exam-card[data-subject]{border-top:3px solid var(--subject-accent)}
+.exam-card[data-subject]:hover{border-color:var(--subject-border);border-top-color:var(--subject-accent)}
+.exam-card[data-subject] .exam-title:hover{color:var(--subject-accent)}
+.detail-layout[data-subject] .detail-metrics strong{color:var(--subject-accent)}
+.detail-layout[data-subject] .start-panel{background:var(--subject-tint)}
