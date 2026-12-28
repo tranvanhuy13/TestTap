@@ -5,6 +5,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { ExamPreview } from '../features/exam-discovery/ExamPreview'
 import type { Exam } from '../types'
 import { categoryLabel } from '../lib/api'
+import { formatExamSource, getCardDescription } from '../lib/library'
 import { isNavigationSelected } from '../lib/navigation'
 import { subjectLabel, subjectTheme } from '../lib/subjects'
 
@@ -21,13 +22,15 @@ export function PageHeading({ eyebrow, title, description, action }: { eyebrow?:
   return <div className="page-heading"><div>{eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}<h1>{title}</h1>{description ? <p className="muted heading-description">{description}</p> : null}</div>{action}</div>
 }
 export function ExamCard({ exam, onStart, busy }: { exam: Exam; onStart: (exam: Exam) => void; busy: boolean }) {
+  const description = getCardDescription(exam)
+  const sourceLabel = formatExamSource(exam.source)
   return <article className="exam-card" data-subject={subjectTheme(exam.subject)}><ExamPreview category={exam.category} /><div className="exam-card-body"><div className="card-top"><div className="card-tags"><span className="tag subject-tag">{subjectLabel(exam.subject)}</span><span className="tag">{categoryLabel(exam.category)}</span></div><span className="card-level">Ôn nhanh</span></div>
-    <Link className="exam-title" to={`/exams/${exam.id}`}><h2>{exam.title}</h2></Link><p className="card-description">{exam.description}</p>
+    <Link className="exam-title" to={`/exams/${exam.id}`}><h2>{exam.title}</h2></Link>{description ? <p className="card-description">{description}</p> : null}
     <div className="exam-meta"><span><FileText size={15} aria-hidden="true" />{exam.questionCount} câu</span><span><Clock3 size={15} aria-hidden="true" />{exam.durationSeconds / 60} phút</span></div>
     <p className="solution-label"><Check size={14} aria-hidden="true" />Có lời giải chi tiết</p>
     <button className="button button-primary full-width" disabled={busy} onClick={() => onStart(exam)}>{busy ? 'Đang mở bài…' : 'Làm bài ngay'}<ArrowRight size={16} aria-hidden="true" /></button>
     <div className="card-quick-slot">{exam.durationSeconds > 600 ? <Link className="card-quick-link" to={`/exams/${exam.id}?practice=quick`}>Luyện nhanh theo thời gian<Clock3 size={14} aria-hidden="true" /></Link> : null}</div>
-    <span className="source-label">{exam.source}</span></div></article>
+    {sourceLabel ? <span className="source-label">{sourceLabel}</span> : null}</div></article>
 }
 export function Loading({ message = 'Đang tải nội dung…' }: { message?: string }) { return <div className="loading-state" role="status"><span className="spinner" />{message}</div> }
 export function ErrorState({ message, retry }: { message: string; retry?: () => void }) {
