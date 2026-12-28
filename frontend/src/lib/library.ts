@@ -59,10 +59,14 @@ export interface LibraryFilterState {
   sort: string
 }
 
+export function selectPublicExams<T extends Pick<Exam, 'id' | 'title' | 'source'>>(exams: T[]): T[] {
+  const realExams = exams.filter(exam => !isInternalQaExam(exam))
+  return realExams.length > 0 ? realExams : exams
+}
+
 export function filterAndSortLibraryExams(exams: Exam[], filters: LibraryFilterState): Exam[] {
   const query = filters.search.trim().toLocaleLowerCase('vi')
-  const visible = exams.filter(exam => {
-    if (isInternalQaExam(exam)) return false
+  const visible = selectPublicExams(exams).filter(exam => {
     if (filters.subject && (exam.subject ?? 'english') !== filters.subject) return false
     if (!matchesCategoryFilter(exam, filters.category)) return false
     if (filters.year && extractExamYear(exam) !== filters.year) return false

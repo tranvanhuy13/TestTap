@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle2, Search } from 'lucide-react'
 import { api, categoryLabel } from '../lib/api'
 import { subjectLabel, subjectTheme } from '../lib/subjects'
 import { useResource } from '../lib/useResource'
-import { extractExamYear, filterAndSortLibraryExams, getCardDescription, isInternalQaExam } from '../lib/library'
+import { extractExamYear, filterAndSortLibraryExams, getCardDescription, selectPublicExams } from '../lib/library'
 import { DemoNote, EmptyState, ErrorState, ExamCard, Loading, PageHeading } from '../components/UI'
 import { ExamDiscovery } from '../features/exam-discovery/ExamDiscovery'
 import { QuickPracticePanel } from '../components/QuickPracticePanel'
@@ -19,7 +19,7 @@ export function Library() {
   const [search, setSearch] = useState(''), [subject, setSubject] = useState(''), [category, setCategory] = useState(''), [duration, setDuration] = useState('all'), [year, setYear] = useState(''), [sort, setSort] = useState('default')
   const [starting, setStarting] = useState(''), [startError, setStartError] = useState('')
   const navigate = useNavigate()
-  const publicExams = (exams ?? []).filter(exam => !isInternalQaExam(exam))
+  const publicExams = selectPublicExams(exams ?? [])
   const subjects = [...new Set(publicExams.map(exam => exam.subject ?? 'english'))]
   const years = [...new Set(publicExams.map(extractExamYear).filter((value): value is string => Boolean(value)))].sort((a, b) => Number(b) - Number(a))
   const visible = filterAndSortLibraryExams(exams ?? [], { search, subject, category, duration, year, sort })

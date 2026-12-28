@@ -83,4 +83,9 @@ test('filterAndSortLibraryExams excludes QA fixtures and supports year and categ
     search: '', subject: '', category: 'grammar', duration: 'all', year: '2024', sort: 'default',
   })
   assert.deepEqual(only2024.map(e => e.id), ['thpt-english-2024-401'])
+
+  const qaOnly = filterAndSortLibraryExams([sampleExams[1]], {
+    search: '', subject: '', category: '', duration: 'all', year: '', sort: 'default',
+  })
+  assert.deepEqual(qaOnly.map(e => e.id), ['qa-google-statistics-ec605c5670'])
 })
