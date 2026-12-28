@@ -1,8 +1,19 @@
 """Server-owned selection and immutable display order for an attempt."""
 import random
+import re
 
 
 MINUTES = (10, 15, 20, 30)
+INLINE_OPTION_MARKER_RE = re.compile(r"\[[A-D]:")
+
+
+def can_shuffle_question_options(question):
+    if not question.get("practice", {}).get("shuffle_options", True):
+        return False
+    stem = question.get("stem") or ""
+    if len(INLINE_OPTION_MARKER_RE.findall(stem)) >= 2:
+        return False
+    return True
 
 
 def groups(content):
@@ -50,7 +61,7 @@ def capabilities(content):
     approved = content["exam"].get("practice", {})
     return {"shuffleQuestionsAvailable": approved.get("shuffle_questions") is not False,
             "shuffleOptionsAvailable": approved.get("shuffle_options") is not False and any(
-                q.get("practice", {}).get("shuffle_options", True) for q in content["questions"])}
+                can_shuffle_question_options(q) for q in content["questions"])}
 
 
 def practice_options(content):
@@ -104,7 +115,7 @@ def configure(content, mode="full", duration_minutes=None, shuffle_questions=Non
     orders = {}
     for question in selected:
         ids = [option["id"] for option in question["options"]]
-        if option_shuffle and question.get("practice", {}).get("shuffle_options", True):
+        if option_shuffle and can_shuffle_question_options(question):
             rng.shuffle(ids)
         orders[question["id"]] = ids
     return {"algorithm": "grouped-v1", "mode": mode, "durationSeconds": duration,
