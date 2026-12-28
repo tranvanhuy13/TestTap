@@ -1,8 +1,9 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, CheckCircle2, ExternalLink } from 'lucide-react'
 import { api, timeLabel } from '../lib/api'
 import { optionLabel, practiceLabel, remapOptionReferences } from '../lib/practice'
+import { recordGuestResult } from '../lib/guestHistory'
 import { useResource } from '../lib/useResource'
 import { ErrorState, Loading, PageHeading } from '../components/UI'
 import { ExamText } from '../components/ExamText'
@@ -19,6 +20,7 @@ const isCorrect = (question: ReviewedQuestion) => question.chosenOption !== null
 
 function ResultWorkspace({ result }: { result: Result }) {
   const [filter, setFilter] = useState('all'), [questionId, setQuestionId] = useState(result.questions[0].id)
+  useEffect(() => { recordGuestResult(result) }, [result])
   const visible = result.questions.filter(q => filter === 'all' || filter === 'wrong' && q.chosenOption !== null && !isCorrect(q) || filter === 'blank' && q.chosenOption === null)
   const question = visible.find(q => q.id === questionId) ?? visible[0]
   const questionIndex = question ? result.questions.findIndex(q => q.id === question.id) : -1

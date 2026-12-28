@@ -5,6 +5,7 @@ import { api } from './api'
 import type { User } from './api'
 import { ErrorState, Loading } from '../components/UI'
 import { accountDestination } from './navigation'
+import { clearGuestHistory, loadGuestHistory } from './guestHistory'
 
 const AuthContext = createContext<{
   user: User | null; sessionExpired: boolean; loading: boolean; error: string; refresh: () => void; logout: () => Promise<void>
@@ -108,7 +109,7 @@ export function LoginPanel({ returnTo = '/', onClose }: { returnTo?: string; onC
     <div className="notice"><strong>Bạn vẫn có thể làm bài ngay.</strong><p>Khách được làm bài và xem kết quả. Lịch sử, thống kê và các chức năng tài khoản yêu cầu đăng nhập.</p></div>
     {error || new URLSearchParams(search).get('auth') === 'failed' ? <p className="inline-error" role="alert">{error || 'Đăng nhập chưa hoàn tất hoặc đã bị hủy. Bạn có thể thử lại.'}</p> : null}
     <button className="button button-secondary full-width google-signin" disabled={busy} onClick={() => void login()}><span aria-hidden="true">G</span>{busy ? 'Đang chuyển đến Google…' : 'Tiếp tục với Google'}</button>
-    <Link className="button button-ghost full-width" to="/" onClick={onClose}>Tiếp tục làm bài khách</Link>
+    {onClose ? <button type="button" className="button button-ghost full-width" onClick={onClose}>Tiếp tục làm bài khách</button> : <Link className="button button-ghost full-width" to="/">Tiếp tục làm bài khách</Link>}
     <p className="source-label">Lần đầu tiếp tục với Google sẽ tạo tài khoản TestTap. Bài khách đã làm không tự chuyển vào tài khoản.</p>
   </div>
 }
@@ -118,7 +119,10 @@ export function LoginPage() {
   const next = params.get('next')
   const returnTo = accountDestination(next)
   const { user, loading } = useAuth()
+  const [guestItems, setGuestItems] = useState(() => loadGuestHistory())
   if (loading) return <main id="main"><Loading /></main>
   if (user) return <Navigate to={returnTo} replace />
-  return <main id="main" className="page-container"><section className="login-card"><p className="eyebrow">TÀI KHOẢN TESTTAP</p><h1>Đăng ký / Đăng nhập</h1><LoginPanel key={returnTo} returnTo={returnTo} /></section></main>
+  return <main id="main" className="page-container"><section className="login-card"><p className="eyebrow">TÀI KHOẢN TESTTAP</p><h1>Đăng ký / Đăng nhập</h1><LoginPanel key={returnTo} returnTo={returnTo} />
+    {guestItems.length ? <div className="notice" style={{ marginTop: 20 }}><strong>Bài khách gần đây trên trình duyệt này</strong><p className="muted">Lưu tạm trên thiết bị hiện tại. Đăng nhập Google để lưu lâu dài trên nhiều thiết bị.</p><ul style={{ margin: '10px 0', paddingLeft: 18 }}>{guestItems.map(item => <li key={item.id} style={{ marginBottom: 6 }}><Link to={`/results/${encodeURIComponent(item.id)}`}>{item.examTitle}</Link> — {item.correct}/{item.total} câu{item.score !== undefined ? ` (${item.score.toLocaleString('vi-VN')}/10)` : ''}</li>)}</ul><button type="button" className="button button-ghost" onClick={() => { clearGuestHistory(); setGuestItems([]) }}>Xóa lịch sử tạm</button></div> : null}
+  </section></main>
 }
