@@ -147,6 +147,9 @@ class Deployer:
                 '--label', 'io.testtap.managed=blue-green', '--label', 'io.testtap.revision=' + self.sha,
                 '--log-driver', 'json-file', '--log-opt', 'max-size=10m', '--log-opt', 'max-file=3', self.image)
             self.healthy()
+            if self.database_ready and (self.release / 'contracts/exams').is_dir():
+                run('docker', 'exec', self.candidate, 'python', '-m', 'backend.app.cli',
+                    'publish-dir', 'contracts/exams')
             current = run('git', 'ls-remote', '--exit-code',
                           'https://github.com/tranvanhuy13/TestTap.git', 'refs/heads/develop', capture=True).split()[0]
             if current != self.sha:
