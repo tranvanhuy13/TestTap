@@ -1,0 +1,868 @@
+{
+  "schema_version": "0.1.0",
+  "exam": {
+    "id": "english-thpt-practice-02",
+    "version": 1,
+    "title": "Đề luyện tập Tiếng Anh THPT — Chủ đề Môi trường & Sống xanh (Tự biên soạn 02)",
+    "subject": "english",
+    "exam_code": "TT-EN-02",
+    "duration_seconds": 1800,
+    "scoring_policy": "single-choice-equal-10-v1",
+    "practice": {
+      "shuffle_questions": false,
+      "shuffle_options": false
+    }
+  },
+  "source": {
+    "id": "testtap-original-english-thpt-practice-02",
+    "kind": "original",
+    "reference": "contracts/exams/english-thpt-practice-02.json (TestTap self-authored practice set)",
+    "rights_status": "approved",
+    "rights_evidence": "100% self-authored original practice content created for TestTap; no third-party exam text.",
+    "original_sha256": "b802d0be690acf4b46dee8340ae6b3f1c61875f23cf4cc4b3b756293fe8e9cba"
+  },
+  "passages": [
+    {
+      "id": "p1",
+      "text": "Urban roof gardens are transforming concrete apartment buildings into cooler, greener spaces. By absorbing rainwater, planted roofs reduce runoff during heavy tropical storms and lower indoor temperatures by several degrees. Residents who share a rooftop plot often grow herbs and leafy vegetables, cutting down on plastic-wrapped produce. Maintenance requires waterproof layers and lightweight soil, so buildings must pass a structural check before installation.",
+      "source_pages": [
+        2
+      ]
+    },
+    {
+      "id": "p2",
+      "text": "Last autumn, three coastal schools launched a monthly beach-cleanup challenge. Students sorted collected waste into recyclables, fishing gear, and single-use plastics, recording the weight of each category in a shared logbook. Local shops agreed to replace foam boxes with paper containers after seeing the data. Organizers emphasized that tracking numbers turned a routine clean-up into measurable community action.",
+      "source_pages": [
+        3
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "type": "single_choice",
+      "stem": "Solar panels ____ on the school roof next month to cut electricity costs.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "install"
+        },
+        {
+          "id": "B",
+          "text": "will install"
+        },
+        {
+          "id": "C",
+          "text": "will be installed"
+        },
+        {
+          "id": "D",
+          "text": "are installing"
+        }
+      ],
+      "answer": "C",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Chủ ngữ 'Solar panels' chịu tác động nên dùng bị động tương lai đơn 'will be installed'.",
+        "alternatives": {
+          "A": "Hiện tại đơn chủ động.",
+          "B": "Tương lai đơn chủ động.",
+          "D": "Hiện tại tiếp diễn chủ động."
+        },
+        "evidence": "Future passive: will be + V3/ed."
+      }
+    },
+    {
+      "id": "q2",
+      "type": "single_choice",
+      "stem": "We need to cut ____ on single-use plastic bottles at school events.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "down"
+        },
+        {
+          "id": "B",
+          "text": "off"
+        },
+        {
+          "id": "C",
+          "text": "out"
+        },
+        {
+          "id": "D",
+          "text": "away"
+        }
+      ],
+      "answer": "A",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Cụm động từ 'cut down on' nghĩa là cắt giảm.",
+        "alternatives": {
+          "B": "'cut off' nghĩa là cắt đứt/ngắt.",
+          "C": "'cut out' nghĩa là cắt bỏ hoàn toàn (không đi với 'on').",
+          "D": "'cut away' nghĩa là cắt tỉa đi."
+        },
+        "evidence": "Phrasal verb: cut down on + N."
+      }
+    },
+    {
+      "id": "q3",
+      "type": "single_choice",
+      "stem": "____ more trees along city streets helps reduce air pollution.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "Plant"
+        },
+        {
+          "id": "B",
+          "text": "Planting"
+        },
+        {
+          "id": "C",
+          "text": "Planted"
+        },
+        {
+          "id": "D",
+          "text": "Plants"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Danh động từ (Gerund) 'Planting' làm chủ ngữ cho động từ số ít 'helps'.",
+        "alternatives": {
+          "A": "Động từ nguyên mẫu không làm chủ ngữ kiểu này.",
+          "C": "Quá khứ phân từ sai chức năng chủ ngữ.",
+          "D": "Động từ chia ngôi thứ 3 không đứng đầu câu làm chủ ngữ."
+        },
+        "evidence": "Gerund as subject: Planting + ... + V(singular)."
+      }
+    },
+    {
+      "id": "q4",
+      "type": "single_choice",
+      "stem": "The river is much cleaner now than it ____ ten years ago.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "is"
+        },
+        {
+          "id": "B",
+          "text": "was"
+        },
+        {
+          "id": "C",
+          "text": "has been"
+        },
+        {
+          "id": "D",
+          "text": "will be"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Mốc thời gian 'ten years ago' yêu cầu thì quá khứ đơn 'was'.",
+        "alternatives": {
+          "A": "Hiện tại đơn không đi với 'ago'.",
+          "C": "Hiện tại hoàn thành không đi với mốc quá khứ xác định.",
+          "D": "Tương lai đơn sai thời gian."
+        },
+        "evidence": "Past simple with 'ten years ago'."
+      }
+    },
+    {
+      "id": "q5",
+      "type": "single_choice",
+      "stem": "Everyone should turn off unused lights ____ energy can be saved.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "so that"
+        },
+        {
+          "id": "B",
+          "text": "in order to"
+        },
+        {
+          "id": "C",
+          "text": "because of"
+        },
+        {
+          "id": "D",
+          "text": "despite"
+        }
+      ],
+      "answer": "A",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Sau chỗ trống là một mệnh đề ('energy can be saved') chỉ mục đích nên dùng 'so that'.",
+        "alternatives": {
+          "B": "'in order to' đi với động từ nguyên mẫu.",
+          "C": "'because of' đi với cụm danh từ.",
+          "D": "'despite' chỉ sự nhượng bộ và đi với cụm danh từ."
+        },
+        "evidence": "so that + S + modal + V."
+      }
+    },
+    {
+      "id": "q6",
+      "type": "single_choice",
+      "stem": "The more public buses a city runs, ____ traffic congestion becomes.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "the less"
+        },
+        {
+          "id": "B",
+          "text": "the fewer"
+        },
+        {
+          "id": "C",
+          "text": "less"
+        },
+        {
+          "id": "D",
+          "text": "least"
+        }
+      ],
+      "answer": "A",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "So sánh kép 'The more..., the less...' với danh từ không đếm được 'traffic congestion'.",
+        "alternatives": {
+          "B": "'fewer' dùng cho danh từ đếm được số nhiều.",
+          "C": "Thiếu 'the' trong cấu trúc so sánh kép.",
+          "D": "So sánh nhất không đúng cấu trúc."
+        },
+        "evidence": "Double comparative: The more..., the less + uncountable N."
+      }
+    },
+    {
+      "id": "q7",
+      "type": "single_choice",
+      "stem": "Tourists are asked not to leave ____ behind when hiking in national parks.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "litter"
+        },
+        {
+          "id": "B",
+          "text": "litters"
+        },
+        {
+          "id": "C",
+          "text": "a litter"
+        },
+        {
+          "id": "D",
+          "text": "littering"
+        }
+      ],
+      "answer": "A",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "'litter' (rác thải xả bừa bãi) là danh từ không đếm được.",
+        "alternatives": {
+          "B": "Không thêm 's' với danh từ không đếm được 'litter'.",
+          "C": "'a litter' mang nghĩa một lứa con vật mới đẻ.",
+          "D": "V-ing không phù hợp làm tân ngữ sau 'leave' ở đây."
+        },
+        "evidence": "Uncountable noun: leave litter behind."
+      }
+    },
+    {
+      "id": "q8",
+      "type": "single_choice",
+      "stem": "The biologist ____ gave a talk on coral reefs works at a marine institute.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "which"
+        },
+        {
+          "id": "B",
+          "text": "who"
+        },
+        {
+          "id": "C",
+          "text": "whom"
+        },
+        {
+          "id": "D",
+          "text": "whose"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Đại từ quan hệ chỉ người làm chủ ngữ cho động từ 'gave' là 'who'.",
+        "alternatives": {
+          "A": "'which' dùng cho vật.",
+          "C": "'whom' làm tân ngữ, không làm chủ ngữ trước 'gave'.",
+          "D": "'whose' chỉ sở hữu và cần danh từ đi sau."
+        },
+        "evidence": "Relative pronoun for person as subject: who."
+      }
+    },
+    {
+      "id": "q9",
+      "type": "single_choice",
+      "stem": "She reminded her classmates ____ their reusable water bottles for the field trip.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "bring"
+        },
+        {
+          "id": "B",
+          "text": "bringing"
+        },
+        {
+          "id": "C",
+          "text": "to bring"
+        },
+        {
+          "id": "D",
+          "text": "brought"
+        }
+      ],
+      "answer": "C",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Cấu trúc 'remind sb to do sth' (nhắc ai làm gì).",
+        "alternatives": {
+          "A": "Thiếu 'to'.",
+          "B": "Sai cấu trúc sau 'remind sb'.",
+          "D": "Quá khứ phân từ sai."
+        },
+        "evidence": "remind + O + to V."
+      }
+    },
+    {
+      "id": "q10",
+      "type": "single_choice",
+      "stem": "Communities that recycle consistently make a ____ difference to local landfills.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "meaningful"
+        },
+        {
+          "id": "B",
+          "text": "meaning"
+        },
+        {
+          "id": "C",
+          "text": "meaningfully"
+        },
+        {
+          "id": "D",
+          "text": "mean"
+        }
+      ],
+      "answer": "A",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Trước danh từ 'difference' cần tính từ 'meaningful' (có ý nghĩa).",
+        "alternatives": {
+          "B": "Danh từ.",
+          "C": "Trạng từ.",
+          "D": "Động từ/tính từ mang nghĩa keo kiệt."
+        },
+        "evidence": "make a + adjective (meaningful) + difference."
+      }
+    },
+    {
+      "id": "q11",
+      "type": "single_choice",
+      "stem": "Hardly ____ the campaign started when hundreds of residents signed up.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "has"
+        },
+        {
+          "id": "B",
+          "text": "had"
+        },
+        {
+          "id": "C",
+          "text": "did"
+        },
+        {
+          "id": "D",
+          "text": "was"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Đảo ngữ quá khứ hoàn thành: Hardly + had + S + V3/ed + when + S + V(quá khứ đơn).",
+        "alternatives": {
+          "A": "Sai thì hiện tại.",
+          "C": "Không đi với quá khứ phân từ 'started'.",
+          "D": "Không phải câu bị động."
+        },
+        "evidence": "Hardly had + S + V3 + when + S + V2."
+      }
+    },
+    {
+      "id": "q12",
+      "type": "single_choice",
+      "stem": "Nam: 'Let's cycle to school tomorrow to save fuel.' — Hoa: '____!'",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "That sounds like a great idea"
+        },
+        {
+          "id": "B",
+          "text": "Never mind"
+        },
+        {
+          "id": "C",
+          "text": "No, thank you for asking"
+        },
+        {
+          "id": "D",
+          "text": "I am sorry to hear that"
+        }
+      ],
+      "answer": "A",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Đáp lại lời đề nghị tích cực 'Let's...' bằng 'That sounds like a great idea!'.",
+        "alternatives": {
+          "B": "'Never mind' dùng để an ủi hoặc bỏ qua lỗi.",
+          "C": "Không tự nhiên khi đáp lại 'Let's...'.",
+          "D": "Dùng để chia buồn/tiếc nuối."
+        },
+        "evidence": "Responding positively to 'Let's...'."
+      }
+    },
+    {
+      "id": "q13",
+      "type": "single_choice",
+      "stem": "According to Passage 1, how do roof gardens help during heavy storms?",
+      "passage_id": "p1",
+      "source_pages": [
+        2
+      ],
+      "answer_pages": [
+        3
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "They block strong winds completely"
+        },
+        {
+          "id": "B",
+          "text": "They absorb rainwater and reduce runoff"
+        },
+        {
+          "id": "C",
+          "text": "They generate solar electricity"
+        },
+        {
+          "id": "D",
+          "text": "They replace concrete walls"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Vườn trên mái hấp thụ nước mưa và giảm lượng nước chảy tràn trong mưa bão lớn.",
+        "alternatives": {
+          "A": "Không có thông tin chắn gió hoàn toàn.",
+          "C": "Không nhắc đến điện mặt trời.",
+          "D": "Không thay thế tường bê tông."
+        },
+        "evidence": "By absorbing rainwater, planted roofs reduce runoff during heavy tropical storms."
+      }
+    },
+    {
+      "id": "q14",
+      "type": "single_choice",
+      "stem": "What must happen before a building installs a roof garden?",
+      "passage_id": "p1",
+      "source_pages": [
+        2
+      ],
+      "answer_pages": [
+        3
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "Residents must buy plastic containers"
+        },
+        {
+          "id": "B",
+          "text": "The building must pass a structural check"
+        },
+        {
+          "id": "C",
+          "text": "Local shops must donate seeds"
+        },
+        {
+          "id": "D",
+          "text": "The city must ban air conditioners"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Câu cuối đoạn 1 nêu tòa nhà phải vượt qua bước kiểm tra kết cấu trước khi lắp đặt.",
+        "alternatives": {
+          "A": "Trái với mục tiêu giảm bao bì nhựa.",
+          "C": "Không được đề cập.",
+          "D": "Không được đề cập."
+        },
+        "evidence": "buildings must pass a structural check before installation."
+      }
+    },
+    {
+      "id": "q15",
+      "type": "single_choice",
+      "stem": "Why do residents growing herbs on rooftops reduce plastic waste?",
+      "passage_id": "p1",
+      "source_pages": [
+        2
+      ],
+      "answer_pages": [
+        3
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "They stop cooking at home"
+        },
+        {
+          "id": "B",
+          "text": "They buy less plastic-wrapped produce"
+        },
+        {
+          "id": "C",
+          "text": "They recycle metal cans"
+        },
+        {
+          "id": "D",
+          "text": "They sell herbs in glass jars"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Họ trồng rau thơm/rau lá nên giảm mua nông sản bọc nhựa.",
+        "alternatives": {
+          "A": "Không có thông tin này.",
+          "C": "Không nhắc đến lon kim loại.",
+          "D": "Không nhắc đến hũ thủy tinh."
+        },
+        "evidence": "cutting down on plastic-wrapped produce."
+      }
+    },
+    {
+      "id": "q16",
+      "type": "single_choice",
+      "stem": "What is the main topic of Passage 1?",
+      "passage_id": "p1",
+      "source_pages": [
+        2
+      ],
+      "answer_pages": [
+        3
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "The history of tropical storms"
+        },
+        {
+          "id": "B",
+          "text": "Benefits and requirements of urban roof gardens"
+        },
+        {
+          "id": "C",
+          "text": "How to repair leaking pipes"
+        },
+        {
+          "id": "D",
+          "text": "Prices of organic vegetables"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Đoạn văn trình bày lợi ích (làm mát, thấm nước mưa, giảm nhựa) và yêu cầu kỹ thuật của vườn mái đô thị.",
+        "alternatives": {
+          "A": "Chỉ là chi tiết phụ.",
+          "C": "Không được đề cập.",
+          "D": "Không được đề cập."
+        },
+        "evidence": "Urban roof gardens are transforming... Maintenance requires..."
+      }
+    },
+    {
+      "id": "q17",
+      "type": "single_choice",
+      "stem": "How often did the three coastal schools run their beach-cleanup challenge?",
+      "passage_id": "p2",
+      "source_pages": [
+        3
+      ],
+      "answer_pages": [
+        4
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "Weekly"
+        },
+        {
+          "id": "B",
+          "text": "Monthly"
+        },
+        {
+          "id": "C",
+          "text": "Once a year"
+        },
+        {
+          "id": "D",
+          "text": "Every day"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Đoạn 2 nêu rõ đây là thử thách dọn bãi biển hằng tháng ('monthly').",
+        "alternatives": {
+          "A": "Sai tần suất.",
+          "C": "Sai tần suất.",
+          "D": "Sai tần suất."
+        },
+        "evidence": "launched a monthly beach-cleanup challenge."
+      }
+    },
+    {
+      "id": "q18",
+      "type": "single_choice",
+      "stem": "What did students record in their shared logbook?",
+      "passage_id": "p2",
+      "source_pages": [
+        3
+      ],
+      "answer_pages": [
+        4
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "The names of all tourists"
+        },
+        {
+          "id": "B",
+          "text": "The weight of each waste category"
+        },
+        {
+          "id": "C",
+          "text": "The tide schedule for each month"
+        },
+        {
+          "id": "D",
+          "text": "The cost of paper containers"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Học sinh phân loại rác và ghi lại khối lượng của từng nhóm rác vào sổ chung.",
+        "alternatives": {
+          "A": "Không được nêu.",
+          "C": "Không được nêu.",
+          "D": "Không được nêu."
+        },
+        "evidence": "recording the weight of each category in a shared logbook."
+      }
+    },
+    {
+      "id": "q19",
+      "type": "single_choice",
+      "stem": "How did local shops respond after seeing the students' data?",
+      "passage_id": "p2",
+      "source_pages": [
+        3
+      ],
+      "answer_pages": [
+        4
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "They closed during weekends"
+        },
+        {
+          "id": "B",
+          "text": "They replaced foam boxes with paper containers"
+        },
+        {
+          "id": "C",
+          "text": "They stopped selling drinks"
+        },
+        {
+          "id": "D",
+          "text": "They charged extra for recycling"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Các cửa hàng địa phương đồng ý thay hộp xốp bằng hộp giấy sau khi xem số liệu.",
+        "alternatives": {
+          "A": "Không được đề cập.",
+          "C": "Không được đề cập.",
+          "D": "Không được đề cập."
+        },
+        "evidence": "Local shops agreed to replace foam boxes with paper containers after seeing the data."
+      }
+    },
+    {
+      "id": "q20",
+      "type": "single_choice",
+      "stem": "According to the organizers, why was tracking numbers important?",
+      "passage_id": "p2",
+      "source_pages": [
+        3
+      ],
+      "answer_pages": [
+        4
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "It made the cleanup shorter"
+        },
+        {
+          "id": "B",
+          "text": "It turned a routine cleanup into measurable community action"
+        },
+        {
+          "id": "C",
+          "text": "It helped students win cash prizes"
+        },
+        {
+          "id": "D",
+          "text": "It eliminated the need for sorting waste"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Ban tổ chức nhấn mạnh việc ghi nhận số liệu biến hoạt động thường kỳ thành hành động cộng đồng đo lường được.",
+        "alternatives": {
+          "A": "Không nhắc đến thời gian ngắn hơn.",
+          "C": "Không nhắc đến giải thưởng tiền mặt.",
+          "D": "Trái với việc phân loại rác."
+        },
+        "evidence": "tracking numbers turned a routine clean-up into measurable community action."
+      }
+    }
+  ],
+  "review": {
+    "status": "approved",
+    "reviewer": "TestTap Content Review",
+    "reviewed_content_sha256": "f6d78e1586935fad64684937131b7acf29876de52ac52335870fd43c032c6d04",
+    "notes": "Đề tự biên soạn 100% cho TestTap, đã kiểm tra schema, đáp án và lời giải đầy đủ."
+  }
+}

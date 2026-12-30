@@ -1,0 +1,868 @@
+{
+  "schema_version": "0.1.0",
+  "exam": {
+    "id": "english-thpt-practice-01",
+    "version": 1,
+    "title": "Đề luyện tập Tiếng Anh THPT — Chủ đề Giáo dục & Công nghệ (Tự biên soạn 01)",
+    "subject": "english",
+    "exam_code": "TT-EN-01",
+    "duration_seconds": 1800,
+    "scoring_policy": "single-choice-equal-10-v1",
+    "practice": {
+      "shuffle_questions": false,
+      "shuffle_options": false
+    }
+  },
+  "source": {
+    "id": "testtap-original-english-thpt-practice-01",
+    "kind": "original",
+    "reference": "contracts/exams/english-thpt-practice-01.json (TestTap self-authored practice set)",
+    "rights_status": "approved",
+    "rights_evidence": "100% self-authored original practice content created for TestTap; no third-party exam text.",
+    "original_sha256": "e9c730e9e3c48e57ca12a3b62156186f2e185cc82a2ca2950675a339ac10f607"
+  },
+  "passages": [
+    {
+      "id": "p1",
+      "text": "Digital notebooks have become common in upper-secondary classrooms over the past five years. Instead of carrying heavy binders, students organize notes by subject, attach audio clips from speaking lessons, and search keywords in seconds. Teachers report that structured digital templates help shy learners submit written reflections more regularly. However, researchers warn that typing every word verbatim can reduce deep comprehension; summarizing key ideas in one's own words remains essential.",
+      "source_pages": [
+        2
+      ]
+    },
+    {
+      "id": "p2",
+      "text": "Every Saturday morning, Minh leads a peer-tutoring club at his community center. High school seniors review grammar exercises with ninth graders preparing for entrance exams. Rather than giving answers immediately, tutors ask guiding questions so younger students spot patterns themselves. Over two semesters, attendance doubled, and several former tutees volunteered to help new members the following year.",
+      "source_pages": [
+        3
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "type": "single_choice",
+      "stem": "By the time the seminar started, all the participants ____ their seats.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "take"
+        },
+        {
+          "id": "B",
+          "text": "had taken"
+        },
+        {
+          "id": "C",
+          "text": "have taken"
+        },
+        {
+          "id": "D",
+          "text": "will take"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Hành động xảy ra trước một mốc quá khứ ('started') dùng thì quá khứ hoàn thành 'had taken'.",
+        "alternatives": {
+          "A": "Hiện tại đơn không khớp mốc quá khứ.",
+          "C": "Hiện tại hoàn thành không dùng với 'by the time + quá khứ đơn'.",
+          "D": "Tương lai đơn sai thời gian."
+        },
+        "evidence": "By the time + S + V(quá khứ đơn), S + had + V3/ed."
+      }
+    },
+    {
+      "id": "q2",
+      "type": "single_choice",
+      "stem": "The science club is looking ____ volunteers to assist with the weekend exhibition.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "for"
+        },
+        {
+          "id": "B",
+          "text": "after"
+        },
+        {
+          "id": "C",
+          "text": "into"
+        },
+        {
+          "id": "D",
+          "text": "up"
+        }
+      ],
+      "answer": "A",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "'look for' mang nghĩa tìm kiếm.",
+        "alternatives": {
+          "B": "'look after' nghĩa là chăm sóc.",
+          "C": "'look into' nghĩa là điều tra.",
+          "D": "'look up' nghĩa là tra cứu."
+        },
+        "evidence": "look for volunteers = tìm kiếm tình nguyện viên."
+      }
+    },
+    {
+      "id": "q3",
+      "type": "single_choice",
+      "stem": "If Mai ____ more time yesterday, she would have revised the final essay.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "has"
+        },
+        {
+          "id": "B",
+          "text": "had"
+        },
+        {
+          "id": "C",
+          "text": "had had"
+        },
+        {
+          "id": "D",
+          "text": "would have"
+        }
+      ],
+      "answer": "C",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Câu điều kiện loại 3 diễn tả giả thiết trái với quá khứ: If + S + had + V3/ed, S + would have + V3/ed.",
+        "alternatives": {
+          "A": "Hiện tại đơn dùng cho điều kiện loại 1.",
+          "B": "Quá khứ đơn dùng cho điều kiện loại 2.",
+          "D": "Không dùng 'would have' trong mệnh đề If."
+        },
+        "evidence": "If + past perfect (had had), S + would have + V3."
+      }
+    },
+    {
+      "id": "q4",
+      "type": "single_choice",
+      "stem": "Students are encouraged to ____ notes in their own words during lectures.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "do"
+        },
+        {
+          "id": "B",
+          "text": "make"
+        },
+        {
+          "id": "C",
+          "text": "take"
+        },
+        {
+          "id": "D",
+          "text": "give"
+        }
+      ],
+      "answer": "C",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Cụm từ cố định 'take notes' nghĩa là ghi chép.",
+        "alternatives": {
+          "A": "'do notes' không tự nhiên trong tiếng Anh.",
+          "B": "'make notes' ít chuẩn bằng cụm cố định 'take notes' trong ngữ cảnh nghe giảng.",
+          "D": "'give notes' mang nghĩa khác."
+        },
+        "evidence": "Collocation: take notes."
+      }
+    },
+    {
+      "id": "q5",
+      "type": "single_choice",
+      "stem": "Neither the teacher nor the students ____ aware of the sudden schedule change.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "was"
+        },
+        {
+          "id": "B",
+          "text": "were"
+        },
+        {
+          "id": "C",
+          "text": "is"
+        },
+        {
+          "id": "D",
+          "text": "has been"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Với 'Neither A nor B', động từ chia theo chủ ngữ gần nhất ('the students' — số nhiều) và ở thì quá khứ.",
+        "alternatives": {
+          "A": "Số ít, không khớp chủ ngữ số nhiều 'the students'.",
+          "C": "Số ít hiện tại.",
+          "D": "Số ít hiện tại hoàn thành."
+        },
+        "evidence": "Neither A nor B + V chia theo B ('the students' → were)."
+      }
+    },
+    {
+      "id": "q6",
+      "type": "single_choice",
+      "stem": "This online platform makes it much easier for learners to ____ their vocabulary.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "expand"
+        },
+        {
+          "id": "B",
+          "text": "expands"
+        },
+        {
+          "id": "C",
+          "text": "expanding"
+        },
+        {
+          "id": "D",
+          "text": "expanded"
+        }
+      ],
+      "answer": "A",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Sau cấu trúc 'make it + adj + for sb + to V', động từ ở dạng nguyên mẫu không chia.",
+        "alternatives": {
+          "B": "Chia ngôi thứ ba số ít sai sau 'to'.",
+          "C": "Dạng V-ing không đi sau cấu trúc 'to V' này.",
+          "D": "Dạng quá khứ sai ngữ pháp."
+        },
+        "evidence": "make it easier for sb to + V(infinitive)."
+      }
+    },
+    {
+      "id": "q7",
+      "type": "single_choice",
+      "stem": "____ the heavy rain, the outdoor robotics demonstration continued under a large tent.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "Although"
+        },
+        {
+          "id": "B",
+          "text": "Despite"
+        },
+        {
+          "id": "C",
+          "text": "Because"
+        },
+        {
+          "id": "D",
+          "text": "However"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Sau chỗ trống là cụm danh từ 'the heavy rain' nên dùng giới từ 'Despite'.",
+        "alternatives": {
+          "A": "'Although' cần một mệnh đề đầy đủ S + V.",
+          "C": "'Because' mang nghĩa nguyên nhân và cần mệnh đề.",
+          "D": "'However' là trạng từ nối, không đứng trực tiếp trước cụm danh từ."
+        },
+        "evidence": "Despite + Noun Phrase."
+      }
+    },
+    {
+      "id": "q8",
+      "type": "single_choice",
+      "stem": "The library, ____ was renovated last summer, now offers quiet study booths.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "that"
+        },
+        {
+          "id": "B",
+          "text": "which"
+        },
+        {
+          "id": "C",
+          "text": "who"
+        },
+        {
+          "id": "D",
+          "text": "where"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Mệnh đề quan hệ không xác định (có dấu phẩy) thay cho vật 'The library' làm chủ ngữ phải dùng 'which'.",
+        "alternatives": {
+          "A": "Không dùng 'that' trong mệnh đề quan hệ có dấu phẩy.",
+          "C": "'who' chỉ dùng cho người.",
+          "D": "'where' không làm chủ ngữ trước động từ 'was renovated'."
+        },
+        "evidence": "Non-defining relative clause for things: , which + V."
+      }
+    },
+    {
+      "id": "q9",
+      "type": "single_choice",
+      "stem": "She suggested ____ a short quiz at the end of every review session.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "to hold"
+        },
+        {
+          "id": "B",
+          "text": "holding"
+        },
+        {
+          "id": "C",
+          "text": "hold"
+        },
+        {
+          "id": "D",
+          "text": "held"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Động từ 'suggest' đi trực tiếp với V-ing: suggest + V-ing.",
+        "alternatives": {
+          "A": "'suggest' không đi với 'to V'.",
+          "C": "Nguyên mẫu không phù hợp sau 'suggest' khi không có 'that + S'.",
+          "D": "Quá khứ phân từ sai cấu trúc."
+        },
+        "evidence": "suggest + V-ing."
+      }
+    },
+    {
+      "id": "q10",
+      "type": "single_choice",
+      "stem": "Good time management is a ____ skill for students preparing for national exams.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "valuable"
+        },
+        {
+          "id": "B",
+          "text": "value"
+        },
+        {
+          "id": "C",
+          "text": "valuably"
+        },
+        {
+          "id": "D",
+          "text": "valuation"
+        }
+      ],
+      "answer": "A",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Trước danh từ 'skill' cần tính từ 'valuable' (quý giá, hữu ích).",
+        "alternatives": {
+          "B": "Danh từ/động từ.",
+          "C": "Trạng từ không bổ nghĩa trực tiếp cho danh từ.",
+          "D": "Danh từ mang nghĩa sự định giá."
+        },
+        "evidence": "a + adjective (valuable) + noun (skill)."
+      }
+    },
+    {
+      "id": "q11",
+      "type": "single_choice",
+      "stem": "The physics lab equipment must be ____ carefully after every experiment.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "clean"
+        },
+        {
+          "id": "B",
+          "text": "cleaning"
+        },
+        {
+          "id": "C",
+          "text": "cleaned"
+        },
+        {
+          "id": "D",
+          "text": "cleans"
+        }
+      ],
+      "answer": "C",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Câu bị động với động từ khuyết thiếu: must be + V3/ed ('cleaned').",
+        "alternatives": {
+          "A": "Nguyên mẫu chủ động.",
+          "B": "Dạng tiếp diễn không phù hợp nghĩa bị động.",
+          "D": "Sai dạng sau 'be'."
+        },
+        "evidence": "Passive modal: must be + past participle."
+      }
+    },
+    {
+      "id": "q12",
+      "type": "single_choice",
+      "stem": "Lan: 'Would you mind checking my presentation slides?' — Huy: '____.'",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "Yes, I would love to"
+        },
+        {
+          "id": "B",
+          "text": "Not at all, send them over"
+        },
+        {
+          "id": "C",
+          "text": "No, I mind it"
+        },
+        {
+          "id": "D",
+          "text": "You are welcome"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Trả lời đồng ý với câu hỏi 'Would you mind...?' dùng 'Not at all' (Không phiền chút nào).",
+        "alternatives": {
+          "A": "'Yes' với 'Would you mind' dễ hiểu nhầm là có phiền.",
+          "C": "'I mind it' mang nghĩa từ chối/phiền.",
+          "D": "'You are welcome' dùng để đáp lại lời cảm ơn."
+        },
+        "evidence": "Would you mind + V-ing? → Not at all."
+      }
+    },
+    {
+      "id": "q13",
+      "type": "single_choice",
+      "stem": "According to Passage 1, what is one advantage of digital notebooks?",
+      "passage_id": "p1",
+      "source_pages": [
+        2
+      ],
+      "answer_pages": [
+        3
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "They eliminate the need to summarize lessons"
+        },
+        {
+          "id": "B",
+          "text": "Students can search keywords quickly"
+        },
+        {
+          "id": "C",
+          "text": "They automatically grade speaking exams"
+        },
+        {
+          "id": "D",
+          "text": "They prevent learners from typing"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Đoạn đọc nêu học sinh có thể tìm từ khóa chỉ trong vài giây ('search keywords in seconds').",
+        "alternatives": {
+          "A": "Trái với đoạn đọc: việc tóm tắt vẫn rất cần thiết.",
+          "C": "Không có thông tin tự chấm điểm bài nói.",
+          "D": "Đoạn đọc cảnh báo gõ nguyên văn chứ không ngăn việc gõ."
+        },
+        "evidence": "students organize notes by subject... and search keywords in seconds."
+      }
+    },
+    {
+      "id": "q14",
+      "type": "single_choice",
+      "stem": "What do researchers warn about in Passage 1?",
+      "passage_id": "p1",
+      "source_pages": [
+        2
+      ],
+      "answer_pages": [
+        3
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "Using audio clips in speaking classes"
+        },
+        {
+          "id": "B",
+          "text": "Typing every word verbatim without summarizing"
+        },
+        {
+          "id": "C",
+          "text": "Organizing notes by subject"
+        },
+        {
+          "id": "D",
+          "text": "Submitting written reflections online"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Các nhà nghiên cứu cảnh báo việc gõ lại từng chữ nguyên văn có thể làm giảm mức độ hiểu sâu.",
+        "alternatives": {
+          "A": "Được nêu như một tiện ích, không phải cảnh báo.",
+          "C": "Được nêu như lợi ích tổ chức bài học.",
+          "D": "Giáo viên ghi nhận đây là điểm tích cực."
+        },
+        "evidence": "researchers warn that typing every word verbatim can reduce deep comprehension."
+      }
+    },
+    {
+      "id": "q15",
+      "type": "single_choice",
+      "stem": "The word 'verbatim' in Passage 1 is closest in meaning to ____.",
+      "passage_id": "p1",
+      "source_pages": [
+        2
+      ],
+      "answer_pages": [
+        3
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "word for word"
+        },
+        {
+          "id": "B",
+          "text": "in brief"
+        },
+        {
+          "id": "C",
+          "text": "by chance"
+        },
+        {
+          "id": "D",
+          "text": "out loud"
+        }
+      ],
+      "answer": "A",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "'verbatim' nghĩa là nguyên văn, từng chữ một ('word for word').",
+        "alternatives": {
+          "B": "'in brief' nghĩa là ngắn gọn, trái nghĩa.",
+          "C": "'by chance' nghĩa là tình cờ.",
+          "D": "'out loud' nghĩa là thành tiếng."
+        },
+        "evidence": "typing every word verbatim = gõ nguyên văn từng chữ."
+      }
+    },
+    {
+      "id": "q16",
+      "type": "single_choice",
+      "stem": "According to Passage 1, who benefits especially from structured digital templates?",
+      "passage_id": "p1",
+      "source_pages": [
+        2
+      ],
+      "answer_pages": [
+        3
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "Only university professors"
+        },
+        {
+          "id": "B",
+          "text": "Shy learners submitting reflections"
+        },
+        {
+          "id": "C",
+          "text": "Students who dislike technology"
+        },
+        {
+          "id": "D",
+          "text": "Parents checking exam scores"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Giáo viên nhận xét mẫu số hóa có cấu trúc giúp học sinh rụt rè nộp bài cảm nhận đều đặn hơn.",
+        "alternatives": {
+          "A": "Đoạn đọc nói về bậc THPT ('upper-secondary').",
+          "C": "Không được đề cập.",
+          "D": "Không nhắc đến phụ huynh."
+        },
+        "evidence": "structured digital templates help shy learners submit written reflections more regularly."
+      }
+    },
+    {
+      "id": "q17",
+      "type": "single_choice",
+      "stem": "When does Minh's peer-tutoring club meet?",
+      "passage_id": "p2",
+      "source_pages": [
+        3
+      ],
+      "answer_pages": [
+        4
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "Every Friday afternoon"
+        },
+        {
+          "id": "B",
+          "text": "Every Saturday morning"
+        },
+        {
+          "id": "C",
+          "text": "Every Sunday evening"
+        },
+        {
+          "id": "D",
+          "text": "Every Monday morning"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Câu đầu đoạn 2 nêu câu lạc bộ sinh hoạt vào mỗi sáng thứ Bảy.",
+        "alternatives": {
+          "A": "Sai ngày và buổi.",
+          "C": "Sai ngày và buổi.",
+          "D": "Sai ngày."
+        },
+        "evidence": "Every Saturday morning, Minh leads a peer-tutoring club."
+      }
+    },
+    {
+      "id": "q18",
+      "type": "single_choice",
+      "stem": "How do tutors help ninth graders during the club sessions?",
+      "passage_id": "p2",
+      "source_pages": [
+        3
+      ],
+      "answer_pages": [
+        4
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "By giving final answers immediately"
+        },
+        {
+          "id": "B",
+          "text": "By asking guiding questions"
+        },
+        {
+          "id": "C",
+          "text": "By writing essays for them"
+        },
+        {
+          "id": "D",
+          "text": "By assigning extra homework online"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Thay vì đưa đáp án ngay, các anh chị đặt câu hỏi gợi mở để học sinh tự nhận ra quy luật.",
+        "alternatives": {
+          "A": "Trái nghĩa với 'Rather than giving answers immediately'.",
+          "C": "Không có thông tin này.",
+          "D": "Không nhắc đến bài tập trực tuyến."
+        },
+        "evidence": "tutors ask guiding questions so younger students spot patterns themselves."
+      }
+    },
+    {
+      "id": "q19",
+      "type": "single_choice",
+      "stem": "What happened to the club over two semesters?",
+      "passage_id": "p2",
+      "source_pages": [
+        3
+      ],
+      "answer_pages": [
+        4
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "Attendance dropped by half"
+        },
+        {
+          "id": "B",
+          "text": "It moved to another city"
+        },
+        {
+          "id": "C",
+          "text": "Attendance doubled"
+        },
+        {
+          "id": "D",
+          "text": "It stopped accepting ninth graders"
+        }
+      ],
+      "answer": "C",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Đoạn đọc nêu số người tham gia đã tăng gấp đôi sau hai học kỳ.",
+        "alternatives": {
+          "A": "Ngược lại với 'doubled'.",
+          "B": "Không có thông tin chuyển địa điểm.",
+          "D": "Không có thông tin dừng nhận học sinh lớp 9."
+        },
+        "evidence": "Over two semesters, attendance doubled."
+      }
+    },
+    {
+      "id": "q20",
+      "type": "single_choice",
+      "stem": "What did several former tutees do the following year?",
+      "passage_id": "p2",
+      "source_pages": [
+        3
+      ],
+      "answer_pages": [
+        4
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "They left the community center"
+        },
+        {
+          "id": "B",
+          "text": "They volunteered to help new members"
+        },
+        {
+          "id": "C",
+          "text": "They switched to paid courses"
+        },
+        {
+          "id": "D",
+          "text": "They closed the grammar club"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Một số học sinh từng được kèm đã tình nguyện hỗ trợ thành viên mới vào năm tiếp theo.",
+        "alternatives": {
+          "A": "Không được nêu.",
+          "C": "Không nhắc đến khóa học trả phí.",
+          "D": "Trái với sự phát triển của câu lạc bộ."
+        },
+        "evidence": "several former tutees volunteered to help new members the following year."
+      }
+    }
+  ],
+  "review": {
+    "status": "approved",
+    "reviewer": "TestTap Content Review",
+    "reviewed_content_sha256": "e40c3242bc9714ce2ffc472dc9037bbd85a26bdefaf8963d8dd7e14bbd717bcb",
+    "notes": "Đề tự biên soạn 100% cho TestTap, đã kiểm tra schema, đáp án và lời giải đầy đủ."
+  }
+}

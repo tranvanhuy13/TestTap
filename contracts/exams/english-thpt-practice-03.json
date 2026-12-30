@@ -1,0 +1,868 @@
+{
+  "schema_version": "0.1.0",
+  "exam": {
+    "id": "english-thpt-practice-03",
+    "version": 1,
+    "title": "Đề luyện tập Tiếng Anh THPT — Chủ đề Văn hóa, Nghề nghiệp & Truyền thông (Tự biên soạn 03)",
+    "subject": "english",
+    "exam_code": "TT-EN-03",
+    "duration_seconds": 1800,
+    "scoring_policy": "single-choice-equal-10-v1",
+    "practice": {
+      "shuffle_questions": false,
+      "shuffle_options": false
+    }
+  },
+  "source": {
+    "id": "testtap-original-english-thpt-practice-03",
+    "kind": "original",
+    "reference": "contracts/exams/english-thpt-practice-03.json (TestTap self-authored practice set)",
+    "rights_status": "approved",
+    "rights_evidence": "100% self-authored original practice content created for TestTap; no third-party exam text.",
+    "original_sha256": "3795f30587578784a28a7f1f6fa74f26432729faad561a90a951da3c4bf0825c"
+  },
+  "passages": [
+    {
+      "id": "p1",
+      "text": "Checking information before sharing it online has become an essential habit for young readers. Media educators recommend a simple three-step routine: verify the original publisher, compare the claim with at least one independent source, and inspect the publication date. Outdated headlines are frequently recirculated as breaking news, causing unnecessary confusion during exam seasons and public holidays.",
+      "source_pages": [
+        2
+      ]
+    },
+    {
+      "id": "p2",
+      "text": "Traditional craft villages near major cities are attracting younger artisans by blending heritage techniques with modern design. In a pottery workshop outside Hanoi, apprentices still shape clay on foot-powered wheels, yet they document each stage in short videos to explain the craft to international buyers. This combination preserves manual skills while opening new income streams for local families.",
+      "source_pages": [
+        3
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "q1",
+      "type": "single_choice",
+      "stem": "She has worked as a graphic designer ____ she graduated from university.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "for"
+        },
+        {
+          "id": "B",
+          "text": "since"
+        },
+        {
+          "id": "C",
+          "text": "during"
+        },
+        {
+          "id": "D",
+          "text": "while"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Trước mệnh đề quá khứ đơn chỉ mốc bắt đầu dùng 'since' với thì hiện tại hoàn thành.",
+        "alternatives": {
+          "A": "'for' đi với khoảng thời gian.",
+          "C": "'during' đi với danh từ.",
+          "D": "'while' chỉ hành động song song."
+        },
+        "evidence": "Present perfect + since + past simple."
+      }
+    },
+    {
+      "id": "q2",
+      "type": "single_choice",
+      "stem": "Before applying for the internship, you should ____ your resume carefully.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "go over"
+        },
+        {
+          "id": "B",
+          "text": "go off"
+        },
+        {
+          "id": "C",
+          "text": "go out"
+        },
+        {
+          "id": "D",
+          "text": "go away"
+        }
+      ],
+      "answer": "A",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "'go over' nghĩa là xem xét, kiểm tra lại cẩn thận.",
+        "alternatives": {
+          "B": "'go off' nghĩa là nổ/reo/hỏng.",
+          "C": "'go out' nghĩa là ra ngoài/tắt.",
+          "D": "'go away' nghĩa là đi xa."
+        },
+        "evidence": "Phrasal verb: go over = review carefully."
+      }
+    },
+    {
+      "id": "q3",
+      "type": "single_choice",
+      "stem": "The museum guide spoke slowly ____ every visitor could follow the story.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "in order to"
+        },
+        {
+          "id": "B",
+          "text": "so that"
+        },
+        {
+          "id": "C",
+          "text": "even though"
+        },
+        {
+          "id": "D",
+          "text": "in case of"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "'so that' + mệnh đề diễn tả mục đích.",
+        "alternatives": {
+          "A": "Cần động từ nguyên mẫu.",
+          "C": "Mang nghĩa nhượng bộ (mặc dù).",
+          "D": "Cần cụm danh từ."
+        },
+        "evidence": "so that + S + could + V."
+      }
+    },
+    {
+      "id": "q4",
+      "type": "single_choice",
+      "stem": "It is important to verify the source of an article ____ sharing it with friends.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "before"
+        },
+        {
+          "id": "B",
+          "text": "until"
+        },
+        {
+          "id": "C",
+          "text": "unless"
+        },
+        {
+          "id": "D",
+          "text": "although"
+        }
+      ],
+      "answer": "A",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Giới từ 'before' đi với V-ing ('before sharing') hợp nghĩa kiểm chứng trước khi chia sẻ.",
+        "alternatives": {
+          "B": "'until' không phù hợp nghĩa câu.",
+          "C": "'unless' nghĩa là trừ khi.",
+          "D": "'although' không hợp nghĩa."
+        },
+        "evidence": "before + V-ing."
+      }
+    },
+    {
+      "id": "q5",
+      "type": "single_choice",
+      "stem": "The workshop ____ by a team of young ceramic artists last weekend.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "organized"
+        },
+        {
+          "id": "B",
+          "text": "was organized"
+        },
+        {
+          "id": "C",
+          "text": "is organizing"
+        },
+        {
+          "id": "D",
+          "text": "has organized"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Có 'by a team...' và mốc 'last weekend' nên dùng bị động quá khứ đơn 'was organized'.",
+        "alternatives": {
+          "A": "Chủ động.",
+          "C": "Hiện tại tiếp diễn chủ động.",
+          "D": "Hiện tại hoàn thành chủ động."
+        },
+        "evidence": "Past simple passive: was + V3/ed."
+      }
+    },
+    {
+      "id": "q6",
+      "type": "single_choice",
+      "stem": "Not only ____ clear slides, but he also answered every question calmly.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "he prepared"
+        },
+        {
+          "id": "B",
+          "text": "did he prepare"
+        },
+        {
+          "id": "C",
+          "text": "he did prepare"
+        },
+        {
+          "id": "D",
+          "text": "prepared he"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Đảo ngữ với 'Not only' đứng đầu câu: Not only + trợ động từ (did) + S + V(nguyên mẫu).",
+        "alternatives": {
+          "A": "Không đảo ngữ.",
+          "C": "Sai vị trí trợ động từ.",
+          "D": "Sai cấu trúc đảo ngữ động từ thường."
+        },
+        "evidence": "Inversion: Not only + did + S + V."
+      }
+    },
+    {
+      "id": "q7",
+      "type": "single_choice",
+      "stem": "Her calm attitude during the interview made a strong ____ on the hiring panel.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "impress"
+        },
+        {
+          "id": "B",
+          "text": "impressive"
+        },
+        {
+          "id": "C",
+          "text": "impression"
+        },
+        {
+          "id": "D",
+          "text": "impressively"
+        }
+      ],
+      "answer": "C",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Cụm từ 'make a strong impression on sb' (tạo ấn tượng mạnh với ai).",
+        "alternatives": {
+          "A": "Động từ.",
+          "B": "Tính từ.",
+          "D": "Trạng từ."
+        },
+        "evidence": "Collocation: make an impression on."
+      }
+    },
+    {
+      "id": "q8",
+      "type": "single_choice",
+      "stem": "If I ____ you, I would ask the mentor for feedback on the portfolio.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "am"
+        },
+        {
+          "id": "B",
+          "text": "was"
+        },
+        {
+          "id": "C",
+          "text": "were"
+        },
+        {
+          "id": "D",
+          "text": "be"
+        }
+      ],
+      "answer": "C",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Câu điều kiện loại 2 chuẩn mực dùng 'If I were you'.",
+        "alternatives": {
+          "A": "Hiện tại đơn sai loại điều kiện.",
+          "B": "Trong văn viết chuẩn học thuật/thi THPT dùng 'were'.",
+          "D": "Sai dạng động từ."
+        },
+        "evidence": "Second conditional: If I were you, I would + V."
+      }
+    },
+    {
+      "id": "q9",
+      "type": "single_choice",
+      "stem": "The documentary ____ we watched in class explored traditional silk weaving.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "who"
+        },
+        {
+          "id": "B",
+          "text": "whom"
+        },
+        {
+          "id": "C",
+          "text": "whose"
+        },
+        {
+          "id": "D",
+          "text": "which"
+        }
+      ],
+      "answer": "D",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Đại từ quan hệ thay cho vật 'The documentary' làm tân ngữ là 'which'.",
+        "alternatives": {
+          "A": "Chỉ người.",
+          "B": "Chỉ người.",
+          "C": "Chỉ sở hữu cần danh từ theo sau."
+        },
+        "evidence": "Relative pronoun for things: which."
+      }
+    },
+    {
+      "id": "q10",
+      "type": "single_choice",
+      "stem": "Many graduates choose careers that offer both stability and room for ____.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "grow"
+        },
+        {
+          "id": "B",
+          "text": "growing"
+        },
+        {
+          "id": "C",
+          "text": "growth"
+        },
+        {
+          "id": "D",
+          "text": "grew"
+        }
+      ],
+      "answer": "C",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Sau giới từ 'for' cần danh từ 'growth' (sự phát triển).",
+        "alternatives": {
+          "A": "Động từ nguyên mẫu.",
+          "B": "Không tự nhiên bằng cụm 'room for growth'.",
+          "D": "Quá khứ đơn."
+        },
+        "evidence": "Collocation: room for growth."
+      }
+    },
+    {
+      "id": "q11",
+      "type": "single_choice",
+      "stem": "He apologised for ____ late to the career orientation session.",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "arrive"
+        },
+        {
+          "id": "B",
+          "text": "to arrive"
+        },
+        {
+          "id": "C",
+          "text": "arriving"
+        },
+        {
+          "id": "D",
+          "text": "arrived"
+        }
+      ],
+      "answer": "C",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Cấu trúc 'apologise for + V-ing'.",
+        "alternatives": {
+          "A": "Nguyên mẫu sai sau giới từ 'for'.",
+          "B": "Không dùng 'to V' sau giới từ.",
+          "D": "Quá khứ phân từ sai."
+        },
+        "evidence": "apologise for + V-ing."
+      }
+    },
+    {
+      "id": "q12",
+      "type": "single_choice",
+      "stem": "Tuan: 'Congratulations on winning the youth journalism award!' — Linh: '____.'",
+      "passage_id": null,
+      "source_pages": [
+        1
+      ],
+      "answer_pages": [
+        2
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "Thank you, I really appreciate it"
+        },
+        {
+          "id": "B",
+          "text": "No problem at all"
+        },
+        {
+          "id": "C",
+          "text": "That's a shame"
+        },
+        {
+          "id": "D",
+          "text": "Same to you"
+        }
+      ],
+      "answer": "A",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Đáp lại lời chúc mừng dùng lời cảm ơn lịch sự 'Thank you, I really appreciate it'.",
+        "alternatives": {
+          "B": "Dùng để đáp lại lời cảm ơn hoặc xin lỗi.",
+          "C": "Mang nghĩa tiếc nuối.",
+          "D": "Không phù hợp khi chỉ một người đoạt giải."
+        },
+        "evidence": "Responding to congratulations."
+      }
+    },
+    {
+      "id": "q13",
+      "type": "single_choice",
+      "stem": "According to Passage 1, how many steps are in the recommended fact-checking routine?",
+      "passage_id": "p1",
+      "source_pages": [
+        2
+      ],
+      "answer_pages": [
+        3
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "Two"
+        },
+        {
+          "id": "B",
+          "text": "Three"
+        },
+        {
+          "id": "C",
+          "text": "Four"
+        },
+        {
+          "id": "D",
+          "text": "Five"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Đoạn 1 nêu rõ quy trình 3 bước đơn giản ('a simple three-step routine').",
+        "alternatives": {
+          "A": "Sai số bước.",
+          "C": "Sai số bước.",
+          "D": "Sai số bước."
+        },
+        "evidence": "Media educators recommend a simple three-step routine."
+      }
+    },
+    {
+      "id": "q14",
+      "type": "single_choice",
+      "stem": "Which of the following is NOT one of the three steps in Passage 1?",
+      "passage_id": "p1",
+      "source_pages": [
+        2
+      ],
+      "answer_pages": [
+        3
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "Verify the original publisher"
+        },
+        {
+          "id": "B",
+          "text": "Compare with an independent source"
+        },
+        {
+          "id": "C",
+          "text": "Inspect the publication date"
+        },
+        {
+          "id": "D",
+          "text": "Count the number of likes"
+        }
+      ],
+      "answer": "D",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Đếm số lượt thích không nằm trong 3 bước được khuyến nghị.",
+        "alternatives": {
+          "A": "Là bước thứ nhất.",
+          "B": "Là bước thứ hai.",
+          "C": "Là bước thứ ba."
+        },
+        "evidence": "verify the original publisher, compare... with at least one independent source, and inspect the publication date."
+      }
+    },
+    {
+      "id": "q15",
+      "type": "single_choice",
+      "stem": "Why can outdated headlines cause confusion?",
+      "passage_id": "p1",
+      "source_pages": [
+        2
+      ],
+      "answer_pages": [
+        3
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "They are written in foreign languages"
+        },
+        {
+          "id": "B",
+          "text": "They are recirculated as breaking news"
+        },
+        {
+          "id": "C",
+          "text": "They are too short to read"
+        },
+        {
+          "id": "D",
+          "text": "They have no titles"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Tiêu đề cũ thường bị chia sẻ lại như tin nóng, gây hoang mang không cần thiết.",
+        "alternatives": {
+          "A": "Không được nêu.",
+          "C": "Không được nêu.",
+          "D": "Trái nghĩa với 'headlines'."
+        },
+        "evidence": "Outdated headlines are frequently recirculated as breaking news, causing unnecessary confusion."
+      }
+    },
+    {
+      "id": "q16",
+      "type": "single_choice",
+      "stem": "When does such confusion commonly happen according to Passage 1?",
+      "passage_id": "p1",
+      "source_pages": [
+        2
+      ],
+      "answer_pages": [
+        3
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "During exam seasons and public holidays"
+        },
+        {
+          "id": "B",
+          "text": "Only on Monday mornings"
+        },
+        {
+          "id": "C",
+          "text": "During winter sports events"
+        },
+        {
+          "id": "D",
+          "text": "Only at midnight"
+        }
+      ],
+      "answer": "A",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Câu cuối đoạn 1 nêu rõ vào mùa thi và các kỳ nghỉ lễ.",
+        "alternatives": {
+          "B": "Không được nêu.",
+          "C": "Không được nêu.",
+          "D": "Không được nêu."
+        },
+        "evidence": "causing unnecessary confusion during exam seasons and public holidays."
+      }
+    },
+    {
+      "id": "q17",
+      "type": "single_choice",
+      "stem": "How are traditional craft villages attracting younger artisans in Passage 2?",
+      "passage_id": "p2",
+      "source_pages": [
+        3
+      ],
+      "answer_pages": [
+        4
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "By replacing all hand tools with robots"
+        },
+        {
+          "id": "B",
+          "text": "By blending heritage techniques with modern design"
+        },
+        {
+          "id": "C",
+          "text": "By moving workshops into shopping malls"
+        },
+        {
+          "id": "D",
+          "text": "By stopping exports"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Các làng nghề kết hợp kỹ thuật truyền thống với thiết kế hiện đại.",
+        "alternatives": {
+          "A": "Đoạn đọc nêu họ vẫn dùng bàn xoay đạp chân.",
+          "C": "Không được đề cập.",
+          "D": "Trái với việc tiếp cận khách quốc tế."
+        },
+        "evidence": "by blending heritage techniques with modern design."
+      }
+    },
+    {
+      "id": "q18",
+      "type": "single_choice",
+      "stem": "In the pottery workshop outside Hanoi, how do apprentices shape clay?",
+      "passage_id": "p2",
+      "source_pages": [
+        3
+      ],
+      "answer_pages": [
+        4
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "With 3D printers"
+        },
+        {
+          "id": "B",
+          "text": "On foot-powered wheels"
+        },
+        {
+          "id": "C",
+          "text": "Using metal molds only"
+        },
+        {
+          "id": "D",
+          "text": "With electric saws"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Người học nghề vẫn tạo hình đất sét trên bàn xoay đạp chân.",
+        "alternatives": {
+          "A": "Không được nêu.",
+          "C": "Không được nêu.",
+          "D": "Không được nêu."
+        },
+        "evidence": "apprentices still shape clay on foot-powered wheels."
+      }
+    },
+    {
+      "id": "q19",
+      "type": "single_choice",
+      "stem": "Why do apprentices record short videos of their work?",
+      "passage_id": "p2",
+      "source_pages": [
+        3
+      ],
+      "answer_pages": [
+        4
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "To enter film festivals"
+        },
+        {
+          "id": "B",
+          "text": "To explain the craft to international buyers"
+        },
+        {
+          "id": "C",
+          "text": "To replace practical training"
+        },
+        {
+          "id": "D",
+          "text": "To advertise city buses"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Họ quay video ngắn từng công đoạn để giới thiệu nghề thủ công cho khách hàng quốc tế.",
+        "alternatives": {
+          "A": "Không được nêu.",
+          "C": "Không được nêu.",
+          "D": "Không được nêu."
+        },
+        "evidence": "document each stage in short videos to explain the craft to international buyers."
+      }
+    },
+    {
+      "id": "q20",
+      "type": "single_choice",
+      "stem": "What is the result of combining heritage skills with modern storytelling?",
+      "passage_id": "p2",
+      "source_pages": [
+        3
+      ],
+      "answer_pages": [
+        4
+      ],
+      "options": [
+        {
+          "id": "A",
+          "text": "Manual skills are forgotten"
+        },
+        {
+          "id": "B",
+          "text": "Local families gain new income streams while skills are preserved"
+        },
+        {
+          "id": "C",
+          "text": "Pottery becomes unavailable locally"
+        },
+        {
+          "id": "D",
+          "text": "Apprentices leave the village"
+        }
+      ],
+      "answer": "B",
+      "explanation": {
+        "status": "approved",
+        "why_correct": "Sự kết hợp này vừa bảo tồn kỹ năng thủ công vừa mở ra nguồn thu nhập mới cho các gia đình địa phương.",
+        "alternatives": {
+          "A": "Trái với 'preserves manual skills'.",
+          "C": "Không được nêu.",
+          "D": "Trái với việc thu hút nghệ nhân trẻ."
+        },
+        "evidence": "This combination preserves manual skills while opening new income streams for local families."
+      }
+    }
+  ],
+  "review": {
+    "status": "approved",
+    "reviewer": "TestTap Content Review",
+    "reviewed_content_sha256": "b6347c50289ac74688e42267d6f8591be270c1dde0c3c648d3720b0954140e19",
+    "notes": "Đề tự biên soạn 100% cho TestTap, đã kiểm tra schema, đáp án và lời giải đầy đủ."
+  }
+}
