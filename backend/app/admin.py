@@ -38,6 +38,22 @@ class AnalyzeUrlBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     url: str = Field(min_length=1, max_length=2000)
     exam_code: str = Field(default="", max_length=32)
+    async_mode: bool = False
+
+
+class AnalyzeChunkBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    role: Literal["exam", "answer"]
+    file_index: int = Field(ge=0, le=9)
+    chunk_index: int = Field(ge=0, le=100)
+    data: str = Field(min_length=1, max_length=1_100_000)
+
+
+class AnalyzeSessionStartBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(default="", max_length=255)
+    exam_code: str = Field(default="", max_length=32)
+    duration_seconds: int | None = Field(default=None, ge=60, le=14400)
 
 
 def crawl_html(*, embedded=False):
@@ -146,20 +162,69 @@ def admin_router(sessions, clock):
             for p in supported_url_profiles()
         ]
 
+    def analyze_store():
+        from .analyze_tasks import AnalyzeStore
+        return AnalyzeStore(Path(os.environ.get("IMPORT_DATA_ROOT", str(REPO / "data"))))
+
     @router.post("/api/admin/crawl/analyze-url", dependencies=[Depends(authorize)])
     def analyze_url_endpoint(body: AnalyzeUrlBody):
+        from fastapi.responses import JSONResponse
         from worker.exam_builder import analyze_from_url
         try:
+            if body.async_mode:
+                task = analyze_store().start_url_task(body.url, exam_code=body.exam_code)
+                return JSONResponse(status_code=202, content=task)
             return analyze_from_url(body.url, exam_code=body.exam_code)
         except ValueError as error:
             raise HTTPException(422, str(error)) from None
         except Exception as error:
             raise HTTPException(502, f"Không thể crawl hoặc OCR từ URL ({type(error).__name__}).") from None
 
+    @router.post("/api/admin/crawl/analyze-sessions", status_code=201, dependencies=[Depends(authorize)])
+    def create_analyze_session():
+        return analyze_store().create_session()
+
+    @router.post("/api/admin/crawl/analyze-sessions/{session_id}/chunks", dependencies=[Depends(authorize)])
+    def upload_analyze_chunk(session_id: str, body: AnalyzeChunkBody):
+        try:
+            return analyze_store().append_chunk(
+                session_id,
+                role=body.role,
+                file_index=body.file_index,
+                chunk_index=body.chunk_index,
+                data_b64=body.data,
+            )
+        except LookupError as error:
+            raise HTTPException(404, str(error)) from None
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+
+    @router.post("/api/admin/crawl/analyze-sessions/{session_id}/start", status_code=202, dependencies=[Depends(authorize)])
+    def start_analyze_session(session_id: str, body: AnalyzeSessionStartBody):
+        try:
+            return analyze_store().start_session_task(
+                session_id,
+                title=body.title,
+                exam_code=body.exam_code,
+                duration_seconds=body.duration_seconds,
+            )
+        except LookupError as error:
+            raise HTTPException(404, str(error)) from None
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+
+    @router.get("/api/admin/crawl/analyze-tasks/{task_id}", dependencies=[Depends(authorize)])
+    def get_analyze_task(task_id: str):
+        task = analyze_store().get_task(task_id)
+        if task is None:
+            raise HTTPException(404, "Không tìm thấy tác vụ phân tích hoặc tác vụ đã hết hạn.")
+        return task
+
     @router.post("/api/admin/crawl/analyze-images", dependencies=[Depends(authorize)])
     async def analyze_images_endpoint(request: Request):
         import base64
         import json
+        from fastapi.responses import JSONResponse
         from worker.exam_builder import analyze_from_uploads
 
         payload = bytearray()
@@ -177,6 +242,15 @@ def admin_router(sessions, clock):
             answer_blobs = [base64.b64decode(item["data"], validate=True) for item in raw_ans]
             duration = body.get("duration_seconds")
             duration_int = int(duration) if duration not in (None, "") else None
+            if body.get("async_mode"):
+                task = analyze_store().start_uploads_task(
+                    exam_blobs,
+                    answer_blobs,
+                    title=str(body.get("title") or ""),
+                    exam_code=str(body.get("exam_code") or ""),
+                    duration_seconds=duration_int,
+                )
+                return JSONResponse(status_code=202, content=task)
             return analyze_from_uploads(
                 exam_blobs,
                 answer_blobs,

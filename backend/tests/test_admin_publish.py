@@ -104,8 +104,9 @@ class AdminPublishTests(unittest.TestCase):
         for route in ("/admin/crawl", "/api/admin/crawl/workspace"):
             res = self.client.get(route)
             self.assertEqual(res.status_code, 200)
-            for control in ("publish-panel", "publish-form", "publish-json", "publish-submit", "site-publish", "site-rights"):
+            for control in ("quick-preview", "preview-raw-json", "quick-publish-btn", "quick-publish-feedback"):
                 self.assertIn(f'id="{control}"', res.text)
+            self.assertNotIn('id="advanced-tools"', res.text)
 
     def test_direct_publish_requires_admin_origin_confirmation_and_publishes_to_library(self):
         pkg = valid_package("direct-exam-40q", question_count=40)

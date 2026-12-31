@@ -1,464 +1,573 @@
 <!doctype html>
 <html lang="vi">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TestTap · Nhập &amp; Xuất bản đề thi</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhập &amp; xuất bản đề thi — TestTap</title>
 <style>
-:root{font:16px Inter,"Segoe UI",system-ui,sans-serif;color:#202923;background:#f6f8f6}*{box-sizing:border-box}body{margin:0;overflow-wrap:anywhere}
-header{display:flex;align-items:center;gap:34px;padding:20px 48px;background:#fff;border-bottom:1px solid #e2e7e3}header nav{display:flex;gap:28px;flex:1}header a{text-decoration:none;font-size:14px;color:#0b6b50}header>button{width:auto;margin:0;background:white;color:#0b6b50;border:1px solid #cee3d5}header .brand{font-size:24px;font-weight:750}header a[aria-current]{font-weight:700;border-bottom:3px solid #0b6b50;padding-block:12px}
-dialog{max-width:440px;width:calc(100% - 32px);border:1px solid #cee3d5;border-radius:12px;padding:28px}dialog::backdrop{background:#182c3566}
-main{max-width:1200px;margin:auto;padding:32px 40px}h1{font-size:28px;margin:10px 0}h2{font-size:20px;margin:0 0 14px}h3{font-size:16px;margin:16px 0 8px}
-.eyebrow{font-size:11px;letter-spacing:1px;color:#0b6b50;font-weight:700}.muted{color:#4a606a;line-height:1.6}a{color:#0b6b50}
-section{background:#fff;border:1px solid #e2e7e3;border-radius:12px;padding:24px;margin:18px 0}
-label{display:block;font-weight:600;margin:12px 0 6px;font-size:14px}
-input,select,textarea,button{font:inherit;min-height:44px;border:1px solid #bac8bf;border-radius:8px;padding:10px 12px;width:100%;min-width:0}
-textarea{min-height:90px}
-button{background:#0b6b50;color:#fff;border:0;cursor:pointer;font-weight:600;margin-top:14px;transition:opacity .15s}
-button:hover:not(:disabled){opacity:.92}button:disabled{background:#e7ece9;color:#59665f;cursor:not-allowed}
-button.secondary{background:#fff;color:#0b6b50;border:1px solid #b8cfc1}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #d09000;outline-offset:2px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.grid-3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px}
-.admin-session{padding:14px 18px;background:#edf7f1;color:#07503d;border:1px solid #cee3d5;border-radius:8px}
-.notice{padding:14px 16px;background:#fff8e8;color:#69511d;border-radius:8px;line-height:1.6;margin:10px 0}
-.ok-banner{padding:14px 16px;background:#edf7f1;color:#07503d;border:1px solid #b8dfc8;border-radius:8px;line-height:1.6;margin:12px 0}
-.err-banner{padding:12px 14px;background:#fdf2f2;color:#9a2525;border:1px solid #f2c6c6;border-radius:8px;margin:10px 0}
-.mode-tabs{display:flex;gap:10px;margin:0 0 18px;flex-wrap:wrap}
-.mode-tabs button{width:auto;margin:0;padding:10px 18px;background:#fff;color:#202923;border:1px solid #cdd8d1}
-.mode-tabs button[aria-selected="true"]{background:#0b6b50;color:#fff;border-color:#0b6b50}
-.upload-box{border:1.5px dashed #9fb8aa;border-radius:10px;padding:16px;background:#fafcfb}
-.upload-box strong{display:block;margin-bottom:4px;color:#07503d}
-.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
-.pill{padding:6px 12px;border-radius:999px;background:#edf7f1;color:#07503d;font-size:13px;font-weight:600}
-.pill.warn{background:#fff8e8;color:#7a5600}
-.preview-card{border:1px solid #e2e7e3;border-radius:10px;padding:14px 16px;margin:10px 0;background:#fcfdfc}
-.preview-q-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;flex-wrap:wrap}
-.preview-q-head select{width:auto;min-height:36px;padding:4px 10px}
-.preview-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.preview-opt{padding:8px 10px;border:1px solid #e2e7e3;border-radius:6px;background:#fff;font-size:14px}
-.preview-opt.correct{background:#edf7f1;border-color:#0b6b50;font-weight:600;color:#07503d}
-.passage-box{padding:12px 14px;background:#f4f7f5;border-left:3px solid #0b6b50;border-radius:6px;margin:8px 0;font-size:14px;white-space:pre-wrap}
-.publish-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid #e2e7e3}
-.publish-bar button{width:auto;margin:0;padding:12px 24px}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef4f3;padding:14px;border-radius:8px;max-height:420px;overflow:auto}
-#message{color:#9a2525;min-height:20px}#reload{max-width:220px}
-.queue-row{display:flex;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid #e2e7e3}.queue-row span{flex:1}.queue-row button{width:auto;margin:0;background:#fff;border:1px solid #b8cfc1;color:#0b6b50}
-.pdf-row{display:flex;align-items:center;gap:12px;margin:10px 0}.pdf-row a{flex:1}.pdf-row button{width:auto;margin:0}
-.image-tools{display:flex;gap:10px}.image-tools button{margin:0}.image-preview{max-height:460px;overflow:auto;background:#f6f8f6;margin-top:12px;min-height:160px;display:grid;place-items:center}.image-preview img{max-width:100%;max-height:400px;object-fit:contain}.image-preview img.zoomed{max-width:none;max-height:none;width:150%}
-#ocr-text{min-height:220px}#ocr-panel input[type=checkbox]{width:20px;vertical-align:middle}#ocr-error{color:#9a2525}#ocr-files-list button{width:auto;margin:6px;background:#fff;color:#0b6b50;border:1px solid #b8cfc1}
-details{margin-top:18px}summary{cursor:pointer;color:#0b6b50;font-weight:600;padding:8px 0}
-@media(max-width:760px){header{padding:16px;gap:14px;flex-wrap:wrap}header nav{order:3;flex-basis:100%;gap:14px;flex-wrap:wrap}main{padding:18px 14px}.grid,.grid-3,.preview-opts{grid-template-columns:1fr}.publish-bar button{width:100%}}
-[hidden]{display:none!important}
+:root{color-scheme:light;font-family:"Be Vietnam Pro",system-ui,sans-serif;color:#1d2621;background:#f7f9f7}
+body{margin:0}*,*::before,*::after{box-sizing:border-box}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 24px;background:#fff;border-bottom:1px solid #e3e8e5}
+header a{color:#0f5c43;text-decoration:none;font-weight:600}
+.brand{font-size:20px;font-weight:800;letter-spacing:-.02em}
+nav{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+nav a[aria-current=page]{border-bottom:2px solid #0b6b50;padding-bottom:4px;color:#0b6b50}
+main{max-width:980px;margin:28px auto;padding:0 20px 64px}
+.eyebrow{color:#0b6b50;font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 8px}
+h1{font-size:28px;margin:6px 0 8px}h2{font-size:19px;margin:0 0 12px}h3{font-size:15px;margin:14px 0 8px}
+.muted{color:#526158;font-size:14px;margin:4px 0 14px}
+section.card{background:#fff;border:1px solid #dfe6e1;border-radius:14px;padding:22px;margin:16px 0;box-shadow:0 1px 2px rgba(16,40,28,.03)}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
+input,select,textarea,button{font:inherit;border-radius:10px}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid #c9d4ce;background:#fff;color:#1d2621}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #0b6b50;outline-offset:2px}
+button{min-height:42px;padding:10px 18px;border:0;background:#0b6b50;color:#fff;font-weight:600;cursor:pointer}
+button:hover:not(:disabled){background:#08553f}
+button:disabled{opacity:.48;cursor:not-allowed}
+button.secondary{background:#fff;color:#0b6b50;border:1px solid #c6d5ce}
+button.secondary:hover:not(:disabled){background:#eef5f1}
+.mode-tabs{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}
+.mode-tab{background:#fff;color:#233129;border:1px solid #cfd9d3;padding:10px 16px;border-radius:10px;font-weight:600}
+.mode-tab[aria-selected="true"]{background:#0b6b50;color:#fff;border-color:#0b6b50}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.split-upload{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+.drop-box{border:1.5px dashed #b9ccc2;border-radius:12px;padding:16px;background:#fafcfb}
+.drop-box h3{margin:0 0 4px;font-size:15px;color:#0b6b50}
+.drop-box p{margin:0 0 10px;font-size:13px;color:#526158}
+.hint-error{color:#9d231b;background:#fef2f2;border:1px solid #f5c6c2;border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0 0}
+.ok-banner{color:#0f5132;background:#ebf7f0;border:1px solid #b6dfc8;border-radius:10px;padding:12px 14px;font-size:14px}
+.warn-banner{color:#7c4a03;background:#fff8e6;border:1px solid #f2d493;border-radius:10px;padding:10px 14px;font-size:13px;margin:10px 0}
+.summary-bar{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 14px}
+.pill{background:#edf6f1;color:#0b5d45;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.progress-wrap{margin-top:12px}
+.progress-track{height:8px;background:#e5ece8;border-radius:999px;overflow:hidden;margin-top:6px}
+.progress-fill{height:100%;background:#0b6b50;width:0%;transition:width .25s ease}
+.preview-card{border:1px solid #e1e8e4;border-radius:12px;padding:14px 16px;margin:10px 0;background:#fcfdfc}
+.preview-q-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px}
+.preview-q-head strong{font-size:14px;line-height:1.45}
+.preview-q-head select{width:auto;min-width:110px;padding:6px 10px;font-size:13px;font-weight:700;color:#0b6b50}
+.preview-opts{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));font-size:13.5px}
+.preview-opt{padding:7px 10px;border-radius:8px;border:1px solid #e2e8e4;background:#fff;overflow-wrap:anywhere}
+.preview-opt.correct{border-color:#0b6b50;background:#ebf7f0;font-weight:600;color:#0b563f}
+.passage-box{background:#f3f7f5;border-left:3px solid #0b6b50;padding:10px 14px;border-radius:6px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;margin:8px 0}
+.publish-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid #e3e8e5}
+details summary{cursor:pointer;font-weight:600;color:#0b6b50;font-size:14px}
+.notice{background:#eef6f1;border:1px solid #cde2d6;border-radius:10px;padding:12px 14px;font-size:14px;color:#1b4332;margin:12px 0}
+#message{color:#9d231b;font-weight:600;margin:8px 0}
+dialog{border:1px solid #d5ded9;border-radius:14px;padding:24px;max-width:360px}
+dialog::backdrop{background:rgba(16,32,24,.35)}
+@media(max-width:720px){
+  header{flex-wrap:wrap;padding:12px 16px}
+  main{padding:0 14px 48px}
+  .split-upload{grid-template-columns:1fr}
+  .preview-opts{grid-template-columns:1fr}
+  .preview-q-head{flex-direction:column}
+}
 </style>
-<header><a class="brand" href="/">▣ TestTap.</a><nav aria-label="Điều hướng chính"><a href="/">Thư viện đề</a><a href="/history">Lịch sử</a><a href="/progress">Tiến bộ</a><a href="/admin/crawl" aria-current="page">Crawl dữ liệu</a></nav><button id="account-open" type="button">Tài khoản admin</button></header>
-<dialog id="account-dialog"><h2>Tài khoản admin</h2><p>Quản trị viên · Phiên được kiểm tra phía server</p><p><a href="/history">Lịch sử làm bài</a></p><p><a href="/progress">Tiến bộ của tôi</a></p><form method="dialog"><button>Đóng</button></form></dialog>
+
+<header>
+  <a class="brand" href="/">▣ TestTap.</a>
+  <nav aria-label="Điều hướng chính">
+    <a href="/">Thư viện đề</a>
+    <a href="/history">Lịch sử</a>
+    <a href="/progress">Tiến bộ</a>
+    <a href="/admin/crawl" aria-current="page">Crawl dữ liệu</a>
+  </nav>
+  <button id="account-open" type="button" class="secondary">Tài khoản admin</button>
+</header>
+
+<dialog id="account-dialog">
+  <h2>Tài khoản quản trị</h2>
+  <p class="muted">Đã xác thực bằng phiên quản trị Google. Mọi thao tác xuất bản đều được ghi nhật ký kiểm duyệt.</p>
+  <form method="dialog"><button type="submit">Đóng</button></form>
+</dialog>
+
 <main id="main">
-<p class="eyebrow">QUẢN TRỊ / NHẬP ĐỀ NHANH</p>
-<a href="/">Về thư viện đề</a>
-<h1>Nhập &amp; xuất bản đề thi</h1>
-<p class="muted">Chỉ 2 bước: nhập đường dẫn trang chính thống (hoặc tải riêng ảnh đề + ảnh đáp án) → xem trước → bấm xuất bản ngay.</p>
-<p id="admin-session" class="admin-session">Quản trị viên · Đã đăng nhập bằng Google</p>
-<p id="auth-action" hidden><a href="/login?next=/admin/crawl">Đăng nhập lại bằng Google</a> · <a href="/">Về thư viện đề</a></p>
-<button id="reload" hidden>Thử tải lại</button>
-<p id="message" role="status" aria-live="polite"></p>
+  <p class="eyebrow">Quản trị / Nhập đề nhanh</p>
+  <a href="/">Về thư viện đề</a>
+  <h1>Nhập &amp; xuất bản đề thi</h1>
+  <p class="muted">Chỉ 2 bước: chọn đường dẫn trang chính thống (hoặc tải riêng ảnh đề + ảnh đáp án) → xem trước → bấm xuất bản ngay.</p>
+  <p class="notice" id="admin-session">Quản trị viên · Đã đăng nhập bằng Google</p>
+  <p id="message" role="alert" aria-live="polite"></p>
+  <p id="auth-action" hidden><a href="/login?next=/admin/crawl">Đăng nhập lại bằng Google</a> · <a href="/">Về thư viện đề</a></p>
+  <button id="reload" type="button" hidden class="secondary">Thử tải lại dữ liệu</button>
 
-<div id="workspace" hidden>
-  <!-- STREAMLINED 2-CLICK WORKFLOW -->
-  <section id="quick-import-panel">
-    <h2>Bước 1 · Chọn nguồn đề thi</h2>
-    <div class="mode-tabs" role="tablist" aria-label="Chế độ nhập đề">
-      <button type="button" id="tab-url" role="tab" aria-selected="true">Từ đường dẫn chính thống</button>
-      <button type="button" id="tab-images" role="tab" aria-selected="false">Tải ảnh đề &amp; ảnh đáp án</button>
-    </div>
+  <div id="workspace" hidden>
+    <!-- BƯỚC 1: CHỌN NGUỒN (URL CHÍNH THỐNG HOẶC ẢNH ĐỀ + ẢNH ĐÁP ÁN) -->
+    <section class="card" id="quick-import-panel">
+      <h2>Bước 1 · Chọn nguồn đề thi</h2>
+      <div class="mode-tabs" role="tablist" aria-label="Cách nhập đề">
+        <button type="button" role="tab" id="tab-url" class="mode-tab" aria-selected="true">Từ đường dẫn chính thống</button>
+        <button type="button" role="tab" id="tab-images" class="mode-tab" aria-selected="false">Tải ảnh đề &amp; ảnh đáp án</button>
+      </div>
 
-    <div id="quick-url-panel">
-      <label for="quick-url-preset">Trang web chính thống hỗ trợ crawl tự động</label>
-      <select id="quick-url-preset"></select>
-      <p id="quick-url-hosts" class="muted" style="margin:6px 0 0;font-size:13px"></p>
-      <div class="grid-3">
-        <div>
-          <label for="quick-url">Đường dẫn bài viết đề thi</label>
-          <input id="quick-url" type="url" placeholder="https://xaydungchinhsach.chinhphu.vn/..." maxlength="2000">
+      <!-- TAB 1: URL CHÍNH THỐNG -->
+      <div id="quick-url-panel">
+        <label for="quick-url-preset">Trang web chính thống hỗ trợ crawl tự động</label>
+        <select id="quick-url-preset"></select>
+        <p class="muted" id="quick-url-hosts" style="margin:6px 0 10px;font-size:12.5px"></p>
+
+        <div class="grid" style="grid-template-columns:2fr 1fr auto;align-items:end">
+          <div>
+            <label for="quick-url">Đường dẫn bài viết đề thi</label>
+            <input id="quick-url" type="url" placeholder="Chọn ở danh sách trên hoặc dán URL trang hỗ trợ...">
+          </div>
+          <div>
+            <label for="quick-url-code">Mã đề (tuỳ chọn)</label>
+            <input id="quick-url-code" type="text" maxlength="32" placeholder="Tự nhận diện (vd: MH-2025)">
+          </div>
+          <div>
+            <button type="button" id="quick-url-submit" disabled>Phân tích &amp; Xem trước</button>
+          </div>
         </div>
-        <div>
-          <label for="quick-url-code">Mã đề (tuỳ chọn)</label>
-          <input id="quick-url-code" type="text" placeholder="Tự nhận diện (vd: 1116)" maxlength="32">
+        <p id="quick-url-error" class="hint-error" hidden role="alert"></p>
+      </div>
+
+      <!-- TAB 2: TẢI ẢNH ĐỀ & ẢNH ĐÁP ÁN TÁCH RIÊNG -->
+      <div id="quick-images-panel" hidden>
+        <div class="split-upload">
+          <div class="drop-box">
+            <h3>1. Ảnh chụp trang đề thi (bắt buộc)</h3>
+            <p>Chọn 1 hoặc nhiều ảnh (PNG/JPEG/WebP) theo đúng thứ tự trang 1 → 4, hoặc file PDF đề.</p>
+            <label for="quick-exam-files">Chọn ảnh / PDF đề thi</label>
+            <input id="quick-exam-files" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple>
+          </div>
+          <div class="drop-box">
+            <h3>2. Ảnh / PDF bảng đáp án (tách riêng)</h3>
+            <p>Chọn ảnh chụp bảng đáp án hoặc file PDF đáp án chính thức để hệ thống tự ghép đáp án.</p>
+            <label for="quick-answer-files">Chọn ảnh / PDF đáp án</label>
+            <input id="quick-answer-files" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple>
+          </div>
         </div>
-        <div style="display:flex;align-items:end">
-          <button type="button" id="quick-url-submit" disabled>Phân tích &amp; Xem trước</button>
+        <div class="grid" style="margin-top:12px">
+          <div>
+            <label for="quick-img-title">Tiêu đề đề (tuỳ chọn)</label>
+            <input id="quick-img-title" type="text" maxlength="200" placeholder="vd: Đề tham khảo THPT 2025 — Tiếng Anh">
+          </div>
+          <div>
+            <label for="quick-img-code">Mã đề (tuỳ chọn)</label>
+            <input id="quick-img-code" type="text" maxlength="32" placeholder="Tự nhận diện (vd: MH-2025)">
+          </div>
+          <div>
+            <label for="quick-img-minutes">Thời gian (phút, tự động nếu trống)</label>
+            <input id="quick-img-minutes" type="number" min="1" max="240" placeholder="50 hoặc 60">
+          </div>
+        </div>
+        <div style="margin-top:14px">
+          <button type="button" id="quick-img-submit" disabled style="width:100%">Phân tích &amp; Xem trước</button>
         </div>
       </div>
-      <p id="quick-url-error" class="err-banner" hidden role="alert"></p>
-    </div>
 
-    <div id="quick-images-panel" hidden>
+      <div id="quick-progress-wrap" class="progress-wrap" hidden>
+        <p id="quick-status" class="muted" role="status" aria-live="polite" style="margin:0"></p>
+        <div class="progress-track"><div id="quick-progress-fill" class="progress-fill"></div></div>
+      </div>
+    </section>
+
+    <!-- BƯỚC 2: XEM TRƯỚC TRỰC QUAN & XUẤT BẢN NGAY -->
+    <section class="card" id="quick-preview" hidden>
+      <h2>Bước 2 · Xem trước &amp; Xuất bản đề ngay</h2>
+      <div class="summary-bar" id="preview-pills"></div>
+      <div id="preview-warnings" class="warn-banner" hidden></div>
+
       <div class="grid">
-        <div class="upload-box">
-          <strong>1. Ảnh chụp trang đề thi (bắt buộc)</strong>
-          <small class="muted">Chọn 1 hoặc nhiều ảnh (PNG/JPEG/WebP) theo đúng thứ tự trang 1 → 4, hoặc file PDF đề.</small>
-          <label for="quick-exam-files" style="margin-top:8px">Chọn ảnh / PDF đề thi</label>
-          <input id="quick-exam-files" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple>
-        </div>
-        <div class="upload-box">
-          <strong>2. Ảnh / PDF bảng đáp án (tách riêng)</strong>
-          <small class="muted">Chọn ảnh chụp bảng đáp án hoặc file PDF đáp án chính thức để hệ thống tự ghép đáp án.</small>
-          <label for="quick-answer-files" style="margin-top:8px">Chọn ảnh / PDF đáp án</label>
-          <input id="quick-answer-files" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple>
-        </div>
-      </div>
-      <div class="grid-3">
         <div>
-          <label for="quick-img-title">Tiêu đề đề (tuỳ chọn)</label>
-          <input id="quick-img-title" type="text" placeholder="VD: THPT 2026 — Tiếng Anh — Mã đề 1116" maxlength="200">
+          <label for="preview-title">Tiêu đề hiển thị trên thư viện</label>
+          <input id="preview-title" type="text">
         </div>
         <div>
-          <label for="quick-img-code">Mã đề (tuỳ chọn)</label>
-          <input id="quick-img-code" type="text" placeholder="VD: 1116" maxlength="32">
+          <label for="preview-code">Mã đề</label>
+          <input id="preview-code" type="text">
         </div>
         <div>
-          <label for="quick-img-minutes">Thời gian (phút, tự động nếu trống)</label>
-          <input id="quick-img-minutes" type="number" min="5" max="180" placeholder="50 hoặc 60">
+          <label for="preview-minutes">Thời gian làm bài (phút)</label>
+          <input id="preview-minutes" type="number" min="1" max="240">
         </div>
       </div>
-      <button type="button" id="quick-img-submit" disabled>Phân tích &amp; Xem trước</button>
-    </div>
 
-    <p id="quick-status" class="muted" role="status" aria-live="polite" style="margin-top:12px"></p>
-  </section>
+      <div id="preview-passages"></div>
+      <div id="preview-questions"></div>
 
-  <!-- STEP 2: VISUAL PREVIEW & 1-CLICK PUBLISH -->
-  <section id="quick-preview" hidden>
-    <h2>Bước 2 · Xem trước &amp; Xuất bản đề ngay</h2>
-    <div id="preview-pills" class="pill-row"></div>
-    <div id="preview-warnings" class="notice" hidden></div>
+      <details style="margin-top:14px">
+        <summary>Xem / chỉnh sửa JSON thô (tuỳ chọn)</summary>
+        <textarea id="preview-raw-json" spellcheck="false" style="min-height:220px;margin-top:8px"></textarea>
+      </details>
 
-    <div class="grid-3">
-      <div>
-        <label for="preview-title">Tiêu đề hiển thị trên thư viện</label>
-        <input id="preview-title" type="text">
+      <div class="publish-bar">
+        <button type="button" id="quick-publish-btn">Xuất bản đề ngay</button>
+        <span id="quick-publish-feedback" role="status" aria-live="polite"></span>
       </div>
-      <div>
-        <label for="preview-code">Mã đề</label>
-        <input id="preview-code" type="text">
-      </div>
-      <div>
-        <label for="preview-minutes">Thời gian làm bài (phút)</label>
-        <input id="preview-minutes" type="number" min="1" max="240">
-      </div>
-    </div>
-
-    <div id="preview-passages"></div>
-    <div id="preview-questions"></div>
-
-    <details>
-      <summary>Chỉnh sửa JSON thô (tuỳ chọn)</summary>
-      <textarea id="preview-raw-json" spellcheck="false" style="min-height:220px;margin-top:8px"></textarea>
-    </details>
-
-    <div class="publish-bar">
-      <button type="button" id="quick-publish-btn">Xuất bản đề ngay</button>
-      <span id="quick-publish-feedback" role="status" aria-live="polite"></span>
-    </div>
-  </section>
-
-  <!-- LEGACY ADVANCED TOOLS (COLLAPSED BY DEFAULT, PRESERVED FOR POWER USERS & COMPATIBILITY) -->
-  <details id="advanced-tools">
-    <summary>Công cụ nâng cao (Hàng đợi worker, OCR từng trang, nhập JSON thủ công)</summary>
-    <div class="workspace-tabs" style="margin:12px 0"><a href="#crawl-panel">Crawl hàng đợi</a> · <a href="#queue-panel">Hàng đợi</a> · <a href="#ocr-panel">OCR thủ công</a> · <a href="#publish-panel">Xuất bản JSON</a></div>
-    <section id="crawl-panel"><h2>Tạo tác vụ crawl (hàng đợi)</h2><form id="crawl">
-    <div class="grid"><div><label for="source">Nguồn đề</label><select id="source" required></select></div><div><label for="command">Thao tác</label><select id="command"><option value="discover">Tìm liên kết PDF</option><option value="ingest">Nhập cặp PDF để duyệt</option><option value="site_import">Crawl website riêng → OCR → bản nháp</option></select></div></div>
-    <p id="source-note" class="muted"></p><button type="button" id="use-source-page" class="secondary">Dùng URL mẫu của nguồn</button>
-    <label for="page-url">URL trang cần crawl</label><input id="page-url" type="url" required maxlength="2000" placeholder="https://nguon-da-chon/trang-de-thi">
-    <div id="ingest" hidden>
-    <label for="exam-url">URL PDF đề</label><input id="exam-url" type="url">
-    <label for="answer-url">URL PDF đáp án cùng mã đề</label><input id="answer-url" type="url">
-    <label for="count">Số câu dự kiến</label><input id="count" type="number" min="1" max="200">
-    <label for="metadata">Thông tin đề (JSON theo contract)</label><textarea id="metadata" spellcheck="false"></textarea>
-    </div><button id="submit" type="submit">Đưa vào hàng đợi</button></form></section>
-    <section id="queue-panel"><h2>Tiến độ và hàng đợi</h2><p id="queue-count" role="status"></p><div class="grid"><label>Tìm tác vụ<input id="job-search" type="search" placeholder="Tên nguồn hoặc mã tác vụ"></label><label>Trạng thái<select id="job-filter"><option value="">Tất cả</option><option value="queued">Chờ worker</option><option value="running">Đang chạy</option><option value="needs_review">Cần kiểm duyệt</option><option value="discovered">Đã tìm liên kết</option><option value="failed">Thất bại</option><option value="partial_failed">Lỗi một phần</option></select></label></div><div id="queue-list"></div><button id="refresh" class="secondary">Tải lại trạng thái</button><label for="jobs">Tác vụ gần đây</label><select id="jobs"></select><p id="job-progress" role="status"></p><div id="pdf-results"></div><details><summary>Chi tiết kỹ thuật</summary><pre id="detail" aria-live="polite">Chưa có tác vụ.</pre></details></section>
-    <section id="ocr-panel"><h2>Hình ảnh / PDF scan → văn bản (thủ công)</h2><p class="notice" id="ocr-capability">Đang kiểm tra OCR local…</p><label for="ocr-files">Tối đa 10 file PNG/JPEG/WebP/PDF</label><input id="ocr-files" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple><p id="ocr-error" role="alert"></p><button id="ocr-upload" disabled>Đưa vào hàng đợi OCR</button><button id="ocr-retry" disabled class="secondary">Thử lại trang lỗi</button><button id="ocr-refresh" class="secondary">Tải lại tác vụ OCR</button><label for="ocr-jobs">Tác vụ OCR</label><select id="ocr-jobs"></select><p id="ocr-progress" role="status"></p><div id="ocr-files-list"></div><div class="grid compare"><div><h3>Ảnh gốc</h3><div class="image-tools"><button id="rotate" type="button" disabled class="secondary">Xoay 90°</button><button id="zoom" type="button" disabled class="secondary">Phóng to / thu nhỏ</button></div><div class="image-preview"><img id="ocr-image" alt="Trang gốc để đối chiếu" hidden></div></div><div><h3>Văn bản OCR gốc</h3><pre id="ocr-original"></pre><label for="ocr-text">Văn bản chỉnh sửa</label><textarea id="ocr-text" disabled></textarea><label><input id="ocr-confirmed" type="checkbox" disabled> Đã đối chiếu trang này</label><button id="ocr-save" disabled>Lưu bản nháp trang</button></div></div><button id="ocr-txt" disabled class="secondary">Tải TXT UTF-8</button><button id="ocr-review" disabled>Chuyển bản nháp văn bản sang kiểm duyệt</button></section>
-    <section id="site-draft" hidden><h2>Chuẩn hóa &amp; xuất bản đề từ website</h2><pre id="site-provenance"></pre><details><summary>Nội dung HTML đã trích xuất</summary><pre id="site-extracted"></pre></details><label for="site-json">JSON đề thi</label><textarea id="site-json" spellcheck="false"></textarea><label for="site-answer-reference">URL nguồn đối chiếu đáp án</label><input id="site-answer-reference" type="url"><label for="site-verification">Ghi chú đối chiếu</label><textarea id="site-verification"></textarea><div class="grid"><div><label for="site-source-kind">Loại nguồn</label><select id="site-source-kind"><option value="permission_granted">permission_granted</option><option value="licensed">licensed</option><option value="original">original</option></select></div><div><label for="site-rights">Ghi chú nguồn</label><input id="site-rights" type="text" maxlength="4000"></div></div><button id="site-save" disabled>Lưu JSON bản nháp</button><button id="site-review" disabled class="secondary">Chuyển kiểm duyệt</button><button id="site-publish" disabled>Duyệt &amp; Xuất bản lên thư viện</button><p id="site-feedback" role="status" aria-live="polite"></p></section>
-    <section id="publish-panel"><h2>Xuất bản đề JSON trực tiếp</h2><form id="publish-form"><label for="publish-file">Chọn file JSON</label><input id="publish-file" type="file" accept="application/json,.json"><label for="publish-json">Nội dung JSON</label><textarea id="publish-json" spellcheck="false" required></textarea><div class="grid"><div><label for="publish-rights">Ghi chú nguồn (tuỳ chọn)</label><input id="publish-rights" type="text" maxlength="4000"></div><div><label for="publish-notes">Ghi chú đối chiếu (tuỳ chọn)</label><input id="publish-notes" type="text" maxlength="4000"></div></div><label><input id="publish-confirmed" type="checkbox" checked style="width:20px;vertical-align:middle"> Xác nhận xuất bản đề này</label><button id="publish-submit" type="submit">Xuất bản lên thư viện</button><p id="publish-feedback" role="status" aria-live="polite"></p></form></section>
-  </details>
-</div>
+    </section>
+  </div>
 </main>
-<script>
-const el=id=>document.getElementById(id);
-let catalog=[],supportedSources=[],jobs=[],authorized=false,busy=false,previewPkg=null;
-el('account-open').onclick=()=>el('account-dialog').showModal();
-const labels={queued:'Chờ worker',running:'Đang chạy',discovered:'Đã tìm liên kết',needs_review:'Cần đối chiếu',partial_failed:'Lỗi một phần',failed:'Thất bại'};
 
-async function api(path,body){
- const response=await fetch('/api/admin/crawl/'+path,{method:body?'POST':'GET',credentials:'same-origin',headers:body?{'Content-Type':'application/json'}:{},...(body?{body:JSON.stringify(body)}:{})});
- const data=await response.json().catch(()=>({}));
- if(response.status===401||response.status===403){deny(response.status,data.detail);throw new Error(data.detail||'Không có quyền.');}
- if(!response.ok)throw new Error(data.detail||`Lỗi HTTP ${response.status}`);
- return data;
+<script>
+const el = id => document.getElementById(id);
+const CHUNK_BYTES = 500 * 1024;
+let supportedSources = [], authorized = false, busy = false, previewPkg = null;
+
+el('account-open').onclick = () => el('account-dialog').showModal();
+
+async function api(path, body) {
+  const response = await fetch('/api/admin/crawl/' + path, {
+    method: body !== undefined ? 'POST' : 'GET',
+    credentials: 'same-origin',
+    headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401 || response.status === 403) {
+    deny(response.status, data.detail || data.message);
+    throw new Error(data.detail || data.message || 'Không có quyền quản trị.');
+  }
+  if (!response.ok) {
+    throw new Error(data.detail || data.message || `Lỗi HTTP ${response.status}`);
+  }
+  return data;
 }
-function deny(status,detail){
- authorized=false;previewPkg=null;try{el('account-dialog').close();}catch{}
- el('workspace').hidden=true;el('admin-session').hidden=true;el('reload').hidden=true;el('auth-action').hidden=false;
- el('detail').textContent='';el('ocr-files').value='';catalog=[];jobs=[];
- el('message').textContent=detail||(status===401?'Phiên đăng nhập đã hết hạn.':'Tài khoản không có quyền quản trị.');
- clearImages();
+
+function clearState() {
+  previewPkg = null;
+  el('quick-preview').hidden = true;
+  el('preview-raw-json').value = '';
+  el('quick-publish-feedback').textContent = '';
+  el('quick-exam-files').value = '';
+  el('quick-answer-files').value = '';
+  el('quick-url-submit').disabled = true;
+  el('quick-img-submit').disabled = true;
+  setProgress('', 0, false);
 }
-function setBusy(state,btn){busy=state;if(btn)btn.disabled=state;}
-async function act(btn,fn){if(busy)return;setBusy(true,btn);try{el('message').textContent='';await fn();}catch(error){el('message').textContent=error.message;if(authorized===false&&el('auth-action').hidden){el('reload').hidden=false;}}finally{setBusy(false,btn);validateQuickUrl();validateQuickImages();capacity();}}
+
+function deny(status, detail) {
+  authorized = false;
+  try { el('account-dialog').close(); } catch {}
+  el('workspace').hidden = true;
+  el('admin-session').hidden = true;
+  el('reload').hidden = true;
+  el('auth-action').hidden = false;
+  el('message').textContent = detail || (status === 401 ? 'Phiên đăng nhập đã hết hạn.' : 'Tài khoản không có quyền quản trị.');
+  clearState();
+}
+
+function setProgress(text, percent, visible = true) {
+  el('quick-progress-wrap').hidden = !visible;
+  el('quick-status').textContent = text || '';
+  el('quick-progress-fill').style.width = `${Math.max(0, Math.min(100, percent || 0))}%`;
+}
+
+function setBusy(state, btn) {
+  busy = state;
+  if (btn) btn.disabled = state;
+  el('quick-url-submit').disabled = state || !validateQuickUrl();
+  el('quick-img-submit').disabled = state || !authorized || !(el('quick-exam-files').files || []).length;
+}
+
+async function act(btn, fn) {
+  if (busy) return;
+  setBusy(true, btn);
+  try {
+    el('message').textContent = '';
+    await fn();
+  } catch (error) {
+    el('message').textContent = error.message;
+    if (!authorized && el('auth-action').hidden) {
+      el('reload').hidden = false;
+    }
+  } finally {
+    setBusy(false, btn);
+    validateQuickUrl();
+    validateQuickImages();
+  }
+}
 
 // --- Mode tabs (URL vs Images) ---
-function switchMode(mode){
- const isUrl=mode==='url';
- el('tab-url').setAttribute('aria-selected',String(isUrl));
- el('tab-images').setAttribute('aria-selected',String(!isUrl));
- el('quick-url-panel').hidden=!isUrl;
- el('quick-images-panel').hidden=isUrl;
- el('quick-status').textContent='';
+function switchMode(mode) {
+  const isUrl = mode === 'url';
+  el('tab-url').setAttribute('aria-selected', String(isUrl));
+  el('tab-images').setAttribute('aria-selected', String(!isUrl));
+  el('quick-url-panel').hidden = !isUrl;
+  el('quick-images-panel').hidden = isUrl;
+  setProgress('', 0, false);
 }
-el('tab-url').onclick=()=>switchMode('url');
-el('tab-images').onclick=()=>switchMode('images');
+el('tab-url').onclick = () => switchMode('url');
+el('tab-images').onclick = () => switchMode('images');
 
 // --- Supported URL validation ---
-function allowedUrlHosts(){
- return new Set(supportedSources.flatMap(s=>s.allowed_hosts||[]).filter(h=>!h.includes('cdn')&&!h.startsWith('media.')));
+function allowedUrlHosts() {
+  return new Set(
+    supportedSources
+      .flatMap(s => s.allowed_hosts || [])
+      .filter(h => !h.includes('cdn') && !h.startsWith('media.'))
+  );
 }
-function validateQuickUrl(){
- const raw=el('quick-url').value.trim();
- const errEl=el('quick-url-error');
- if(!raw){errEl.hidden=true;el('quick-url-submit').disabled=true;return false;}
- try{
-  const parsed=new URL(raw);
-  const hosts=allowedUrlHosts();
-  if(parsed.protocol!=='https:'||!hosts.has(parsed.hostname)){
-   errEl.textContent=`URL không phù hợp để crawl. Chỉ hỗ trợ các trang chính thống: ${[...hosts].join(', ')}.`;
-   errEl.hidden=false;el('quick-url-submit').disabled=true;return false;
+
+function validateQuickUrl() {
+  const raw = el('quick-url').value.trim();
+  const errEl = el('quick-url-error');
+  if (!raw) {
+    errEl.hidden = true;
+    el('quick-url-submit').disabled = true;
+    return false;
   }
-  errEl.hidden=true;el('quick-url-submit').disabled=!authorized||busy;return true;
- }catch{
-  errEl.textContent='Đường dẫn URL không hợp lệ.';errEl.hidden=false;el('quick-url-submit').disabled=true;return false;
- }
+  try {
+    const parsed = new URL(raw);
+    const hosts = allowedUrlHosts();
+    if (parsed.protocol !== 'https:' || !hosts.has(parsed.hostname)) {
+      errEl.textContent = `URL không phù hợp để crawl. Chỉ hỗ trợ các trang chính thống: ${[...hosts].join(', ')}.`;
+      errEl.hidden = false;
+      el('quick-url-submit').disabled = true;
+      return false;
+    }
+    errEl.hidden = true;
+    el('quick-url-submit').disabled = !authorized || busy;
+    return true;
+  } catch {
+    errEl.textContent = 'Đường dẫn URL không hợp lệ.';
+    errEl.hidden = false;
+    el('quick-url-submit').disabled = true;
+    return false;
+  }
 }
-el('quick-url').oninput=validateQuickUrl;
-el('quick-url-preset').onchange=()=>{
- const item=supportedSources.find(s=>s.id===el('quick-url-preset').value);
- if(item&&item.seed_urls&&item.seed_urls[0]){el('quick-url').value=item.seed_urls[0];validateQuickUrl();}
+el('quick-url').oninput = validateQuickUrl;
+el('quick-url-preset').onchange = () => {
+  const item = supportedSources.find(s => s.id === el('quick-url-preset').value);
+  if (item && item.seed_urls && item.seed_urls[0]) {
+    el('quick-url').value = item.seed_urls[0];
+    validateQuickUrl();
+  }
 };
 
-function validateQuickImages(){
- const hasExam=(el('quick-exam-files').files||[]).length>0;
- el('quick-img-submit').disabled=!authorized||busy||!hasExam;
+function validateQuickImages() {
+  const hasExam = (el('quick-exam-files').files || []).length > 0;
+  el('quick-img-submit').disabled = !authorized || busy || !hasExam;
 }
-el('quick-exam-files').onchange=validateQuickImages;
-el('quick-answer-files').onchange=validateQuickImages;
+el('quick-exam-files').onchange = validateQuickImages;
+el('quick-answer-files').onchange = validateQuickImages;
 
-async function encodeFiles(fileList){
- const out=[];
- for(const file of [...(fileList||[])]){
-  const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(file);});
-  out.push({data});
- }
- return out;
-}
-
-// --- Render Visual Preview ---
-function renderPreview(result){
- previewPkg=result.package;
- el('quick-preview').hidden=false;
- el('quick-publish-feedback').textContent='';
- el('preview-title').value=previewPkg.exam.title||'';
- el('preview-code').value=previewPkg.exam.exam_code||'';
- el('preview-minutes').value=Math.round((previewPkg.exam.duration_seconds||3000)/60);
-
- const s=result.summary||{};
- const pills=[
-  `${s.question_count||previewPkg.questions.length} câu hỏi`,
-  `Đã ghép ${s.answered_count??previewPkg.questions.length}/${s.question_count||previewPkg.questions.length} đáp án`,
-  `${(previewPkg.passages||[]).length} đoạn đọc`,
-  `${Math.round((previewPkg.exam.duration_seconds||3000)/60)} phút`
- ];
- el('preview-pills').replaceChildren(...pills.map(text=>{const span=document.createElement('span');span.className='pill';span.textContent=text;return span;}));
-
- const warnBox=el('preview-warnings');
- if(result.warnings&&result.warnings.length){warnBox.hidden=false;warnBox.textContent=result.warnings.join(' · ');}
- else{warnBox.hidden=true;warnBox.textContent='';}
-
- // Passages
- const pWrap=el('preview-passages');pWrap.replaceChildren();
- if((previewPkg.passages||[]).length){
-  const h=document.createElement('h3');h.textContent=`Đoạn đọc (${previewPkg.passages.length})`;pWrap.append(h);
-  for(const p of previewPkg.passages){
-   const box=document.createElement('div');box.className='passage-box';
-   box.textContent=`[${p.id.toUpperCase()}] ${p.text.slice(0,420)}${p.text.length>420?'…':''}`;
-   pWrap.append(box);
+function bytesToBase64(bytes) {
+  let bin = '';
+  const step = 0x8000;
+  for (let i = 0; i < bytes.length; i += step) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + step));
   }
- }
-
- // Questions with inline answer switcher
- const qWrap=el('preview-questions');qWrap.replaceChildren();
- const qh=document.createElement('h3');qh.textContent=`Xem trước câu hỏi (${previewPkg.questions.length} câu — chọn nhanh đáp án nếu cần sửa)`;qWrap.append(qh);
- previewPkg.questions.forEach((q,idx)=>{
-  const card=document.createElement('div');card.className='preview-card';
-  const head=document.createElement('div');head.className='preview-q-head';
-  const title=document.createElement('strong');title.textContent=`Câu ${idx+1}${q.passage_id?` (${q.passage_id.toUpperCase()})`:''}: ${q.stem}`;
-  const sel=document.createElement('select');sel.setAttribute('aria-label',`Đáp án câu ${idx+1}`);
-  for(const c of ['A','B','C','D']){const opt=new Option(`Đáp án: ${c}`,c,false,q.answer===c);sel.append(opt);}
-  const optsGrid=document.createElement('div');optsGrid.className='preview-opts';
-  const renderOpts=()=>{
-   optsGrid.replaceChildren(...q.options.map(o=>{
-    const d=document.createElement('div');d.className='preview-opt'+(o.id===q.answer?' correct':'');
-    d.textContent=`${o.id}. ${o.text}`;return d;
-   }));
-  };
-  sel.onchange=()=>{q.answer=sel.value;q.explanation.why_correct=`Đáp án chính thức: ${sel.value}.`;renderOpts();syncPreviewJson();};
-  renderOpts();head.append(title,sel);card.append(head,optsGrid);qWrap.append(card);
- });
- syncPreviewJson();
- el('quick-preview').scrollIntoView({behavior:'smooth',block:'start'});
+  return btoa(bin);
 }
-function syncPreviewJson(){
- if(!previewPkg)return;
- previewPkg.exam.title=el('preview-title').value.trim()||previewPkg.exam.title;
- previewPkg.exam.exam_code=el('preview-code').value.trim()||previewPkg.exam.exam_code;
- const mins=Math.max(1,Number(el('preview-minutes').value)||50);
- previewPkg.exam.duration_seconds=mins*60;
- el('preview-raw-json').value=JSON.stringify(previewPkg,null,2);
-}
-el('preview-title').oninput=syncPreviewJson;
-el('preview-code').oninput=syncPreviewJson;
-el('preview-minutes').oninput=syncPreviewJson;
 
-// --- Step 1 Actions ---
-el('quick-url-submit').onclick=()=>act(el('quick-url-submit'),async()=>{
- if(!validateQuickUrl())return;
- el('quick-status').textContent='Đang crawl trang chính thống, tách ảnh đề/đáp án và chạy OCR… (có thể mất 15–45 giây)';
- const res=await api('analyze-url',{url:el('quick-url').value.trim(),exam_code:el('quick-url-code').value.trim()});
- el('quick-status').textContent=`Phân tích xong (${res.summary.question_count} câu). Kiểm tra bản xem trước bên dưới rồi bấm Xuất bản đề ngay.`;
- renderPreview(res);
+async function uploadGroupChunked(sessionId, role, files, label, startPct, endPct) {
+  const list = [...(files || [])];
+  for (let fi = 0; fi < list.length; fi++) {
+    const file = list[fi];
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const totalChunks = Math.max(1, Math.ceil(buf.length / CHUNK_BYTES));
+    for (let ci = 0; ci < totalChunks; ci++) {
+      const slice = buf.subarray(ci * CHUNK_BYTES, (ci + 1) * CHUNK_BYTES);
+      const frac = (fi + (ci + 1) / totalChunks) / Math.max(1, list.length);
+      setProgress(`Đang tải ${label} ${fi + 1}/${list.length}…`, startPct + Math.round(frac * (endPct - startPct)));
+      await api(`analyze-sessions/${sessionId}/chunks`, {
+        role,
+        file_index: fi,
+        chunk_index: ci,
+        data: bytesToBase64(slice),
+      });
+    }
+  }
+}
+
+async function pollAnalyzeTask(taskId) {
+  const deadline = Date.now() + 180000;
+  while (Date.now() < deadline) {
+    const task = await api(`analyze-tasks/${taskId}`);
+    setProgress(task.stage || 'Đang phân tích đề thi…', task.progress || 10);
+    if (task.status === 'done' && task.result) {
+      return task.result;
+    }
+    if (task.status === 'failed') {
+      throw new Error(task.error || 'Phân tích đề thất bại.');
+    }
+    await new Promise(resolve => setTimeout(resolve, 1200));
+  }
+  throw new Error('Quá thời gian chờ phân tích đề (180 giây). Vui lòng thử lại.');
+}
+
+// --- Render Visual Preview (Bước 2) ---
+function renderPreview(result) {
+  previewPkg = result.package;
+  el('quick-preview').hidden = false;
+  el('quick-publish-feedback').textContent = '';
+  el('quick-publish-feedback').className = '';
+  el('preview-title').value = previewPkg.exam.title || '';
+  el('preview-code').value = previewPkg.exam.exam_code || '';
+  el('preview-minutes').value = Math.round((previewPkg.exam.duration_seconds || 3000) / 60);
+
+  const s = result.summary || {};
+  const pills = [
+    `${s.question_count || previewPkg.questions.length} câu hỏi`,
+    `Đã ghép ${s.answered_count ?? previewPkg.questions.length}/${s.question_count || previewPkg.questions.length} đáp án`,
+    `${(previewPkg.passages || []).length} đoạn đọc`,
+    `${Math.round((previewPkg.exam.duration_seconds || 3000) / 60)} phút`,
+  ];
+  el('preview-pills').replaceChildren(
+    ...pills.map(text => {
+      const span = document.createElement('span');
+      span.className = 'pill';
+      span.textContent = text;
+      return span;
+    })
+  );
+
+  const warnBox = el('preview-warnings');
+  if (result.warnings && result.warnings.length) {
+    warnBox.hidden = false;
+    warnBox.textContent = result.warnings.join(' · ');
+  } else {
+    warnBox.hidden = true;
+    warnBox.textContent = '';
+  }
+
+  const pWrap = el('preview-passages');
+  pWrap.replaceChildren();
+  if ((previewPkg.passages || []).length) {
+    const h = document.createElement('h3');
+    h.textContent = `Đoạn đọc (${previewPkg.passages.length})`;
+    pWrap.append(h);
+    for (const p of previewPkg.passages) {
+      const box = document.createElement('div');
+      box.className = 'passage-box';
+      box.textContent = `[${p.id.toUpperCase()}] ${p.text.slice(0, 420)}${p.text.length > 420 ? '…' : ''}`;
+      pWrap.append(box);
+    }
+  }
+
+  const qWrap = el('preview-questions');
+  qWrap.replaceChildren();
+  const qh = document.createElement('h3');
+  qh.textContent = `Xem trước câu hỏi (${previewPkg.questions.length} câu — chọn nhanh đáp án nếu cần sửa)`;
+  qWrap.append(qh);
+
+  previewPkg.questions.forEach((q, idx) => {
+    const card = document.createElement('div');
+    card.className = 'preview-card';
+    const head = document.createElement('div');
+    head.className = 'preview-q-head';
+    const title = document.createElement('strong');
+    title.textContent = `Câu ${idx + 1}${q.passage_id ? ` (${q.passage_id.toUpperCase()})` : ''}: ${q.stem}`;
+    const sel = document.createElement('select');
+    sel.setAttribute('aria-label', `Đáp án câu ${idx + 1}`);
+    for (const c of ['A', 'B', 'C', 'D']) {
+      sel.append(new Option(`Đáp án: ${c}`, c, false, q.answer === c));
+    }
+    const optsGrid = document.createElement('div');
+    optsGrid.className = 'preview-opts';
+    const renderOpts = () => {
+      optsGrid.replaceChildren(
+        ...q.options.map(o => {
+          const d = document.createElement('div');
+          d.className = 'preview-opt' + (o.id === q.answer ? ' correct' : '');
+          d.textContent = `${o.id}. ${o.text}`;
+          return d;
+        })
+      );
+    };
+    sel.onchange = () => {
+      q.answer = sel.value;
+      q.explanation.why_correct = `Đáp án chính thức: ${sel.value}.`;
+      renderOpts();
+      syncPreviewJson();
+    };
+    renderOpts();
+    head.append(title, sel);
+    card.append(head, optsGrid);
+    qWrap.append(card);
+  });
+
+  syncPreviewJson();
+  el('quick-preview').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function syncPreviewJson() {
+  if (!previewPkg) return;
+  previewPkg.exam.title = el('preview-title').value.trim() || previewPkg.exam.title;
+  previewPkg.exam.exam_code = el('preview-code').value.trim() || previewPkg.exam.exam_code;
+  const mins = Math.max(1, Number(el('preview-minutes').value) || 50);
+  previewPkg.exam.duration_seconds = mins * 60;
+  el('preview-raw-json').value = JSON.stringify(previewPkg, null, 2);
+}
+el('preview-title').oninput = syncPreviewJson;
+el('preview-code').oninput = syncPreviewJson;
+el('preview-minutes').oninput = syncPreviewJson;
+
+// --- Step 1 Actions (Async + Chunked to bypass Vercel/Caddy timeout & 1MB limits) ---
+el('quick-url-submit').onclick = () => act(el('quick-url-submit'), async () => {
+  if (!validateQuickUrl()) return;
+  setProgress('Đang khởi tạo tác vụ crawl trang chính thống…', 5);
+  const started = await api('analyze-url', {
+    url: el('quick-url').value.trim(),
+    exam_code: el('quick-url-code').value.trim(),
+    async_mode: true,
+  });
+  const res = started.task_id ? await pollAnalyzeTask(started.task_id) : started;
+  setProgress(`Phân tích xong (${res.summary.question_count} câu · ${res.summary.answered_count} đáp án). Kiểm tra bản xem trước bên dưới rồi bấm Xuất bản đề ngay.`, 100);
+  renderPreview(res);
 });
 
-el('quick-img-submit').onclick=()=>act(el('quick-img-submit'),async()=>{
- el('quick-status').textContent='Đang tải ảnh đề & ảnh đáp án lên server và phân tích sang JSON…';
- const exam_files=await encodeFiles(el('quick-exam-files').files);
- const answer_files=await encodeFiles(el('quick-answer-files').files);
- const mins=el('quick-img-minutes').value?Number(el('quick-img-minutes').value)*60:null;
- const res=await api('analyze-images',{exam_files,answer_files,title:el('quick-img-title').value.trim(),exam_code:el('quick-img-code').value.trim(),duration_seconds:mins});
- el('quick-status').textContent=`Phân tích xong (${res.summary.question_count} câu). Kiểm tra bản xem trước bên dưới rồi bấm Xuất bản đề ngay.`;
- renderPreview(res);
+el('quick-img-submit').onclick = () => act(el('quick-img-submit'), async () => {
+  const examFiles = el('quick-exam-files').files;
+  const answerFiles = el('quick-answer-files').files;
+  if (!examFiles || !examFiles.length) throw new Error('Cần chọn ít nhất 1 ảnh hoặc PDF trang đề thi.');
+
+  setProgress('Đang khởi tạo phiên tải ảnh…', 3);
+  const session = await api('analyze-sessions', {});
+  await uploadGroupChunked(session.session_id, 'exam', examFiles, 'ảnh đề', 5, 25);
+  if (answerFiles && answerFiles.length) {
+    await uploadGroupChunked(session.session_id, 'answer', answerFiles, 'ảnh đáp án', 25, 35);
+  }
+  const mins = el('quick-img-minutes').value ? Number(el('quick-img-minutes').value) * 60 : null;
+  setProgress('Đang chạy OCR & phân tích sang JSON…', 38);
+  const started = await api(`analyze-sessions/${session.session_id}/start`, {
+    title: el('quick-img-title').value.trim(),
+    exam_code: el('quick-img-code').value.trim(),
+    duration_seconds: mins,
+  });
+  const res = await pollAnalyzeTask(started.task_id);
+  setProgress(`Phân tích xong (${res.summary.question_count} câu · ${res.summary.answered_count} đáp án). Kiểm tra bản xem trước bên dưới rồi bấm Xuất bản đề ngay.`, 100);
+  renderPreview(res);
 });
 
 // --- Step 2 Action: 1-Click Publish ---
-el('quick-publish-btn').onclick=()=>act(el('quick-publish-btn'),async()=>{
- const rawText=el('preview-raw-json').value.trim();
- if(!rawText)throw new Error('Chưa có dữ liệu xem trước để xuất bản.');
- const res=await api('publish',{text:rawText,confirmed_review:true});
- const fb=el('quick-publish-feedback');
- fb.className='ok-banner';
- fb.innerHTML=`Đã xuất bản <strong>${res.title}</strong> (${res.question_count} câu · v${res.version}) lên thư viện! <a target="_parent" href="/">Mở thư viện đề →</a>`;
+el('quick-publish-btn').onclick = () => act(el('quick-publish-btn'), async () => {
+  const rawText = el('preview-raw-json').value.trim();
+  if (!rawText) throw new Error('Chưa có dữ liệu xem trước để xuất bản.');
+  const res = await api('publish', { text: rawText, confirmed_review: true });
+  const fb = el('quick-publish-feedback');
+  fb.className = 'ok-banner';
+  fb.innerHTML = `Đã xuất bản <strong>${res.title}</strong> (${res.question_count} câu · v${res.version}) lên thư viện! <a target="_parent" href="/">Mở thư viện đề →</a>`;
 });
 
-// --- Legacy Advanced Controls (preserved for compatibility) ---
-async function loadWorkspace(){
- el('workspace').hidden=true;el('auth-action').hidden=true;el('reload').hidden=true;
- catalog=await api('sources');
- try{supportedSources=await api('supported-urls');}catch{supportedSources=[];}
- if(!Array.isArray(supportedSources))supportedSources=[];
- authorized=true;el('workspace').hidden=false;el('admin-session').hidden=false;el('auth-action').hidden=true;el('reload').hidden=true;
- el('quick-url-preset').replaceChildren(new Option('-- Chọn đề/trang chính thống --',''),...supportedSources.map(s=>new Option(`${s.name}`,s.id)));
- const hosts=[...allowedUrlHosts()];
- el('quick-url-hosts').textContent=hosts.length?`Chỉ nhận đường dẫn HTTPS thuộc: ${hosts.join(', ')}`:'Chưa có trang web chính thống nào hỗ trợ crawl trực tiếp.';
- el('source').replaceChildren(...catalog.map(s=>new Option(`${s.name} (${s.id})`,s.id)));
- updateSourceNote();validateQuickUrl();validateQuickImages();
- try{const cap=await api('ocr/capabilities');ocrAvailable=Boolean(cap.available);el('ocr-capability').textContent=cap.message||(ocrAvailable?'Tesseract vie+eng sẵn sàng.':'Chưa có Tesseract vie+eng trên worker.');el('ocr-upload').disabled=!ocrAvailable;}catch{}
- await refresh();await loadOcr();
+// --- Initial Load ---
+async function loadWorkspace() {
+  el('workspace').hidden = true;
+  el('auth-action').hidden = true;
+  el('reload').hidden = true;
+  supportedSources = await api('supported-urls');
+  if (!Array.isArray(supportedSources)) supportedSources = [];
+  authorized = true;
+  el('workspace').hidden = false;
+  el('admin-session').hidden = false;
+  el('auth-action').hidden = true;
+  el('reload').hidden = true;
+  el('quick-url-preset').replaceChildren(
+    new Option('-- Chọn đề/trang chính thống --', ''),
+    ...supportedSources.map(s => new Option(s.name, s.id))
+  );
+  const hosts = [...allowedUrlHosts()];
+  el('quick-url-hosts').textContent = hosts.length
+    ? `Chỉ nhận đường dẫn HTTPS thuộc: ${hosts.join(', ')}`
+    : 'Chưa có trang web chính thống nào hỗ trợ crawl trực tiếp.';
+  validateQuickUrl();
+  validateQuickImages();
 }
-el('reload').onclick=()=>act(el('reload'),loadWorkspace);
-function updateSourceNote(){
- const s=catalog.find(x=>x.id===el('source').value);
- el('source-note').textContent=s?s.notes:'';
- const option=[...el('command').options].find(o=>o.value==='site_import');
- if(option){option.disabled=!s?.adapter;if(!s?.adapter&&el('command').value==='site_import')el('command').value='discover';}
- el('command').onchange?.();
-}
-el('source').onchange=updateSourceNote;
-el('use-source-page').onclick=()=>{
- const s=catalog.find(x=>x.id===el('source').value);
- el('page-url').value=s?.seed_urls?.[0]||'';
- if(s?.adapter)el('command').value='site_import';
- el('command').onchange();
-};
-el('command').onchange=()=>{
- const ingest=el('command').value==='ingest';
- el('ingest').hidden=!ingest;
- for(const id of ['exam-url','answer-url','count','metadata'])el(id).required=ingest;
-};
-function capacity(){
- const active=jobs.filter(job=>['queued','running'].includes(job.status)).length;
- el('queue-count').textContent=`${active}/20 tác vụ đang chờ/chạy · Xử lý FIFO. ${active>=20?'Hàng đợi đầy; chờ worker hoàn thành trước khi thêm.':''}`;
- el('submit').disabled=busy||active>=20||!authorized;
-}
-async function refresh(){if(!authorized)return;jobs=await api('jobs');renderQueue();}
-function renderQueue(){
- const selected=el('jobs').value;
- el('jobs').replaceChildren(...jobs.map(job=>new Option(`${labels[job.status]||job.status} · ${job.config?.name||job.request?.source_id||job.id} · ${job.created_at||''}`,job.id)));
- if(jobs.some(job=>job.id===selected))el('jobs').value=selected;
- const search=(el('job-search').value||'').trim().toLocaleLowerCase('vi');
- const filter=el('job-filter').value;
- el('queue-list').replaceChildren();
- const ordered=[...jobs].sort((a,b)=>(a.created_at||'').localeCompare(b.created_at||''));
- const pending=ordered.filter(job=>job.status==='queued');
- const visible=ordered.filter(job=>(!filter||job.status===filter)&&`${job.config?.name||''} ${job.id}`.toLocaleLowerCase('vi').includes(search));
- for(const job of visible){
-  const row=document.createElement('div');row.className='queue-row';
-  const text=document.createElement('span');
-  text.textContent=`${job.status==='queued'?`Chờ #${pending.indexOf(job)+1} · `:''}${job.config?.name||job.request?.source_id||job.id} · ${labels[job.status]||job.status}`;
-  const info=document.createElement('small');info.textContent=job.error||job.created_at||'';text.append(info);
-  const button=document.createElement('button');button.type='button';button.textContent='Mở';
-  button.onclick=()=>{el('jobs').value=job.id;show();el('job-progress').scrollIntoView();};
-  row.append(text,button);el('queue-list').append(row);
- }
- if(!visible.length)el('queue-list').textContent=jobs.length?'Không có tác vụ phù hợp bộ lọc.':'Chưa có tác vụ. Tạo tác vụ crawl để bắt đầu.';
- capacity();show();
-}
-el('job-search').oninput=renderQueue;el('job-filter').onchange=renderQueue;el('refresh').onclick=()=>act(el('refresh'),refresh);el('jobs').onchange=show;
-function show(){
- const job=jobs.find(x=>x.id===el('jobs').value);
- el('detail').textContent=job?JSON.stringify(job,null,2):'Chưa có tác vụ.';
- el('job-progress').textContent=job?`${labels[job.status]||job.status} · ${job.status==='queued'?'Chưa bắt đầu xử lý.':job.status==='running'?'Worker đang xử lý; chưa có số trang hoàn thành/tổng hoặc thời gian ước tính.':'Worker đã kết thúc tác vụ.'}`:'Chưa có tác vụ. Tạo tác vụ để bắt đầu.';
- if(job?.progress)el('job-progress').textContent=`${labels[job.status]} · ${job.progress.stage||'discovery'} · Đã xử lý ${job.progress.completed} ${job.progress.unit||'page'}${job.progress.total===null?' · Chưa xác định tổng':` / ${job.progress.total}`}`;
- el('pdf-results').replaceChildren();
- if(['failed','partial_failed'].includes(job?.status)){const retry=document.createElement('button');retry.textContent='Thử lại tác vụ';retry.onclick=()=>act(retry,async()=>{await api(`jobs/${job.id}/retry`,{});await refresh();});el('pdf-results').append(retry);}
- if(job?.result?.ocr_job_id){const open=document.createElement('button');open.textContent='Mở ảnh, OCR và chuẩn hóa JSON';open.onclick=()=>ocrAction(async()=>{await loadOcr();el('ocr-jobs').value=job.result.ocr_job_id;await loadOcr();el('ocr-panel').scrollIntoView();});el('pdf-results').append(open);}
- for(const url of job?.result?.pdf_urls||[]){
-  try{const parsed=new URL(url);if(parsed.protocol!=='https:')continue;}catch{continue;}
-  const row=document.createElement('div');row.className='pdf-row';
-  const link=document.createElement('a');link.href=url;link.textContent=url;link.target='_blank';link.rel='noopener noreferrer';row.append(link);
-  for(const [label,id] of [['Dùng làm đề','exam-url'],['Dùng làm đáp án','answer-url']]){
-   const button=document.createElement('button');button.type='button';button.textContent=label;
-   button.onclick=()=>{el('command').value='ingest';el('command').onchange();el(id).value=url;if(job.request?.source_id){el('source').value=job.request.source_id;updateSourceNote();}el('crawl-panel').scrollIntoView();};
-   row.append(button);
-  }
-  el('pdf-results').append(row);
- }
-}
-el('crawl').onsubmit=event=>{event.preventDefault();act(el('submit'),async()=>{const body={source_id:el('source').value,command:el('command').value,page_url:el('page-url').value,max_pages:1};if(body.command==='ingest'){Object.assign(body,{exam_pdf:el('exam-url').value,answer_pdf:el('answer-url').value,expected_count:Number(el('count').value),exam:JSON.parse(el('metadata').value)});}const created=await api('jobs',body);await refresh();el('jobs').value=created.id;show();});};
-let imageUrls=[],rotation=0,ocrJobs=[],ocrJob=null,ocrPage=null,ocrAvailable=false;
-function clearImages(){for(const url of imageUrls)URL.revokeObjectURL(url);imageUrls=[];previewPkg=null;el('quick-preview').hidden=true;el('ocr-image').hidden=true;el('ocr-image').removeAttribute('src');el('ocr-files-list').replaceChildren();el('ocr-original').textContent='';el('ocr-text').value='';el('site-draft').hidden=true;for(const id of ['site-json','site-answer-reference','site-verification','site-rights','publish-json','publish-rights','publish-notes','preview-raw-json'])el(id).value='';el('publish-feedback').textContent='';el('site-extracted').textContent='';el('site-provenance').textContent='';ocrJobs=[];ocrJob=null;ocrPage=null;el('ocr-jobs').replaceChildren();for(const id of ['ocr-upload','ocr-save','ocr-txt','ocr-review','ocr-retry','ocr-confirmed','rotate','zoom','site-save','site-review','site-publish','quick-url-submit','quick-img-submit'])el(id).disabled=true;}
-async function ocrAction(fn){try{el('ocr-error').textContent='';await fn();}catch(error){el('ocr-error').textContent=error.message;}}
-async function loadOcr(){if(!authorized)return;const selected=el('ocr-jobs').value;ocrJobs=await api('ocr');el('ocr-jobs').replaceChildren(...ocrJobs.map(job=>new Option(`${job.status} · ${job.id}`,job.id)));if(ocrJobs.some(job=>job.id===selected))el('ocr-jobs').value=selected;const id=el('ocr-jobs').value;if(id){const detail=await api('ocr/'+id);ocrJobs=ocrJobs.map(job=>job.id===id?detail:job);}showOcr();}
-function showOcr(){ocrJob=ocrJobs.find(job=>job.id===el('ocr-jobs').value)||null;ocrPage=null;el('ocr-files-list').replaceChildren();el('ocr-image').hidden=true;el('ocr-text').value='';el('ocr-original').textContent='';el('ocr-save').disabled=true;el('ocr-progress').textContent=ocrJob?`${ocrJob.status} · Đã xử lý ${ocrJob.completed} trang`:'Chưa có tác vụ OCR.';el('ocr-retry').disabled=!['failed','partial_failed'].includes(ocrJob?.status);el('ocr-txt').disabled=!ocrJob?.pages.length;el('ocr-review').disabled=ocrJob?.status!=='needs_review'||!ocrJob?.pages.length||ocrJob.pages.some(page=>page.error||!page.confirmed)||(ocrJob.errors||[]).length>0;for(const page of ocrJob?.pages||[]){const button=document.createElement('button');button.textContent=`Trang ${page.index+1}`;button.onclick=()=>selectPage(page);el('ocr-files-list').append(button);}if(ocrJob?.pages.length)selectPage(ocrJob.pages[0]);showSiteDraft();}
-function selectPage(page){ocrPage=page;rotation=0;el('ocr-image').style.transform='';el('ocr-image').classList.remove('zoomed');el('ocr-image').hidden=!page.image;if(page.image)el('ocr-image').src=`/api/admin/crawl/ocr/${ocrJob.id}/pages/${page.index}/image`;el('ocr-original').textContent=page.original_text;el('ocr-text').value=page.edited_text;el('ocr-error').textContent=page.error||'';const editable=['needs_review','partial_failed'].includes(ocrJob.status)&&!page.error;el('ocr-text').disabled=!editable;el('ocr-confirmed').disabled=!editable;el('ocr-confirmed').checked=page.confirmed;el('ocr-save').disabled=!editable;el('rotate').disabled=!page.image;el('zoom').disabled=!page.image;}
-el('ocr-text').oninput=()=>{el('ocr-confirmed').checked=false;};
-el('ocr-upload').onclick=()=>ocrAction(async()=>{const encoded=await encodeFiles(el('ocr-files').files);if(!encoded.length)throw new Error('Chọn file để nhận dạng.');const job=await api('ocr',{files:encoded});await loadOcr();el('ocr-jobs').value=job.id;await loadOcr();});
-function showSiteDraft(){const site=ocrJob?.site_import;el('site-draft').hidden=!site;el('site-feedback').textContent='';if(!site)return;el('site-provenance').textContent=JSON.stringify({source:site.page_url,adapter:site.adapter_version,sha256:site.article_sha256,answer_verification:site.answer_verification,published_version_id:site.published_version_id||null},null,2);el('site-extracted').textContent=JSON.stringify({answer_candidates:site.answer_candidates},null,2);el('site-json').value=site.normalized_package?JSON.stringify(site.normalized_package,null,2):'';el('site-answer-reference').value=site.answer_reference||'';el('site-verification').value=site.verification_notes||'';el('site-rights').value=ocrJob.rights_evidence||'';const ready=['needs_review','text_review'].includes(ocrJob.status)&&ocrJob.pages.length>0&&!ocrJob.errors.length&&ocrJob.pages.every(p=>!p.error&&p.confirmed);el('site-save').disabled=!ready;el('site-review').disabled=!ready||!site.normalized_package||site.answer_verification!=='admin_confirmed';el('site-publish').disabled=!ready||!site.normalized_package||site.answer_verification!=='admin_confirmed';}
-el('site-save').onclick=()=>ocrAction(async()=>{await api(`ocr/${ocrJob.id}/normalized`,{text:el('site-json').value,answer_reference:el('site-answer-reference').value,verification_notes:el('site-verification').value});await loadOcr();el('site-feedback').textContent='Đã lưu bản nháp hợp lệ.';});
-el('site-review').onclick=()=>ocrAction(async()=>{await api(`ocr/${ocrJob.id}/normalized/review`,{});await loadOcr();el('site-feedback').textContent='Đã chuyển kiểm duyệt.';});
-el('site-publish').onclick=()=>ocrAction(async()=>{const res=await api(`ocr/${ocrJob.id}/publish`,{rights_evidence:el('site-rights').value,source_kind:el('site-source-kind').value});await loadOcr();el('site-feedback').textContent=`Đã xuất bản "${res.title}" (${res.question_count} câu).`;});
-el('publish-file').onchange=async()=>{const file=el('publish-file').files?.[0];if(!file)return;el('publish-json').value=await file.text();};
-el('publish-form').onsubmit=event=>{event.preventDefault();act(el('publish-submit'),async()=>{el('publish-feedback').textContent='';const res=await api('publish',{text:el('publish-json').value,rights_evidence:el('publish-rights').value,review_notes:el('publish-notes').value,confirmed_review:el('publish-confirmed').checked});el('publish-feedback').textContent=`Đã xuất bản "${res.title}" (${res.question_count} câu · v${res.version}) lên thư viện đề.`;});};
-el('ocr-save').onclick=()=>ocrAction(async()=>{const index=ocrPage.index;await api(`ocr/${ocrJob.id}/pages/${index}`,{text:el('ocr-text').value,confirmed:el('ocr-confirmed').checked});await loadOcr();selectPage(ocrJob.pages[index]);});
-el('ocr-review').onclick=()=>ocrAction(async()=>{await api(`ocr/${ocrJob.id}/review`,{});await loadOcr();});
-el('ocr-txt').onclick=()=>ocrAction(async()=>{const response=await fetch(`/api/admin/crawl/ocr/${ocrJob.id}/text`,{credentials:'same-origin'});if(!response.ok)throw new Error('Không tải được TXT.');const url=URL.createObjectURL(await response.blob());imageUrls.push(url);const link=document.createElement('a');link.href=url;link.download='ocr.txt';link.click();});
-el('ocr-retry').onclick=()=>ocrAction(async()=>{await api(`ocr/${ocrJob.id}/retry`,{});await loadOcr();});
-el('ocr-refresh').onclick=()=>ocrAction(loadOcr);el('ocr-jobs').onchange=()=>ocrAction(loadOcr);
-el('rotate').onclick=()=>{rotation=(rotation+90)%360;el('ocr-image').style.transform=`rotate(${rotation}deg)`;};el('zoom').onclick=()=>el('ocr-image').classList.toggle('zoomed');
-window.addEventListener('pagehide',clearImages);
-void act(el('reload'),loadWorkspace);
+
+el('reload').onclick = () => act(el('reload'), loadWorkspace);
+window.addEventListener('pagehide', clearState);
+void act(el('reload'), loadWorkspace);
 </script>
 </html>

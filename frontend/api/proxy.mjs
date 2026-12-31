@@ -36,25 +36,27 @@ export default async function handler(req, res) {
   try {
     const chunks = []
     let size = 0
-    if (req.body !== undefined) {
-      chunks.push(Buffer.isBuffer(req.body) ? req.body : Buffer.from(
-        typeof req.body === 'string' ? req.body : JSON.stringify(req.body)))
-      size = chunks[0].length
-    } else {
-      for await (const chunk of req) {
-        size += chunk.length
-        if (size > 1048576) return res.status(413).end()
-        chunks.push(chunk)
+    if (!['GET', 'HEAD'].includes(req.method)) {
+      if (req.body !== undefined) {
+        chunks.push(Buffer.isBuffer(req.body) ? req.body : Buffer.from(
+          typeof req.body === 'string' ? req.body : JSON.stringify(req.body)))
+        size = chunks[0].length
+      } else {
+        for await (const chunk of req) {
+          size += chunk.length
+          if (size > 1048576) return res.status(413).end()
+          chunks.push(chunk)
+        }
       }
+      if (size > 1048576) return res.status(413).end()
     }
-    if (size > 1048576) return res.status(413).end()
     const headers = {}
     for (const name of ['accept', 'content-type', 'cookie', 'origin']) {
       if (req.headers[name]) headers[name] = req.headers[name]
     }
     if (process.env.TESTTAP_GATEWAY_TOKEN) headers['x-testtap-gateway'] = process.env.TESTTAP_GATEWAY_TOKEN
     const upstream = await fetch(target, {
-      method: req.method, headers, redirect: 'manual', signal: AbortSignal.timeout(15000),
+      method: req.method, headers, redirect: 'manual', signal: AbortSignal.timeout(25000),
       body: ['GET', 'HEAD'].includes(req.method) ? undefined : Buffer.concat(chunks),
     })
     for (const name of ['content-type', 'location', 'retry-after']) {
@@ -63,7 +65,10 @@ export default async function handler(req, res) {
     const cookies = upstream.headers.getSetCookie()
     if (cookies.length) res.setHeader('Set-Cookie', cookies)
     res.status(upstream.status).send(Buffer.from(await upstream.arrayBuffer()))
-  } catch {
+  } catch (error) {
+    if (error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+      return res.status(504).json({ detail: 'API phản hồi quá lâu. Vui lòng thử lại sau.' })
+    }
     res.status(502).json({ detail: 'Chưa kết nối được API. Vui lòng thử lại sau.' })
   }
 }
