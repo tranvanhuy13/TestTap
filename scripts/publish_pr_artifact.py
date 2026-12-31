@@ -236,29 +236,31 @@ def _upload_attachment(
         raise ArtifactPublishError(f"Attachment file is empty: {file_path}")
 
     content_type = detect_content_type(file_path)
-    reserve_url = f"{API_BASE}/repositories/{repo_id}/pulls/{pr_number}/artifacts/attachment-uploads"
-    _, grant = _http_json(
-        "POST",
-        reserve_url,
-        token,
-        payload={
-            "name": file_path.name,
-            "size": len(content),
-            "content_type": content_type,
-        },
-    )
-    upload_token = str(grant.get("upload_token") or "")
-    if not upload_token:
-        raise ArtifactPublishError(f"GitHub did not return an upload_token for {file_path.name}")
+    query_params: dict[str, str] = {
+        "name": file_path.name,
+        "content_type": content_type,
+        "repository_id": str(repo_id),
+    }
 
-    query = urllib.parse.urlencode(
-        {
-            "name": file_path.name,
-            "content_type": content_type,
-            "repository_id": str(repo_id),
-            "upload_token": upload_token,
-        }
-    )
+    # Matches github/gh-pr-artifact: only GitHub Actions tokens reserve an upload grant.
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        reserve_url = f"{API_BASE}/repositories/{repo_id}/pulls/{pr_number}/artifacts/attachment-uploads"
+        _, grant = _http_json(
+            "POST",
+            reserve_url,
+            token,
+            payload={
+                "name": file_path.name,
+                "size": len(content),
+                "content_type": content_type,
+            },
+        )
+        upload_token = str(grant.get("upload_token") or "")
+        if not upload_token:
+            raise ArtifactPublishError(f"GitHub did not return an upload_token for {file_path.name}")
+        query_params["upload_token"] = upload_token
+
+    query = urllib.parse.urlencode(query_params)
     upload_url = f"{UPLOADS_BASE}/user-attachments/assets?{query}"
     req = urllib.request.Request(
         upload_url,

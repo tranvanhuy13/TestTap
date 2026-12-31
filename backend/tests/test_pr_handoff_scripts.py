@@ -165,6 +165,53 @@ class PublishPrArtifactTests(unittest.TestCase):
             self.assertEqual(result["url"], "https://github.com/tranvanhuy13/TestTap/pull/77/artifacts/1")
             self.assertEqual(result["attachments"][0]["url"], uploaded_url)
 
+    def test_upload_attachment_direct_vs_actions_reservation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            img = Path(tmp) / "checks.png"
+            img.write_bytes(b"\x89PNG\r\n\x1a\nfake")
+
+            class FakeResp:
+                def __init__(self, payload: dict[str, str]) -> None:
+                    self._data = json.dumps(payload).encode("utf-8")
+
+                def read(self) -> bytes:
+                    return self._data
+
+                def __enter__(self) -> "FakeResp":
+                    return self
+
+                def __exit__(self, *args: object) -> None:
+                    return None
+
+            seen_urls: list[str] = []
+
+            def fake_urlopen(req, timeout=60):
+                seen_urls.append(req.full_url)
+                return FakeResp({"url": "https://github.com/user-attachments/assets/direct-1"})
+
+            with (
+                mock.patch.dict("os.environ", {}, clear=False),
+                mock.patch.object(publish_pr_artifact.urllib.request, "urlopen", side_effect=fake_urlopen),
+            ):
+                publish_pr_artifact.os.environ.pop("GITHUB_ACTIONS", None)
+                url = publish_pr_artifact._upload_attachment(12345, 77, img, "fake-token")
+            self.assertEqual(url, "https://github.com/user-attachments/assets/direct-1")
+            self.assertEqual(len(seen_urls), 1)
+            self.assertIn("uploads.github.com/user-attachments/assets", seen_urls[0])
+            self.assertNotIn("upload_token=", seen_urls[0])
+
+            seen_urls.clear()
+            with (
+                mock.patch.dict("os.environ", {"GITHUB_ACTIONS": "true"}, clear=False),
+                mock.patch.object(
+                    publish_pr_artifact, "_http_json", return_value=(200, {"upload_token": "tok-123"})
+                ),
+                mock.patch.object(publish_pr_artifact.urllib.request, "urlopen", side_effect=fake_urlopen),
+            ):
+                url2 = publish_pr_artifact._upload_attachment(12345, 77, img, "fake-token")
+            self.assertEqual(url2, "https://github.com/user-attachments/assets/direct-1")
+            self.assertIn("upload_token=tok-123", seen_urls[0])
+
 
 class UpdateHandoffDocxTests(unittest.TestCase):
     def test_append_and_idempotent_update_on_real_handoff_copy(self) -> None:
