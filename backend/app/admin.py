@@ -26,6 +26,14 @@ class CrawlBody(BaseModel):
     exam: dict | None = None
 
 
+class PublishPackageBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=2, max_length=4_000_000)
+    rights_evidence: str = Field(min_length=1, max_length=4000)
+    review_notes: str = Field(min_length=1, max_length=4000)
+    confirmed_review: bool
+
+
 def crawl_html(*, embedded=False):
     html = (Path(__file__).with_name("admin_crawl.html")).read_text(encoding="utf-8")
     if embedded:
@@ -49,10 +57,12 @@ def admin_router(sessions, clock):
         if not request.cookies.get(SESSION_COOKIE):
             raise HTTPException(401, "Vui lòng đăng nhập để sử dụng chức năng này.")
         with sessions()() as session:
-            require_admin(session, request, clock())
+            admin_user = require_admin(session, request, clock())
+            identity = {"id": admin_user.id, "name": admin_user.name, "email": admin_user.email}
         if request.method not in {"GET", "HEAD", "OPTIONS"}:
             if request.headers.get("origin") != os.environ.get("APP_ORIGIN", "http://127.0.0.1:5173"):
                 raise HTTPException(403, "Nguồn yêu cầu không hợp lệ.")
+        return identity
 
     def queue():
         return JobQueue(Path(os.environ.get("IMPORT_DATA_ROOT", str(REPO / "data"))), factory=sessions())
@@ -114,5 +124,55 @@ def admin_router(sessions, clock):
         except ValueError:
             raise HTTPException(409, "Hàng đợi đang bận hoặc đầy.") from None
 
-    router.include_router(ocr_router(sessions, authorize))
+    @router.post("/api/admin/crawl/publish", status_code=201)
+    def publish_direct(body: PublishPackageBody, admin: dict = Depends(authorize)):
+        import json
+        from uuid import uuid4
+        from jsonschema.exceptions import ValidationError
+        from .database import AdminAudit
+        from .importer import content_hash, publish
+
+        if not body.confirmed_review:
+            raise HTTPException(422, "Cần xác nhận đã đối chiếu toàn bộ câu hỏi, đáp án và quyền nguồn.")
+        rights = body.rights_evidence.strip()
+        notes = body.review_notes.strip()
+        if not rights or not notes:
+            raise HTTPException(422, "Cần ghi rõ căn cứ quyền sử dụng và ghi chú đối chiếu.")
+        try:
+            package = json.loads(body.text)
+            if not isinstance(package, dict) or not isinstance(package.get("source"), dict):
+                raise ValueError("JSON đề thi thiếu thông tin nguồn.")
+            package["source"]["rights_status"] = "approved"
+            package["source"]["rights_evidence"] = rights
+            package["review"] = {
+                "status": "approved",
+                "reviewer": admin["email"],
+                "reviewed_content_sha256": None,
+                "notes": notes,
+            }
+            package["review"]["reviewed_content_sha256"] = content_hash(package)
+            version_id = publish(sessions(), package)
+        except (ValueError, KeyError, TypeError, ValidationError) as error:
+            raise HTTPException(422, f"Không thể xuất bản: {error}") from None
+
+        with sessions().begin() as session:
+            session.add(AdminAudit(
+                id=str(uuid4()),
+                actor_id=admin["id"],
+                actor_name=admin["name"],
+                target_id=version_id,
+                target_name=package["exam"]["id"][:255],
+                action="publish_exam",
+                reason=notes[:500],
+                created_at=clock(),
+            ))
+        return {
+            "version_id": version_id,
+            "exam_id": package["exam"]["id"],
+            "version": package["exam"]["version"],
+            "title": package["exam"]["title"],
+            "question_count": len(package["questions"]),
+        }
+
+    router.include_router(ocr_router(sessions, authorize, clock))
     return router
