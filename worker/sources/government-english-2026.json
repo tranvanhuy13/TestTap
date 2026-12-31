@@ -1,0 +1,18 @@
+{
+  "id": "government-english-2026",
+  "name": "Báo Chính phủ — Tiếng Anh THPT 2026 (CT 2018)",
+  "category": "official",
+  "source_role": "official_news",
+  "trust_tier": "official_news",
+  "adapter": "chinhphu_article_v2",
+  "allowed_hosts": ["xaydungchinhsach.chinhphu.vn", "xdcs.cdnchinhphu.vn"],
+  "seed_urls": ["https://xaydungchinhsach.chinhphu.vn/thi-tot-nghiep-thpt-2026-de-thi-tieng-anh-va-goi-y-dap-an-119260612132828853.htm"],
+  "url_patterns": ["\\.htm$"],
+  "deny_patterns": [],
+  "fetch_policy": {"min_delay_sec": 2, "max_redirects": 2, "max_bytes": 10000000},
+  "exam_spec": {"curriculum": "2018", "subject": "english", "expected_count": 40, "duration_seconds": 3000},
+  "checked_on": "2026-12-31",
+  "download_allowed": false,
+  "rights_evidence": "",
+  "notes": "Bài công bố chính thức đề thi và đáp án môn Tiếng Anh kỳ thi tốt nghiệp THPT 2026 (40 câu, 50 phút, CT 2018) trên Báo Chính phủ. Bắt buộc đối chiếu trực quan toàn bộ đề và bảng đáp án nhiều mã đề trước khi duyệt."
+}
