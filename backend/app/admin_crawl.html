@@ -194,12 +194,14 @@ async function api(path,body){
  return data;
 }
 function deny(status,detail){
- authorized=false;previewPkg=null;el('workspace').hidden=true;el('reload').hidden=true;el('auth-action').hidden=false;
+ authorized=false;previewPkg=null;try{el('account-dialog').close();}catch{}
+ el('workspace').hidden=true;el('admin-session').hidden=true;el('reload').hidden=true;el('auth-action').hidden=false;
+ el('detail').textContent='';el('ocr-files').value='';catalog=[];jobs=[];
  el('message').textContent=detail||(status===401?'Phiên đăng nhập đã hết hạn.':'Tài khoản không có quyền quản trị.');
  clearImages();
 }
 function setBusy(state,btn){busy=state;if(btn)btn.disabled=state;}
-async function act(btn,fn){if(busy)return;setBusy(true,btn);try{el('message').textContent='';await fn();}catch(error){el('message').textContent=error.message;}finally{setBusy(false,btn);validateQuickUrl();validateQuickImages();}}
+async function act(btn,fn){if(busy)return;setBusy(true,btn);try{el('message').textContent='';await fn();}catch(error){el('message').textContent=error.message;if(authorized===false&&el('auth-action').hidden){el('reload').hidden=false;}}finally{setBusy(false,btn);validateQuickUrl();validateQuickImages();capacity();}}
 
 // --- Mode tabs (URL vs Images) ---
 function switchMode(mode){
@@ -353,25 +355,88 @@ el('quick-publish-btn').onclick=()=>act(el('quick-publish-btn'),async()=>{
 
 // --- Legacy Advanced Controls (preserved for compatibility) ---
 async function loadWorkspace(){
+ el('workspace').hidden=true;el('auth-action').hidden=true;el('reload').hidden=true;
  catalog=await api('sources');
- supportedSources=await api('supported-urls');
- authorized=true;el('workspace').hidden=false;el('auth-action').hidden=true;el('reload').hidden=true;
+ try{supportedSources=await api('supported-urls');}catch{supportedSources=[];}
+ if(!Array.isArray(supportedSources))supportedSources=[];
+ authorized=true;el('workspace').hidden=false;el('admin-session').hidden=false;el('auth-action').hidden=true;el('reload').hidden=true;
  el('quick-url-preset').replaceChildren(new Option('-- Chọn đề/trang chính thống --',''),...supportedSources.map(s=>new Option(`${s.name}`,s.id)));
  const hosts=[...allowedUrlHosts()];
- el('quick-url-hosts').textContent=`Chỉ nhận đường dẫn HTTPS thuộc: ${hosts.join(', ')}`;
+ el('quick-url-hosts').textContent=hosts.length?`Chỉ nhận đường dẫn HTTPS thuộc: ${hosts.join(', ')}`:'Chưa có trang web chính thống nào hỗ trợ crawl trực tiếp.';
  el('source').replaceChildren(...catalog.map(s=>new Option(`${s.name} (${s.id})`,s.id)));
  updateSourceNote();validateQuickUrl();validateQuickImages();
- try{const cap=await api('ocr/capabilities');ocrAvailable=Boolean(cap.available);el('ocr-capability').textContent=ocrAvailable?'Tesseract vie+eng sẵn sàng.':'Chưa có Tesseract vie+eng trên worker.';el('ocr-upload').disabled=!ocrAvailable;}catch{}
+ try{const cap=await api('ocr/capabilities');ocrAvailable=Boolean(cap.available);el('ocr-capability').textContent=cap.message||(ocrAvailable?'Tesseract vie+eng sẵn sàng.':'Chưa có Tesseract vie+eng trên worker.');el('ocr-upload').disabled=!ocrAvailable;}catch{}
  await refresh();await loadOcr();
 }
-function updateSourceNote(){const s=catalog.find(x=>x.id===el('source').value);el('source-note').textContent=s?s.notes:'';}
+el('reload').onclick=()=>act(el('reload'),loadWorkspace);
+function updateSourceNote(){
+ const s=catalog.find(x=>x.id===el('source').value);
+ el('source-note').textContent=s?s.notes:'';
+ const option=[...el('command').options].find(o=>o.value==='site_import');
+ if(option){option.disabled=!s?.adapter;if(!s?.adapter&&el('command').value==='site_import')el('command').value='discover';}
+ el('command').onchange?.();
+}
 el('source').onchange=updateSourceNote;
-el('use-source-page').onclick=()=>{const s=catalog.find(x=>x.id===el('source').value);if(s&&s.seed_urls?.[0])el('page-url').value=s.seed_urls[0];};
-el('command').onchange=()=>{el('ingest').hidden=el('command').value!=='ingest';};
-async function refresh(){if(!authorized)return;jobs=await api('jobs');el('jobs').replaceChildren(...jobs.map(j=>new Option(`${labels[j.status]||j.status} · ${j.request?.source_id||j.id}`,j.id)));renderQueue();show();}
-function renderQueue(){const q=(el('job-search').value||'').toLowerCase(),f=el('job-filter').value;const list=jobs.filter(j=>(!f||j.status===f)&&(!q||JSON.stringify(j).toLowerCase().includes(q)));el('queue-count').textContent=`${list.length} / ${jobs.length} tác vụ`;el('queue-list').replaceChildren(...list.slice(0,20).map(j=>{const row=document.createElement('div');row.className='queue-row';const span=document.createElement('span');span.textContent=`${labels[j.status]||j.status} · ${j.request?.source_id||''} (${j.id.slice(0,8)})`;const btn=document.createElement('button');btn.textContent='Xem';btn.onclick=()=>{el('jobs').value=j.id;show();};row.append(span,btn);return row;}));}
+el('use-source-page').onclick=()=>{
+ const s=catalog.find(x=>x.id===el('source').value);
+ el('page-url').value=s?.seed_urls?.[0]||'';
+ if(s?.adapter)el('command').value='site_import';
+ el('command').onchange();
+};
+el('command').onchange=()=>{
+ const ingest=el('command').value==='ingest';
+ el('ingest').hidden=!ingest;
+ for(const id of ['exam-url','answer-url','count','metadata'])el(id).required=ingest;
+};
+function capacity(){
+ const active=jobs.filter(job=>['queued','running'].includes(job.status)).length;
+ el('queue-count').textContent=`${active}/20 tác vụ đang chờ/chạy · Xử lý FIFO. ${active>=20?'Hàng đợi đầy; chờ worker hoàn thành trước khi thêm.':''}`;
+ el('submit').disabled=busy||active>=20||!authorized;
+}
+async function refresh(){if(!authorized)return;jobs=await api('jobs');renderQueue();}
+function renderQueue(){
+ const selected=el('jobs').value;
+ el('jobs').replaceChildren(...jobs.map(job=>new Option(`${labels[job.status]||job.status} · ${job.config?.name||job.request?.source_id||job.id} · ${job.created_at||''}`,job.id)));
+ if(jobs.some(job=>job.id===selected))el('jobs').value=selected;
+ const search=(el('job-search').value||'').trim().toLocaleLowerCase('vi');
+ const filter=el('job-filter').value;
+ el('queue-list').replaceChildren();
+ const ordered=[...jobs].sort((a,b)=>(a.created_at||'').localeCompare(b.created_at||''));
+ const pending=ordered.filter(job=>job.status==='queued');
+ const visible=ordered.filter(job=>(!filter||job.status===filter)&&`${job.config?.name||''} ${job.id}`.toLocaleLowerCase('vi').includes(search));
+ for(const job of visible){
+  const row=document.createElement('div');row.className='queue-row';
+  const text=document.createElement('span');
+  text.textContent=`${job.status==='queued'?`Chờ #${pending.indexOf(job)+1} · `:''}${job.config?.name||job.request?.source_id||job.id} · ${labels[job.status]||job.status}`;
+  const info=document.createElement('small');info.textContent=job.error||job.created_at||'';text.append(info);
+  const button=document.createElement('button');button.type='button';button.textContent='Mở';
+  button.onclick=()=>{el('jobs').value=job.id;show();el('job-progress').scrollIntoView();};
+  row.append(text,button);el('queue-list').append(row);
+ }
+ if(!visible.length)el('queue-list').textContent=jobs.length?'Không có tác vụ phù hợp bộ lọc.':'Chưa có tác vụ. Tạo tác vụ crawl để bắt đầu.';
+ capacity();show();
+}
 el('job-search').oninput=renderQueue;el('job-filter').onchange=renderQueue;el('refresh').onclick=()=>act(el('refresh'),refresh);el('jobs').onchange=show;
-function show(){const job=jobs.find(j=>j.id===el('jobs').value);el('detail').textContent=job?JSON.stringify(job,null,2):'Chưa có tác vụ.';}
+function show(){
+ const job=jobs.find(x=>x.id===el('jobs').value);
+ el('detail').textContent=job?JSON.stringify(job,null,2):'Chưa có tác vụ.';
+ el('job-progress').textContent=job?`${labels[job.status]||job.status} · ${job.status==='queued'?'Chưa bắt đầu xử lý.':job.status==='running'?'Worker đang xử lý; chưa có số trang hoàn thành/tổng hoặc thời gian ước tính.':'Worker đã kết thúc tác vụ.'}`:'Chưa có tác vụ. Tạo tác vụ để bắt đầu.';
+ if(job?.progress)el('job-progress').textContent=`${labels[job.status]} · ${job.progress.stage||'discovery'} · Đã xử lý ${job.progress.completed} ${job.progress.unit||'page'}${job.progress.total===null?' · Chưa xác định tổng':` / ${job.progress.total}`}`;
+ el('pdf-results').replaceChildren();
+ if(['failed','partial_failed'].includes(job?.status)){const retry=document.createElement('button');retry.textContent='Thử lại tác vụ';retry.onclick=()=>act(retry,async()=>{await api(`jobs/${job.id}/retry`,{});await refresh();});el('pdf-results').append(retry);}
+ if(job?.result?.ocr_job_id){const open=document.createElement('button');open.textContent='Mở ảnh, OCR và chuẩn hóa JSON';open.onclick=()=>ocrAction(async()=>{await loadOcr();el('ocr-jobs').value=job.result.ocr_job_id;await loadOcr();el('ocr-panel').scrollIntoView();});el('pdf-results').append(open);}
+ for(const url of job?.result?.pdf_urls||[]){
+  try{const parsed=new URL(url);if(parsed.protocol!=='https:')continue;}catch{continue;}
+  const row=document.createElement('div');row.className='pdf-row';
+  const link=document.createElement('a');link.href=url;link.textContent=url;link.target='_blank';link.rel='noopener noreferrer';row.append(link);
+  for(const [label,id] of [['Dùng làm đề','exam-url'],['Dùng làm đáp án','answer-url']]){
+   const button=document.createElement('button');button.type='button';button.textContent=label;
+   button.onclick=()=>{el('command').value='ingest';el('command').onchange();el(id).value=url;if(job.request?.source_id){el('source').value=job.request.source_id;updateSourceNote();}el('crawl-panel').scrollIntoView();};
+   row.append(button);
+  }
+  el('pdf-results').append(row);
+ }
+}
 el('crawl').onsubmit=event=>{event.preventDefault();act(el('submit'),async()=>{const body={source_id:el('source').value,command:el('command').value,page_url:el('page-url').value,max_pages:1};if(body.command==='ingest'){Object.assign(body,{exam_pdf:el('exam-url').value,answer_pdf:el('answer-url').value,expected_count:Number(el('count').value),exam:JSON.parse(el('metadata').value)});}const created=await api('jobs',body);await refresh();el('jobs').value=created.id;show();});};
 let imageUrls=[],rotation=0,ocrJobs=[],ocrJob=null,ocrPage=null,ocrAvailable=false;
 function clearImages(){for(const url of imageUrls)URL.revokeObjectURL(url);imageUrls=[];previewPkg=null;el('quick-preview').hidden=true;el('ocr-image').hidden=true;el('ocr-image').removeAttribute('src');el('ocr-files-list').replaceChildren();el('ocr-original').textContent='';el('ocr-text').value='';el('site-draft').hidden=true;for(const id of ['site-json','site-answer-reference','site-verification','site-rights','publish-json','publish-rights','publish-notes','preview-raw-json'])el(id).value='';el('publish-feedback').textContent='';el('site-extracted').textContent='';el('site-provenance').textContent='';ocrJobs=[];ocrJob=null;ocrPage=null;el('ocr-jobs').replaceChildren();for(const id of ['ocr-upload','ocr-save','ocr-txt','ocr-review','ocr-retry','ocr-confirmed','rotate','zoom','site-save','site-review','site-publish','quick-url-submit','quick-img-submit'])el(id).disabled=true;}
