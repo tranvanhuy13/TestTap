@@ -207,23 +207,30 @@ class BlueGreenTests(unittest.TestCase):
         self.assertIn('X-TestTap-Release '+SHA,gateway)
 
     def test_sqlite_auto_publishes_approved_exams_only_when_database_ready(self):
-        (self.release / 'contracts/exams').mkdir(parents=True)
-        # No-database mode must not run publish-dir.
+        exams_dir = self.release / 'contracts/exams'
+        exams_dir.mkdir(parents=True)
+        (exams_dir / 'withdrawn.json').write_text('["english-thpt-practice-01"]')
+        (exams_dir / 'official-sample.json').write_text('{}')
+        # No-database mode must not run withdraw-list or publish-dir.
         self.deployer.deploy()
-        self.assertFalse(any('publish-dir' in event for event in self.events))
+        self.assertFalse(any('publish-dir' in event or 'withdraw-list' in event for event in self.events))
 
-        # SQLite mode runs idempotent publish-dir before switching traffic.
+        # SQLite mode runs idempotent withdraw-list and publish-dir before switching traffic.
         self.events.clear()
         (self.shared / 'active-api.json').write_text(json.dumps(self.old))
         path = self.shared / 'app.env'
         path.write_text(path.read_text().replace('DATABASE_URL=',
                         'DATABASE_URL=sqlite:////var/lib/testtap/testtap.sqlite'))
         self.deployer.deploy()
+        withdraw_cmd = ('docker', 'exec', self.deployer.candidate, 'python', '-m',
+                        'backend.app.cli', 'withdraw-list', 'contracts/exams/withdrawn.json')
         publish_cmd = ('docker', 'exec', self.deployer.candidate, 'python', '-m',
                        'backend.app.cli', 'publish-dir', 'contracts/exams')
+        self.assertIn(withdraw_cmd, self.events)
         self.assertIn(publish_cmd, self.events)
         reload_cmd = ('docker', 'exec', bg.EDGE, 'caddy', 'reload', '--address',
                       bg.SOCKET, '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile')
+        self.assertLess(self.events.index(withdraw_cmd), self.events.index(reload_cmd))
         self.assertLess(self.events.index(publish_cmd), self.events.index(reload_cmd))
 
 

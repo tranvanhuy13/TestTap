@@ -286,6 +286,49 @@ class DomainAdapterTests(unittest.TestCase):
             finally:
                 conn.close()
 
+    def test_multi_code_columnar_and_sectioned_answer_parser(self):
+        from worker.parser import extract_answers_for_code, parse
+
+        columnar_pages = [
+            {
+                "page": 1,
+                "text": (
+                    "BỘ GIÁO DỤC VÀ ĐÀO TẠO — ĐÁP ÁN MÔN TIẾNG ANH\n"
+                    "Câu  401  402  403\n"
+                    "1    A    B    C\n"
+                    "2    D    A    B\n"
+                    "3    C    BAD  A\n"
+                ),
+            }
+        ]
+        ans_401, issues_401 = extract_answers_for_code(columnar_pages, "401")
+        self.assertEqual(ans_401, {1: ("A", 1), 2: ("D", 1), 3: ("C", 1)})
+        self.assertEqual(issues_401, [])
+
+        ans_402, issues_402 = extract_answers_for_code(columnar_pages, "402")
+        self.assertEqual(ans_402, {1: ("B", 1), 2: ("A", 1)})
+        self.assertIn("q3: invalid_table_row", issues_402)
+
+        sectioned_pages = [
+            {
+                "page": 1,
+                "text": "Mã đề: 1101\n1: B\n2: C\nMã đề: 1102\n1: D\n2: A\n",
+            }
+        ]
+        exam_pages = [
+            {
+                "page": 1,
+                "text": (
+                    "Mã đề: 1102\n"
+                    "Question 1. First?\nA. a B. b C. c D. d\n"
+                    "Question 2. Second?\nA. a B. b C. c D. d\n"
+                ),
+            }
+        ]
+        questions, issues = parse(exam_pages, sectioned_pages, "1102", 2)
+        self.assertEqual([q["answer"] for q in questions], ["D", "A"])
+        self.assertNotIn("answers: missing_or_mismatched_exam_code", issues)
+
 
 if __name__ == "__main__":
     unittest.main()

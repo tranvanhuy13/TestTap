@@ -1,4 +1,4 @@
-"""End-to-end tests for the 3 self-authored English practice exams in contracts/exams/."""
+"""Tests for withdrawing temporary sample exams and idempotent catalog maintenance."""
 
 import json
 import tempfile
@@ -7,67 +7,48 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from app.catalog import withdraw_exam
 from app.database import Base, database
-from app.importer import publish, validate_publication
 from app.main import create_app
 
 REPO = Path(__file__).resolve().parents[2]
-EXAMS_DIR = REPO / "contracts/exams"
+WITHDRAWN_FILE = REPO / "contracts/exams/withdrawn.json"
 
 
-class PracticeExamPackagesTests(unittest.TestCase):
+class WithdrawnExamsCatalogTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.engine, self.factory = database(f"sqlite:///{self.temp.name}/practice.sqlite")
+        self.engine, self.factory = database(f"sqlite:///{self.temp.name}/catalog.sqlite")
         self.addCleanup(self.engine.dispose)
         Base.metadata.create_all(self.engine)
         self.app = create_app(self.factory, clock=lambda: 1000.0, secure_cookie=False)
         self.client = TestClient(self.app)
         self.addCleanup(self.client.close)
 
-    def test_three_original_packages_publish_idempotently_and_run_guest_flow(self):
-        paths = sorted(EXAMS_DIR.glob("*.json"))
-        self.assertEqual(len(paths), 3)
-        packages = [json.loads(path.read_text(encoding="utf-8")) for path in paths]
-
-        published_ids = {}
-        for pkg in packages:
-            validate_publication(pkg)
-            first_id = publish(self.factory, pkg)
-            second_id = publish(self.factory, pkg)
-            self.assertEqual(first_id, second_id)
-            published_ids[pkg["exam"]["id"]] = first_id
-
+    def test_withdrawn_manifest_lists_temporary_samples_and_is_idempotent(self):
+        import os, subprocess, sys
+        exam_ids = json.loads(WITHDRAWN_FILE.read_text(encoding="utf-8"))
+        self.assertEqual(
+            exam_ids,
+            [
+                "english-thpt-practice-01",
+                "english-thpt-practice-02",
+                "english-thpt-practice-03",
+            ],
+        )
+        # Running withdraw-list via CLI on an empty DB must succeed and skip absent IDs cleanly.
+        env = {**os.environ, "DATABASE_URL": f"sqlite:///{self.temp.name}/catalog.sqlite"}
+        proc = subprocess.run(
+            [sys.executable, "-m", "backend.app.cli", "withdraw-list", str(WITHDRAWN_FILE)],
+            capture_output=True, text=True, env=env, cwd=str(REPO), check=True,
+        )
+        payload = json.loads(proc.stdout)
+        self.assertEqual(payload["withdrawn"], [])
+        self.assertEqual(payload["skipped"], exam_ids)
         listing = self.client.get("/api/exams")
         self.assertEqual(listing.status_code, 200)
-        ids = {item["id"] for item in listing.json()}
-        self.assertEqual(ids, set(published_ids))
-
-        # Verify guest can complete a full attempt without login and answers never leak early.
-        sample = packages[0]
-        start = self.client.post("/api/attempts", json={"examId": sample["exam"]["id"]})
-        self.assertEqual(start.status_code, 201)
-        aid = start.json()["id"]
-
-        detail = self.client.get(f"/api/attempts/{aid}")
-        self.assertEqual(detail.status_code, 200)
-        for forbidden in ("correctOption", "why_correct", '"answer":'):
-            self.assertNotIn(forbidden, detail.text)
-        self.assertEqual(len(detail.json()["questions"]), 20)
-
-        for q in sample["questions"]:
-            save = self.client.put(
-                f"/api/attempts/{aid}/answers",
-                json={"questionId": q["id"], "optionId": q["answer"]},
-            )
-            self.assertEqual(save.status_code, 200)
-
-        submit = self.client.post(f"/api/attempts/{aid}/submit")
-        self.assertEqual(submit.status_code, 200)
-        result = submit.json()
-        self.assertEqual(result["score"], 10)
-        self.assertEqual(result["correct"], 20)
+        self.assertEqual(listing.json(), [])
 
 
 if __name__ == "__main__":
