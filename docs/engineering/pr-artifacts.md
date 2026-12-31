@@ -32,4 +32,30 @@ Các ký hiệu `<...>` là placeholder, không chạy nguyên văn. Dùng tên 
 4. Kiểm tra exit code và kết quả từng file: báo cáo có thể đã lưu nhưng attachment upload lỗi. Đọc lại artifact, đối chiếu SHA, nội dung và URL ảnh đã upload; kiểm tra reviewer có thể truy cập. Chỉ tick khi cả báo cáo và ảnh cần thiết đều thành công.
 5. Trong mục “Ảnh minh chứng” của description, đặt link Markdown thông thường tới URL artifact đọc lại từ CLI, kèm revision, trạng thái/viewport và kết quả tóm tắt. Cập nhật DOCX/checklist theo [bàn giao PR](pr-handoff.md) khi thực sự cập nhật PR.
 
-Đây là quy trình CLI thủ công; không tự thêm quyền ghi hoặc workflow publish CI. Việc sửa skill không tự cấp quyền publish vào một PR bất kỳ.
+## Tự động hóa trên Linux Remote VM & Desktop (`scripts/publish_pr_artifact.py`)
+
+Trên Linux Remote VM (khi máy desktop tắt), extension `github/gh-pr-artifact` thường không được cài sẵn. Để bảo đảm kết quả PR Artifact **giống hệt máy Desktop**, dùng script stdlib thuần trong repo [`scripts/publish_pr_artifact.py`](../../scripts/publish_pr_artifact.py) (gọi đúng REST API của `github/gh-pr-artifact`: reserve upload grant → upload ảnh lên `uploads.github.com/user-attachments/assets` → `PUT /repos/{owner}/{repo}/pulls/{pr}/artifacts/{name}` → đọc lại `GET` xác minh SHA và URL ảnh):
+
+```bash
+# (Tùy chọn cho PR không có UI) Render log kiểm tra sang ảnh PNG (tự động che token/secret):
+uv run --locked python scripts/render_evidence_image.py \
+  --title "TestTap Verification" \
+  --subtitle "HEAD: <FULL_TESTED_SHA> | Linux Remote VM" \
+  --input-file artifacts/pr-evidence/checks.txt \
+  --output artifacts/pr-evidence/checks.png
+
+# Publish báo cáo Markdown + ảnh đính kèm và tự động xác minh lại SHA & URL ảnh:
+python3 scripts/publish_pr_artifact.py \
+  --pr <PR_NUMBER> \
+  -R tranvanhuy13/TestTap \
+  --name testtap-evidence \
+  --body-file artifacts/pr-evidence/report.md \
+  --attach artifacts/pr-evidence/checks.png \
+  --commit <FULL_TESTED_SHA>
+```
+
+Thứ tự tự động lấy token (không bao giờ in ra log): `GH_ARTIFACT_UPLOAD_TOKEN` (secret đã cấu hình cho `api.github.com` và `uploads.github.com` trên Remote) → `GH_TOKEN`/`GITHUB_TOKEN` → `gh auth token` (trên Desktop). Có thể thêm `--dry-run` để kiểm tra ánh xạ đường dẫn ảnh trước khi gọi API. Không được bỏ qua việc publish PR Artifact trên Remote VM chỉ vì thiếu extension `gh-pr-artifact`.
+
+## Quy tắc chung
+
+Đây là quy trình CLI/script do agent hoặc người phụ trách chạy trong lượt cập nhật PR; không tự thêm quyền ghi hoặc workflow publish CI. Việc sửa skill/tài liệu không tự cấp quyền publish vào một PR bất kỳ.

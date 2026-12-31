@@ -11,8 +11,8 @@ Mô tả dùng `- [x]` cho kết quả đã xác minh, `- [ ]` cho việc chưa 
 ## Một lượt cập nhật
 
 1. Đọc diff/phạm vi cuối, trạng thái và HEAD thực tế của PR; xác định PR phụ thuộc. Dùng cả skill CI và nhãn PR.
-2. Cập nhật DOCX trong cùng lượt bàn giao: ngày, PR, revision mã được kiểm tra; phần đã làm; kiểm thử/ảnh/CI đúng revision; phần thiếu/chưa xác minh, nguyên nhân và bước tiếp theo; phần đã merge và phần chỉ có trên nhánh PR. Không đưa secret hoặc dữ liệu người dùng vào DOCX/ảnh.
-3. Giữ kiểu trình bày tài liệu hiện có, sửa đoạn trạng thái lỗi thời; giữ nội dung lịch sử có ghi thời điểm. Render và kiểm tra các trang; nếu bị chặn, ghi rõ giới hạn và để mục kiểm tra trình bày chưa tick.
+2. Cập nhật DOCX trong cùng lượt bàn giao: ngày, PR, revision mã được kiểm tra; phần đã làm; kiểm thử/ảnh/CI đúng revision; phần thiếu/chưa xác minh, nguyên nhân và bước tiếp theo; phần đã merge và phần chỉ có trên nhánh PR. Dùng [`scripts/update_handoff_docx.py`](../../scripts/update_handoff_docx.py) (stdlib thuần `zipfile` + `xml.etree.ElementTree`, không cần `python-docx`, idempotent theo tiêu đề `Heading2`) để chạy đồng nhất trên cả Desktop và Linux Remote VM; không bỏ qua bước DOCX trên Remote VM chỉ vì thiếu `python-docx`. Không đưa secret hoặc dữ liệu người dùng vào DOCX/ảnh.
+3. Giữ kiểu trình bày tài liệu hiện có, sửa đoạn trạng thái lỗi thời; giữ nội dung lịch sử có ghi thời điểm. Render và kiểm tra các trang (qua LibreOffice local hoặc CI job `Render DOCX handoff`); nếu chưa kiểm tra trực quan các trang PNG, ghi rõ giới hạn và để mục kiểm tra trình bày chưa tick.
 4. Đưa thay đổi tài liệu qua nhánh/PR phù hợp theo Git Flow; cập nhật mô tả checklist, link DOCX tại revision/nhánh reviewer truy cập được và quan hệ phụ thuộc. Không cần tạo thêm PR chỉ vì một PR đã có thể chứa bản cập nhật tài liệu; thay đổi quy tắc dùng PR tài liệu riêng khi cần.
 5. Đọc lại trạng thái `open`, `draft: false`, checklist, link, nhãn thực tế và CI trên HEAD mới nhất. PR đã merge giữ nguyên merged; chỉ bổ sung bản bàn giao hồi tố, không rewrite lịch sử hoặc khẳng định đã test lại mã cũ.
 
