@@ -306,11 +306,14 @@ def _strip_exam_footers(text: str) -> str:
     lines = []
     for line in text.splitlines():
         s = line.strip()
-        if re.match(r"^(?:[-=_*]{4,}|Te={3,}|.*-{4,}\s*(?:THE\s+END|HẾT)\s*-{4,}.*|THE\s+END\b.*|HẾT\b.*|Trang\s+\d+\s*/\s*\d+)$", s, re.I):
+        if re.match(r"^(?:[-=_*]{4,}|Te={3,}.*|.*[-=]{3,}\s*(?:THE\s+END|HẾT)\b.*|THE\s+END\b.*|HẾT\b.*|Trang\s+\d+\s*/\s*\d+)$", s, re.I):
             continue
-        if re.search(r"Thí\s+sinh\s+không\s+được\s+sử\s+dụng\s+tài\s+liệu|Giám\s+thị\s+không\s+giải\s+thích", s, re.I):
+        if re.search(r"Th[ií]\s+sinh\s+kh[oô]ng\s+được\s+sử\s+dụng|Gi[aá]m\s+th[ịi]\s+kh[oô]ng\s+gi[aả]i\s+th[ií]ch", s, re.I):
             continue
-        lines.append(line)
+        # Strip inline trailing footer if OCR merged it onto the final option line.
+        cleaned = re.sub(r"\s*(?:Te={3,}.*|[-=]{4,}\s*(?:THE\s+END|HẾT).*|\bTHE\s+END\s*[-=]{3,}.*)$", "", line, flags=re.I)
+        if cleaned.strip():
+            lines.append(cleaned)
     return "\n".join(lines)
 
 
