@@ -56,7 +56,11 @@ class ExamBuilderUnitTests(unittest.TestCase):
         matched = match_url_to_profile(
             "https://xaydungchinhsach.chinhphu.vn/thi-tot-nghiep-thpt-2026-de-thi-tieng-anh-va-goi-y-dap-an-119260612132828853.htm"
         )
-        self.assertEqual(matched["domain_adapter"] if "domain_adapter" in matched else matched["adapter"], "chinhphu_article_v2")
+        self.assertEqual(matched["id"], "government-english-2026")
+        matched_2025 = match_url_to_profile(
+            "https://xaydungchinhsach.chinhphu.vn/de-tham-khao-thi-tot-nghiep-thpt-mon-tieng-anh-tu-nam-2025-119241018160057549.htm"
+        )
+        self.assertEqual(matched_2025["id"], "government-english-2025-sample")
         for bad in ("https://evil.invalid/exam.htm", "https://vqa.moet.gov.vn/vi/news/a.html", "http://xaydungchinhsach.chinhphu.vn/a.htm"):
             with self.assertRaises(ValueError):
                 match_url_to_profile(bad)
@@ -79,30 +83,38 @@ class ExamBuilderUnitTests(unittest.TestCase):
     def test_parse_horizontal_answer_table_and_build_exam_with_passages(self):
         ans_pages = [{
             "page": 1,
-            "text": "Câu  1  2  3  4\nChọn A  C  B  D\n",
+            "text": (
+                "Cau 1 2 3 4\n"
+                "Chon A Cc B DB\n"
+                "Cau 1 6 7 8\n"
+                "Chon é A D A.\n"
+            ),
         }]
         answers, warnings = parse_answer_text(ans_pages)
-        self.assertEqual(answers, {1: "A", 2: "C", 3: "B", 4: "D"})
+        self.assertEqual(answers, {1: "A", 2: "C", 3: "B", 4: "D", 5: "C", 6: "A", 7: "D", 8: "A"})
         self.assertEqual(warnings, [])
 
         exam_pages = [{
             "page": 1,
             "text": (
-                "Mã đề: 1116\n"
-                "Read the following advertisement and mark A, B, C or D from 1 to 2.\n"
+                "Mã đề: MH-2025\n"
+                "Read the following advertisement and mark A, B, C or D on your answer sheet to\n"
+                "indicate the best option from I to 2.\n"
                 "Join our community coding club this weekend. We teach Python and web design to high school learners.\n"
-                "Question 1: Blank (1)? A. Alpha B. Beta C. Gamma D. Delta\n"
-                "Question 2: Blank (2)? A. One B. Two C. Three D. Four\n"
+                "Question 1: Blank (1)? A. Alpha B. Beta €, Gamma D. Delta\n"
+                ". Question 2: Blank (2)? A.c-a-b B.b-c-a C.a-b-c D.c-b-a\n"
                 "Question 3: Stand-alone 3? A. Red B. Blue C. Green D. Yellow\n"
                 "Question 4: Stand-alone 4? A. Sun B. Moon C. Star D. Sky\n"
             ),
         }]
-        built = build_exam_package(exam_pages, ans_pages, title="Test 1116", exam_code="1116")
+        built = build_exam_package(exam_pages, ans_pages, title="Test 2025", exam_code="MH-2025")
         self.assertEqual(built["summary"]["question_count"], 4)
         self.assertEqual(built["summary"]["answered_count"], 4)
         self.assertEqual(built["summary"]["passages_count"], 1)
+        self.assertEqual(built["summary"]["invalid_options"], [])
         self.assertEqual([q["answer"] for q in built["package"]["questions"]], ["A", "C", "B", "D"])
         self.assertEqual(built["package"]["questions"][0]["passage_id"], "p1")
+        self.assertEqual(built["package"]["questions"][1]["passage_id"], "p1")
         self.assertIsNone(built["package"]["questions"][2]["passage_id"])
 
 
@@ -134,27 +146,69 @@ class StreamlinedAdminApiTests(unittest.TestCase):
         self.addCleanup(self.client.close)
         self.headers = {"Origin": "http://127.0.0.1:5173"}
 
-    def test_ui_renders_streamlined_two_click_controls_and_supported_urls(self):
+    def test_ui_renders_clean_two_click_controls_without_legacy_advanced_tools(self):
         res = self.client.get("/api/admin/crawl/workspace")
         self.assertEqual(res.status_code, 200)
         for control in ("quick-import-panel", "quick-url-panel", "quick-images-panel", "quick-exam-files", "quick-answer-files", "quick-preview", "quick-publish-btn"):
             self.assertIn(f'id="{control}"', res.text)
+        for removed in ("advanced-tools", "crawl-panel", "queue-panel", "ocr-panel", "site-draft", "publish-panel"):
+            self.assertNotIn(f'id="{removed}"', res.text)
 
         urls_res = self.client.get("/api/admin/crawl/supported-urls")
         self.assertEqual(urls_res.status_code, 200)
         ids = {item["id"] for item in urls_res.json()}
         self.assertIn("government-english-2026", ids)
+        self.assertIn("government-english-2025-sample", ids)
         self.assertNotIn("vqa-official-answers-2025", ids)
 
-    def test_analyze_url_blocks_unsupported_url(self):
-        res = self.client.post(
-            "/api/admin/crawl/analyze-url",
-            json={"url": "https://unsupported.example.com/exam.html"},
-            headers=self.headers,
-        )
-        self.assertEqual(res.status_code, 422)
+    def test_analyze_url_blocks_unsupported_url_in_sync_and_async_modes(self):
+        for async_mode in (False, True):
+            res = self.client.post(
+                "/api/admin/crawl/analyze-url",
+                json={"url": "https://unsupported.example.com/exam.html", "async_mode": async_mode},
+                headers=self.headers,
+            )
+            self.assertEqual(res.status_code, 422)
 
-    def test_two_click_upload_analyze_then_publish_without_rights_field(self):
+    def test_async_url_task_returns_202_and_completes_via_poll(self):
+        import time
+        fake_result = {
+            "package": {
+                "schema_version": "0.1.0",
+                "exam": {"id": "mock-2025", "version": 1, "title": "Mock 2025", "subject": "english", "exam_code": "MH-2025", "duration_seconds": 3000, "scoring_policy": "single-choice-equal-10-v1"},
+                "source": {"id": "government-english-2025-sample", "kind": "permission_granted", "reference": "https://xaydungchinhsach.chinhphu.vn/a.htm", "rights_status": "pending", "rights_evidence": "ok", "original_sha256": "a" * 64},
+                "passages": [],
+                "questions": [],
+                "review": {"status": "needs_review", "reviewer": None, "reviewed_content_sha256": None, "notes": "ok"},
+            },
+            "summary": {"question_count": 40, "answered_count": 40, "passages_count": 5, "duration_seconds": 3000},
+            "warnings": [],
+        }
+        with patch("app.analyze_tasks.analyze_from_url", return_value=fake_result):
+            res = self.client.post(
+                "/api/admin/crawl/analyze-url",
+                json={
+                    "url": "https://xaydungchinhsach.chinhphu.vn/de-tham-khao-thi-tot-nghiep-thpt-mon-tieng-anh-tu-nam-2025-119241018160057549.htm",
+                    "exam_code": "MH-2025",
+                    "async_mode": True,
+                },
+                headers=self.headers,
+            )
+            self.assertEqual(res.status_code, 202)
+            task_id = res.json()["task_id"]
+            state = None
+            for _ in range(40):
+                poll = self.client.get(f"/api/admin/crawl/analyze-tasks/{task_id}")
+                self.assertEqual(poll.status_code, 200)
+                state = poll.json()
+                if state["status"] in {"done", "failed"}:
+                    break
+                time.sleep(0.05)
+            self.assertEqual(state["status"], "done")
+            self.assertEqual(state["result"]["summary"]["question_count"], 40)
+
+    def test_chunked_session_upload_analyze_then_publish_without_rights_field(self):
+        import time
         exam_pdf = make_pdf_bytes([
             "Exam code: 999",
             "Question 1. Pick B.",
@@ -164,18 +218,45 @@ class StreamlinedAdminApiTests(unittest.TestCase):
         ])
         ans_pdf = make_pdf_bytes(["Exam code: 999", "1: B", "2: D"])
 
-        analyze = self.client.post(
-            "/api/admin/crawl/analyze-images",
-            json={
-                "exam_files": [{"data": base64.b64encode(exam_pdf).decode()}],
-                "answer_files": [{"data": base64.b64encode(ans_pdf).decode()}],
-                "title": "Synthetic 2-Click Exam",
-                "exam_code": "999",
-            },
+        sess = self.client.post("/api/admin/crawl/analyze-sessions", json={}, headers=self.headers)
+        self.assertEqual(sess.status_code, 201)
+        sid = sess.json()["session_id"]
+
+        # Split exam_pdf into 2 chunks to exercise chunked reassembly.
+        mid = len(exam_pdf) // 2
+        for idx, part in enumerate((exam_pdf[:mid], exam_pdf[mid:])):
+            up = self.client.post(
+                f"/api/admin/crawl/analyze-sessions/{sid}/chunks",
+                json={"role": "exam", "file_index": 0, "chunk_index": idx, "data": base64.b64encode(part).decode()},
+                headers=self.headers,
+            )
+            self.assertEqual(up.status_code, 200)
+
+        up_ans = self.client.post(
+            f"/api/admin/crawl/analyze-sessions/{sid}/chunks",
+            json={"role": "answer", "file_index": 0, "chunk_index": 0, "data": base64.b64encode(ans_pdf).decode()},
             headers=self.headers,
         )
-        self.assertEqual(analyze.status_code, 200)
-        preview = analyze.json()
+        self.assertEqual(up_ans.status_code, 200)
+
+        started = self.client.post(
+            f"/api/admin/crawl/analyze-sessions/{sid}/start",
+            json={"title": "Synthetic Chunked Exam", "exam_code": "999"},
+            headers=self.headers,
+        )
+        self.assertEqual(started.status_code, 202)
+        task_id = started.json()["task_id"]
+
+        state = None
+        for _ in range(60):
+            poll = self.client.get(f"/api/admin/crawl/analyze-tasks/{task_id}")
+            self.assertEqual(poll.status_code, 200)
+            state = poll.json()
+            if state["status"] in {"done", "failed"}:
+                break
+            time.sleep(0.05)
+        self.assertEqual(state["status"], "done")
+        preview = state["result"]
         self.assertEqual(preview["summary"]["question_count"], 2)
         self.assertEqual([q["answer"] for q in preview["package"]["questions"]], ["B", "D"])
 
