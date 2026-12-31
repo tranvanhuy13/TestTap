@@ -34,7 +34,7 @@ Các ký hiệu `<...>` là placeholder, không chạy nguyên văn. Dùng tên 
 
 ## Tự động hóa trên Linux Remote VM & Desktop (`scripts/publish_pr_artifact.py`)
 
-Trên Linux Remote VM (khi máy desktop tắt), extension `github/gh-pr-artifact` thường không được cài sẵn. Để bảo đảm kết quả PR Artifact **giống hệt máy Desktop**, dùng script stdlib thuần trong repo [`scripts/publish_pr_artifact.py`](../../scripts/publish_pr_artifact.py) (gọi đúng REST API của `github/gh-pr-artifact`: reserve upload grant → upload ảnh lên `uploads.github.com/user-attachments/assets` → `PUT /repos/{owner}/{repo}/pulls/{pr}/artifacts/{name}` → đọc lại `GET` xác minh SHA và URL ảnh):
+Trên Linux Remote VM (khi máy desktop tắt), extension `github/gh-pr-artifact` thường không được cài sẵn. Để bảo đảm kết quả PR Artifact **giống hệt máy Desktop**, dùng script stdlib thuần trong repo [`scripts/publish_pr_artifact.py`](../../scripts/publish_pr_artifact.py) (gọi đúng REST API của `github/gh-pr-artifact`: upload ảnh lên `uploads.github.com/user-attachments/assets` — chỉ reserve grant khi `GITHUB_ACTIONS=true` → `PUT /repos/{owner}/{repo}/pulls/{pr}/artifacts/{name}` → đọc lại `GET` xác minh SHA và URL ảnh):
 
 ```bash
 # (Tùy chọn cho PR không có UI) Render log kiểm tra sang ảnh PNG (tự động che token/secret):
