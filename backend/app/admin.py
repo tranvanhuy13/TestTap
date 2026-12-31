@@ -29,9 +29,15 @@ class CrawlBody(BaseModel):
 class PublishPackageBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     text: str = Field(min_length=2, max_length=4_000_000)
-    rights_evidence: str = Field(min_length=1, max_length=4000)
-    review_notes: str = Field(min_length=1, max_length=4000)
-    confirmed_review: bool
+    rights_evidence: str = Field(default="", max_length=4000)
+    review_notes: str = Field(default="", max_length=4000)
+    confirmed_review: bool = True
+
+
+class AnalyzeUrlBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    url: str = Field(min_length=1, max_length=2000)
+    exam_code: str = Field(default="", max_length=32)
 
 
 def crawl_html(*, embedded=False):
@@ -124,6 +130,67 @@ def admin_router(sessions, clock):
         except ValueError:
             raise HTTPException(409, "Hàng đợi đang bận hoặc đầy.") from None
 
+    @router.get("/api/admin/crawl/supported-urls", dependencies=[Depends(authorize)])
+    def supported_urls():
+        from worker.exam_builder import supported_url_profiles
+        return [
+            {
+                "id": p["id"],
+                "name": p["name"],
+                "trust_tier": p.get("trust_tier", "official_news"),
+                "adapter": p.get("domain_adapter") or p.get("adapter", ""),
+                "allowed_hosts": p.get("allowed_hosts", []),
+                "seed_urls": p.get("seed_urls", []),
+                "exam_spec": p.get("exam_spec"),
+            }
+            for p in supported_url_profiles()
+        ]
+
+    @router.post("/api/admin/crawl/analyze-url", dependencies=[Depends(authorize)])
+    def analyze_url_endpoint(body: AnalyzeUrlBody):
+        from worker.exam_builder import analyze_from_url
+        try:
+            return analyze_from_url(body.url, exam_code=body.exam_code)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+        except Exception as error:
+            raise HTTPException(502, f"Không thể crawl hoặc OCR từ URL ({type(error).__name__}).") from None
+
+    @router.post("/api/admin/crawl/analyze-images", dependencies=[Depends(authorize)])
+    async def analyze_images_endpoint(request: Request):
+        import base64
+        import json
+        from worker.exam_builder import analyze_from_uploads
+
+        payload = bytearray()
+        async for chunk in request.stream():
+            payload.extend(chunk)
+            if len(payload) > 70 * 1024 * 1024:
+                raise HTTPException(413, "Yêu cầu vượt 70 MiB truyền tải.")
+        try:
+            body = json.loads(payload)
+            raw_exam = body.get("exam_files") or []
+            raw_ans = body.get("answer_files") or []
+            if not isinstance(raw_exam, list) or not isinstance(raw_ans, list) or not raw_exam:
+                raise ValueError("Cần tải lên ít nhất 1 ảnh chụp trang đề thi.")
+            exam_blobs = [base64.b64decode(item["data"], validate=True) for item in raw_exam]
+            answer_blobs = [base64.b64decode(item["data"], validate=True) for item in raw_ans]
+            duration = body.get("duration_seconds")
+            duration_int = int(duration) if duration not in (None, "") else None
+            return analyze_from_uploads(
+                exam_blobs,
+                answer_blobs,
+                title=str(body.get("title") or ""),
+                exam_code=str(body.get("exam_code") or ""),
+                duration_seconds=duration_int,
+            )
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+        except (KeyError, TypeError):
+            raise HTTPException(422, "Dữ liệu ảnh base64 không hợp lệ.") from None
+        except Exception as error:
+            raise HTTPException(500, f"Không thể phân tích ảnh ({type(error).__name__}).") from None
+
     @router.post("/api/admin/crawl/publish", status_code=201)
     def publish_direct(body: PublishPackageBody, admin: dict = Depends(authorize)):
         import json
@@ -133,11 +200,9 @@ def admin_router(sessions, clock):
         from .importer import content_hash, publish
 
         if not body.confirmed_review:
-            raise HTTPException(422, "Cần xác nhận đã đối chiếu toàn bộ câu hỏi, đáp án và quyền nguồn.")
-        rights = body.rights_evidence.strip()
-        notes = body.review_notes.strip()
-        if not rights or not notes:
-            raise HTTPException(422, "Cần ghi rõ căn cứ quyền sử dụng và ghi chú đối chiếu.")
+            raise HTTPException(422, "Cần xác nhận đã xem trước đề thi trước khi xuất bản.")
+        rights = body.rights_evidence.strip() or "Quản trị viên xác nhận trực tiếp trên /admin/crawl."
+        notes = body.review_notes.strip() or "Đã xem trước và xuất bản trực tiếp bởi quản trị viên."
         try:
             package = json.loads(body.text)
             if not isinstance(package, dict) or not isinstance(package.get("source"), dict):
