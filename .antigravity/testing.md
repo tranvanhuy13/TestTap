@@ -6,15 +6,15 @@ Chạy từ root trừ khi ghi thư mục khác. Xác minh lại `frontend/packa
 | --- | --- |
 | Tài liệu/rules/skill/workflow Antigravity | `git diff --check`; kiểm tra frontmatter, entrypoint, link, checksum snapshot và đối chiếu dependency runtime theo `.antigravity/REVIEW.md`; không thực thi script snapshot |
 | Frontend | Trong `frontend/`: `npm ci`, `npm run build`, `npm test`; không mặc định có lint riêng |
-| Backend/MySQL | `uv sync --locked`; đặt `TEST_DATABASE_URL` tới MySQL QA cô lập, rồi `uv run --locked python -m unittest discover -s backend/tests -v` theo backend/README.md |
+| Backend/SQLite & MySQL | `uv sync --locked`; chạy `PYTHONPATH=backend:. uv run --locked python -m unittest discover -s backend/tests -v` (SQLite QA theo quyết định tạm thời 26/12/2026); khi có MySQL 8.0 QA đặt `TEST_DATABASE_URL` và chạy lại đầy đủ theo `backend/README.md` |
 | Worker/PDF | `uv run --locked python -m unittest discover -s worker/tests -v`; fixture tự tạo/có quyền, không crawl thật mặc định |
 | Contract/DB | Backend + worker + build/test frontend liên quan; migration trên DB thử, không dùng dữ liệu thật |
-| UI/luồng khách | Browser QA bản chạy thật: chọn đề → làm bài → nộp → kết quả, quyền/hết hạn/nộp lặp khi liên quan; lịch sử riêng tài khoản; viewport theo yêu cầu dự án |
+| UI/luồng khách | Browser QA bản chạy thật: chọn đề → làm bài → nộp → kết quả, quyền/hết hạn/nộp lặp khi liên quan; lịch sử riêng tài khoản; viewport theo yêu cầu dự án (Desktop ưu tiên `agent-browser`, Remote Linux VM dùng `npx agent-browser` / Playwright Chromium / built-in `browser`) |
 | Hạ tầng OCI | Đọc RULES.md và docs/engineering/oracle-deployment.md; kiểm tra Compose/Caddy/Terraform theo workflow hiện tại, cả hai root stack; validation không cấp quyền apply/deploy |
-| DOCX bàn giao | Giữ định dạng, render và kiểm tra các trang; CI job Render DOCX handoff tạo nguồn render, cần xem trang trước khi khẳng định kiểm tra trực quan |
+| DOCX bàn giao | Cập nhật bằng `python3 scripts/update_handoff_docx.py` (stdlib thuần, không cần `python-docx`); giữ định dạng, render và kiểm tra trang qua LibreOffice local hoặc CI job `Render DOCX handoff` |
 
-Backend cần biến môi trường test đúng hướng dẫn và không dùng SQLite thay MySQL. Không tự tạo/xóa DB thật để làm test. Thiếu OAuth client hoặc PDF thật có quyền thì ghi chưa nghiệm thu phần đó.
+Theo cập nhật 26/12/2026 (`docs/engineering/sqlite-temporary.md`), SQLite QA được hỗ trợ cho phát triển/triển khai tạm thời song song với MySQL 8.0 trong CI (`MySQL integration and acceptance`). Không tự tạo/xóa DB production để làm test. Thiếu OAuth client hoặc PDF thật có quyền thì ghi chưa nghiệm thu phần đó.
 
 Khi có lỗi: tái hiện với cùng lệnh/môi trường, đọc log, tìm nguyên nhân, sửa trong phạm vi đã được giao và chạy lại phần bị ảnh hưởng. Không xóa test, bỏ kiểm tra quyền hoặc sửa assertion chỉ để pass. Không chạy toàn bộ ứng dụng cho thay đổi tài liệu nếu không có lý do.
 
-Mỗi kết quả ghi revision, lệnh, môi trường, trạng thái và phần chưa chạy. Với PR, đọc check trên HEAD mới nhất; local pass, CI pass, artifact đã publish và nghiệm thu thật là các trạng thái riêng. Bằng chứng dùng báo cáo/ảnh đầu ra thực tế theo docs/engineering/pr-artifacts.md.
+Mỗi kết quả ghi revision, lệnh, môi trường, trạng thái và phần chưa chạy. Với PR, đọc đủ check `push` + `pull_request` trên HEAD mới nhất; local pass, CI pass, artifact đã publish và nghiệm thu thật là các trạng thái riêng. Bằng chứng dùng báo cáo/ảnh đầu ra thực tế (hoặc render PNG bằng `uv run --locked python scripts/render_evidence_image.py` cho PR không có UI) và publish qua `python3 scripts/publish_pr_artifact.py` hoặc `gh pr-artifact publish` theo `docs/engineering/pr-artifacts.md`.

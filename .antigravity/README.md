@@ -10,7 +10,13 @@ Luồng chạy của Antigravity **bắt buộc tuân thủ** các quy tắc, b�
 2. Kiểm tra trạng thái thực tế (git, môi trường, file liên quan) trước khi sửa; giữ nguyên thay đổi ngoài phạm vi.
 3. Thực thi đúng phạm vi được giao; giữ luồng khách làm bài ngay, chấm phía server và lịch sử riêng từng tài khoản.
 4. Chạy kiểm tra phù hợp theo [bảng chọn kiểm thử](testing.md), báo kết quả thực tế và phần chưa xác minh. Không tự commit, push, merge hay deploy khi chưa được yêu cầu.
-5. Khi tạo/cập nhật PR, **bắt buộc** thực hiện đầy đủ mọi quy định trong `RULES.md`: kiểm tra CI đúng HEAD (`testtap-ci`), gán và xác minh nhãn remote (`testtap-pr-labels`), viết description PR chuẩn kèm checklist và cập nhật DOCX (`docs/engineering/pr-handoff.md`), chụp/tạo minh chứng thực tế và publish vào PR Artifact (`gh pr-artifact publish` theo `docs/engineering/pr-artifacts.md`, không nhúng ảnh trực tiếp vào description), giữ PR mở (`draft: false`) và để checkbox chưa tick cho phần chưa xác minh.
+5. Khi tạo/cập nhật PR (kể cả trên Linux Remote VM khi máy desktop tắt), **bắt buộc** thực hiện đầy đủ mọi quy định trong `RULES.md` để output đồng nhất với Desktop:
+   - Rà soát và dọn nhánh remote đã merge ngoài phiên trước khi tạo nhánh mới.
+   - Tách nhánh từ `develop` theo tiền tố Git Flow `feature/<ten>`, `bugfix/<ten>`, `hotfix/<ten>` hoặc `release/<ten>` (không dùng `feat/*`, `fix/*`) để chạy đủ cả CI `push` + `pull_request` (20 checks gồm 9 job CI push + 9 job CI PR + 2 Vercel, thay vì 11 checks).
+   - Cập nhật `docs/design/TestTap-Thiet-ke-he-thong.docx` bằng `python3 scripts/update_handoff_docx.py` (stdlib thuần, không cần `python-docx`).
+   - Áp dụng `testtap-ci` và `testtap-pr-labels`: gán đủ bộ `type`/`risk`/`priority`/`area`, xác minh nhãn remote, chờ và đọc lại đủ check `push` + `pull_request` trên HEAD mới nhất.
+   - Dùng đầy đủ 7 mục của `.github/pull_request_template.md`, giữ PR mở (`draft: false`) và để checkbox chưa tick cho phần chưa xác minh.
+   - Chụp/tạo ảnh minh chứng (hoặc render PNG với PR không có UI bằng `uv run --locked python scripts/render_evidence_image.py`) và publish vào PR Artifact bằng `python3 scripts/publish_pr_artifact.py` (hoặc `gh pr-artifact publish` khi đã cài extension trên Desktop), đọc lại xác minh SHA/attachment và chỉ gắn link artifact trong description.
 
 Theo PR #45, tạm thời chỉ kích hoạt skill/workflow khi chủ dự án gọi tên hoặc yêu cầu rõ việc dùng chúng. Loại công việc tự nó không kích hoạt skill; bảng dưới chỉ là danh mục dùng thủ công. Ngoại lệ CI/nhãn PR và ưu tiên browser theo `AGENTS.md`.
 
