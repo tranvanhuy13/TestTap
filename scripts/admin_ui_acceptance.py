@@ -72,6 +72,8 @@ def main():
                     return self.reply([state['ocr']] if state.get('ocr') else [])
                 if '/ocr/' in path:
                     return self.reply(state['ocr'])
+                if path.endswith('/supported-urls'):
+                    return self.reply([{'id': 'zim-english-2024', 'name': 'ZIM Fixture', 'allowed_hosts': ['zim.vn'], 'seed_urls': ['https://zim.vn/de-thi-tieng-anh-thpt-quoc-gia-2024']}])
                 return self.reply(state.get('catalog', [{'id': 'synthetic', 'name': 'Nguồn tổng hợp', 'notes': 'Fixture only'}])
                                   if path.endswith('/sources') else state['jobs'])
             if path == '/api/exams':
@@ -177,6 +179,7 @@ def main():
         # fallback; the embedded React shell was checked above.
         call('open', base + '/__qa/crawl-fallback')
         call('wait', '#workspace', '--state', 'visible')
+        evaluate("document.getElementById('advanced-tools').open = true")
         assert evaluate("!document.getElementById('token')")
         assert evaluate("document.querySelectorAll('#crawl select,#crawl input,#crawl textarea').length === 7")
         if args.screenshots:
@@ -244,6 +247,8 @@ def main():
                         'pages':[{'index':0,'original_text':'Synthetic OCR text','edited_text':'Synthetic OCR text',
                                   'confirmed':False,'error':None,'image':'synthetic.png'}]}
         call('reload')
+        call('wait', '#workspace', '--state', 'visible')
+        evaluate("document.getElementById('advanced-tools').open = true")
         call('wait','#ocr-image','--state','visible')
         call('click','#rotate')
         call('click','#zoom')
@@ -271,6 +276,7 @@ def main():
             'warnings': ['Đáp án ứng viên chưa xác minh.'], 'normalized_package': None}
         call('reload')
         call('wait', '#workspace', '--state', 'visible')
+        evaluate("document.getElementById('advanced-tools').open = true")
         call('click', '#use-source-page')
         assert evaluate("document.getElementById('page-url').value") == ZIM_URL
         assert evaluate("document.getElementById('command').value") == 'site_import'
@@ -290,6 +296,7 @@ def main():
         state['status'] = 200
         call('click', '#reload')
         call('wait', '#workspace', '--state', 'visible')
+        evaluate("document.getElementById('advanced-tools').open = true")
         checks.append('initial API error can retry successfully')
         state['status'] = 401
         call('click', '#refresh')
