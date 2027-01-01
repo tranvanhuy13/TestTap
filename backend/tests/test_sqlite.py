@@ -9,10 +9,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-from app.database import Base, User, AuthSession, database
+from app.db.database import Base, User, AuthSession, database
 from app.main import create_app
-from app.migrations import migrate
-from app.sqlite_transfer import copy_snapshot, transfer
+from app.db.migrations import migrate
+from app.db.sqlite_transfer import copy_snapshot, transfer
 import test_api
 import test_auth
 
@@ -177,7 +177,7 @@ class SQLiteConcurrencyTests(test_api.ApiTests):
 
     def test_parallel_answer_updates_preserve_both_answers(self):
         import copy
-        from app.database import ExamVersion
+        from app.db.database import ExamVersion
         with self.factory.begin() as session:
             version = session.get(ExamVersion, self.version_id)
             content = copy.deepcopy(version.content)
@@ -226,7 +226,7 @@ class SQLiteAuthConcurrencyTests(test_auth.AuthTests):
                 client.cookies.update(cookies)
                 return client.get('/api/auth/google/callback', params={
                     'state': params['state'][0], 'code': 'synthetic'}, follow_redirects=False).headers['location']
-        with patch('app.auth.verify_google', return_value={
+        with patch('app.core.auth.verify_google', return_value={
                 'sub': self.subject, 'email': 'qa@example.test', 'name': 'Synthetic'}) as verify:
             with ThreadPoolExecutor(max_workers=2) as pool:
                 locations = list(pool.map(callback, range(2)))

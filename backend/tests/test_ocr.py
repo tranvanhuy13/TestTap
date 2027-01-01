@@ -3,7 +3,7 @@ import io
 from unittest.mock import patch
 from PIL import Image
 from sqlalchemy import delete
-from app.database import OcrJob
+from app.db.database import OcrJob
 from test_admin_crawl import AdminCrawlTests
 from worker.admin_jobs import JobQueue
 
@@ -84,7 +84,7 @@ class OcrApiTests(AdminCrawlTests):
         payload = {'rights_evidence': 'Self-created fixture',
                    'files': [{'data': base64.b64encode(b'\x89PNG\r\n\x1a\nx').decode()}] * 11}
         self.assertEqual(self.client.post('/api/admin/crawl/ocr', json=payload, headers=self.headers).status_code, 422)
-        with patch('app.ocr.MAX_BYTES', 8):
+        with patch('app.admin.ocr.MAX_BYTES', 8):
             self.assertEqual(self.upload().status_code, 413)
         with self.factory.begin() as session:
             for index in range(20):

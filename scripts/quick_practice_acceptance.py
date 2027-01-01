@@ -21,10 +21,10 @@ from sqlalchemy.engine import make_url
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'backend'), str(ROOT / 'backend/tests'), str(ROOT)]
-from app.database import Attempt, ExamVersion, database
-from app.importer import content_hash, publish
+from app.db.database import Attempt, ExamVersion, database
+from app.exams.importer import content_hash, publish
 from app.main import create_app
-from app.migrations import migrate
+from app.db.migrations import migrate
 from test_api import fixture
 
 

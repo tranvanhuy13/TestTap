@@ -13,8 +13,8 @@ from fastapi.testclient import TestClient
 from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
-from app.auth import digest
-from app.database import AuthSession, Base, User, database
+from app.core.auth import digest
+from app.db.database import AuthSession, Base, User, database
 from app.main import create_app
 from worker.exam_builder import (
     build_exam_package,
@@ -314,7 +314,7 @@ class StreamlinedAdminApiTests(unittest.TestCase):
             "summary": {"question_count": 40, "answered_count": 40, "passages_count": 5, "duration_seconds": 3000},
             "warnings": [],
         }
-        with patch("app.analyze_tasks.analyze_from_url", return_value=fake_result):
+        with patch("app.admin.analyze_tasks.analyze_from_url", return_value=fake_result):
             res = self.client.post(
                 "/api/admin/crawl/analyze-url",
                 json={

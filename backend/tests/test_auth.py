@@ -10,9 +10,9 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, select, text
 
-from app.auth import digest, verify_google
-from app.database import Attempt, AuthSession, OAuthTransaction, User, UserControl
-from app.migrations import migrate
+from app.core.auth import digest, verify_google
+from app.db.database import Attempt, AuthSession, OAuthTransaction, User, UserControl
+from app.db.migrations import migrate
 import test_api
 
 
@@ -48,7 +48,7 @@ class AuthTests(test_api.ApiTests):
     def login(self, client=None, subject=None, email="synthetic@example.test"):
         client = client or self.client
         params = self.flow(client)
-        with patch("app.auth.verify_google", return_value={"sub": subject or self.subject,
+        with patch("app.core.auth.verify_google", return_value={"sub": subject or self.subject,
                    "email": email, "name": "Test learner"}):
             response = client.get("/api/auth/google/callback", params={
                 "state": params["state"][0], "code": "synthetic"}, follow_redirects=False)
@@ -82,7 +82,7 @@ class AuthTests(test_api.ApiTests):
             user_id = user.id
         self.assertIsNone(self.client.get('/api/auth/me').json()['user'])
         params = self.flow()
-        with patch('app.auth.verify_google', return_value={'sub': self.subject, 'email': 'synthetic@example.test', 'name': 'Test learner'}):
+        with patch('app.core.auth.verify_google', return_value={'sub': self.subject, 'email': 'synthetic@example.test', 'name': 'Test learner'}):
             response = self.client.get('/api/auth/google/callback', params={'state': params['state'][0], 'code': 'synthetic'}, follow_redirects=False)
         self.assertIn('auth=failed', response.headers['location'])
         with self.factory() as session:
@@ -163,7 +163,7 @@ class AuthTests(test_api.ApiTests):
         self.assertNotEqual(full["items"][0]["id"], aid)
 
     def test_report_expiry_repeat_submission_and_zero_score(self):
-        from app.service import expire_attempts
+        from app.exams.service import expire_attempts
         self.login()
         pending = self.start()
         self.assertEqual(self.client.get("/api/me/statistics").json()["submittedCount"], 0)
@@ -185,7 +185,7 @@ class AuthTests(test_api.ApiTests):
         response = httpx.Response(400, request=request, json={
             "error": "invalid_grant", "error_description": "PRIVATE_DETAILS"})
         failure = httpx.HTTPStatusError("PRIVATE_EXCEPTION", request=request, response=response)
-        with patch("app.auth.verify_google", side_effect=failure), self.assertLogs(
+        with patch("app.core.auth.verify_google", side_effect=failure), self.assertLogs(
                 "uvicorn.error.testtap.auth", level="WARNING") as logs:
             result = self.client.get("/api/auth/google/callback", params={
                 "state": params["state"][0], "code": "PRIVATE_CODE"}, follow_redirects=False)
@@ -196,7 +196,7 @@ class AuthTests(test_api.ApiTests):
         self.assertNotIn("PRIVATE", output)
         self.assertNotIn(params["state"][0], output)
         params = self.flow()
-        with patch("app.auth.verify_google", side_effect=jwt.ImmatureSignatureError("PRIVATE_CLAIMS")), self.assertLogs(
+        with patch("app.core.auth.verify_google", side_effect=jwt.ImmatureSignatureError("PRIVATE_CLAIMS")), self.assertLogs(
                 "uvicorn.error.testtap.auth", level="WARNING") as logs:
             self.client.get("/api/auth/google/callback", params={
                 "state": params["state"][0], "code": "PRIVATE_CODE"}, follow_redirects=False)
@@ -225,24 +225,24 @@ class AuthTests(test_api.ApiTests):
     def test_state_browser_binding_replay_cancel_and_expiry(self):
         params = self.flow(return_to="//evil.test")
         query = {"state": params["state"][0], "code": "synthetic"}
-        with TestClient(self.app) as other, patch("app.auth.verify_google") as verify:
+        with TestClient(self.app) as other, patch("app.core.auth.verify_google") as verify:
             self.assertEqual(other.get("/api/auth/google/callback", params=query,
                 follow_redirects=False).headers["location"], "/?auth=failed")
             verify.assert_not_called()
         with self.factory() as session:
             self.assertEqual(session.get(OAuthTransaction, digest(query["state"])).return_to, "/")
-        with patch("app.auth.verify_google", side_effect=ValueError("invalid")) as verify:
+        with patch("app.core.auth.verify_google", side_effect=ValueError("invalid")) as verify:
             for _ in range(2):
                 self.client.get("/api/auth/google/callback", params=query, follow_redirects=False)
             self.assertEqual(verify.call_count, 1)
         params = self.flow()
-        with patch("app.auth.verify_google") as verify:
+        with patch("app.core.auth.verify_google") as verify:
             self.client.get("/api/auth/google/callback", params={
                 "state": params["state"][0], "error": "access_denied"}, follow_redirects=False)
             verify.assert_not_called()
         params = self.flow()
         self.now += 601
-        with patch("app.auth.verify_google") as verify:
+        with patch("app.core.auth.verify_google") as verify:
             self.client.get("/api/auth/google/callback", params={
                 "state": params["state"][0], "code": "x"}, follow_redirects=False)
             verify.assert_not_called()
@@ -274,7 +274,7 @@ class AuthTests(test_api.ApiTests):
             def callback(index):
                 return clients[index].get("/api/auth/google/callback", params={
                     "state": flows[index]["state"][0], "code": "synthetic"}, follow_redirects=False)
-            with patch("app.auth.verify_google", return_value={"sub": self.subject,
+            with patch("app.core.auth.verify_google", return_value={"sub": self.subject,
                        "email": "test@example.test", "name": "Test"}), ThreadPoolExecutor(max_workers=2) as pool:
                 responses = list(pool.map(callback, range(2)))
             self.assertTrue(all(response.headers["location"] == "/history" for response in responses))
@@ -291,8 +291,8 @@ class TokenTests(unittest.TestCase):
         claims = {"sub": "123", "aud": "client", "iss": "https://accounts.google.com", "exp": now+600,
                   "iat": now, "nonce": "expected", "email_verified": True, "email": "test@example.test"}
         with patch.dict(os.environ, GOOGLE_CLIENT_ID="client", GOOGLE_CLIENT_SECRET="test",
-                        GOOGLE_REDIRECT_URI="http://localhost/callback"), patch("app.auth.httpx.Client") as http, \
-                patch("app.auth.KEYS.get_signing_key_from_jwt") as jwks:
+                        GOOGLE_REDIRECT_URI="http://localhost/callback"), patch("app.core.auth.httpx.Client") as http, \
+                patch("app.core.auth.KEYS.get_signing_key_from_jwt") as jwks:
             jwks.return_value.key = key.public_key()
             response = http.return_value.__enter__.return_value.post.return_value
             def verify(payload, signing_key=key):
@@ -307,7 +307,7 @@ class TokenTests(unittest.TestCase):
                 verify(claims, rsa.generate_private_key(public_exponent=65537, key_size=2048))
 
     def test_upgrade_preserves_guest_rows(self):
-        from app.database import database
+        from app.db.database import database
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as temp:
             engine, _ = database(f"sqlite:///{temp}/upgrade.sqlite")

@@ -23,10 +23,10 @@ sys.path.insert(0, str(ROOT))
 
 def serve(database_path):
     import uvicorn
-    from backend.app.database import database
-    from backend.app.importer import content_hash, publish
+    from backend.app.db.database import database
+    from backend.app.exams.importer import content_hash, publish
     from backend.app.main import create_app
-    from backend.app.migrations import migrate
+    from backend.app.db.migrations import migrate
     if database_path.exists():
         raise RuntimeError("QA database already exists; refusing to replace it")
     engine, factory = database("sqlite:///" + database_path.resolve().as_posix())

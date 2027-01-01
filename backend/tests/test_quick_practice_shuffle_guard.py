@@ -1,7 +1,7 @@
 import random
 import unittest
 
-from backend.app.quick_practice import can_shuffle_question_options, capabilities, configure
+from backend.app.exams.quick_practice import can_shuffle_question_options, capabilities, configure
 
 
 class QuickPracticeShuffleGuardTest(unittest.TestCase):

@@ -6,9 +6,9 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from app.database import Base, database
+from app.db.database import Base, database
 from app.main import create_app
-from app.operations import RequestLimiter
+from app.core.operations import RequestLimiter
 
 
 class OperationsTests(unittest.TestCase):

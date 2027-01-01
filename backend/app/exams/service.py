@@ -2,9 +2,9 @@ from datetime import datetime, timezone
 
 from sqlalchemy import select
 
-from .database import Attempt, ExamVersion
+from ..db.database import Attempt, ExamVersion
 from .quick_practice import attempt_content, public_practice
-from .subjects import default_category, normalize_subject
+from ..core.subjects import default_category, normalize_subject
 
 
 def iso(value):

@@ -11,14 +11,14 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, inspect, text
 
-from app.database import Attempt, Base, ExamVersion, database
-from app.auth import digest
-from app.database import AuthSession, User
-from app.importer import content_hash, publish
+from app.db.database import Attempt, Base, ExamVersion, database
+from app.core.auth import digest
+from app.db.database import AuthSession, User
+from app.exams.importer import content_hash, publish
 from app.main import create_app
-from app.migrations import migrate
-from app.quick_practice import configure, groups, practice_options
-from app.service import expire_attempts
+from app.db.migrations import migrate
+from app.exams.quick_practice import configure, groups, practice_options
+from app.exams.service import expire_attempts
 
 
 def package_fixture(count=40):

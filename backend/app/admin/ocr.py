@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
-from .database import OcrJob
+from ..db.database import OcrJob
 from worker.admin_jobs import JobQueue, REPO
 from worker.ocr import MAX_BYTES, MAX_FILES, MAX_TOTAL, engine, signature
 
@@ -226,8 +226,8 @@ def ocr_router(sessions, authorize, clock=None):
     @router.post("/{job_id}/publish", status_code=201)
     def publish_ocr(job_id: str, body: PublishOcrBody, admin: dict = Depends(authorize)):
         from jsonschema.exceptions import ValidationError
-        from .database import AdminAudit, ExamVersion
-        from .importer import content_hash, validate_publication
+        from ..db.database import AdminAudit, ExamVersion
+        from ..exams.importer import content_hash, validate_publication
 
         if body.source_kind not in {"original", "licensed", "permission_granted"}:
             raise HTTPException(422, "Loại quyền nguồn phải là original, licensed hoặc permission_granted.")

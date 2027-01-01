@@ -16,7 +16,7 @@ Dừng API/worker ghi MySQL trước lượt chuyển cuối để không có d�
 
 ```powershell
 # MYSQL_SOURCE_URL được nạp riêng từ cấu hình local; không gõ credentials vào lịch sử lệnh.
-uv run --locked python -m backend.app.sqlite_transfer artifacts/sqlite-migration/testtap.sqlite
+uv run --locked python -m backend.app.db.sqlite_transfer artifacts/sqlite-migration/testtap.sqlite
 ```
 
 Công cụ tạo file staging quyền riêng, migrate schema mới, sao chép theo thứ tự khóa ngoại, giữ ID/JSON/đáp án/kết quả, so sánh số dòng và SHA256 tổng hợp các dòng chuẩn hóa, độc lập collation, chạy foreign_key_check và integrity_check rồi publish file độc quyền. Bảng/cột nguồn chưa được mapping sẽ chặn; không bỏ dữ liệu âm thầm. Không ghi đè file đích khi chạy lại. Báo cáo chỉ chứa tên bảng, số dòng và hash; lỗi không in URL hoặc dữ liệu cá nhân.
@@ -85,4 +85,4 @@ PR này bổ sung test hồi quy `test_upgrade_adds_admin_tables_and_attempt_con
   python3 deploy/vps/offline_migrate.py ghcr.io/tranvanhuy13/testtap-api@sha256:<digest> --label <ten-ngan> --dry-run
   python3 deploy/vps/offline_migrate.py ghcr.io/tranvanhuy13/testtap-api@sha256:<digest> --label <ten-ngan>
   ```
-- **Hướng dài hạn:** Khi chuyển sang MySQL production, nên thay `ALTER TABLE` thủ công trong `backend/app/migrations.py` bằng migration có versioning (ví dụ Alembic) để tránh bỏ sót cột/index mới ở các bảng đã tồn tại.
+- **Hướng dài hạn:** Khi chuyển sang MySQL production, nên thay `ALTER TABLE` thủ công trong `backend/app/db/migrations.py` bằng migration có versioning (ví dụ Alembic) để tránh bỏ sót cột/index mới ở các bảng đã tồn tại.

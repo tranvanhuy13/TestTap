@@ -7,9 +7,9 @@ from uuid import uuid4
 from jsonschema import Draft202012Validator
 from sqlalchemy import select
 
-from .assets import prepare_asset, store_asset
-from .database import ExamAsset, ExamVersion
-from .subjects import normalize_subject
+from ..core.assets import prepare_asset, store_asset
+from ..db.database import ExamAsset, ExamVersion
+from ..core.subjects import normalize_subject
 
 # Policy and question-type registries allow adding 2025 formats or essay later
 # without rewriting the publication pipeline.
@@ -35,7 +35,7 @@ def _prepare_assets(package):
 
 
 def validate_publication(package):
-    schema = Path(__file__).resolve().parents[2] / "contracts/schemas/exam-import.schema.json"
+    schema = Path(__file__).resolve().parents[3] / "contracts/schemas/exam-import.schema.json"
     Draft202012Validator(json.loads(schema.read_text(encoding="utf-8"))).validate(package)
     source, review = package["source"], package["review"]
     if (source["rights_status"] != "approved" or source["kind"] == "unverified"

@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 
-from .database import AuthSession, OAuthTransaction, User, UserControl
+from ..db.database import AuthSession, OAuthTransaction, User, UserControl
 
 SESSION_COOKIE = "testtap_auth"
 FLOW_COOKIE = "testtap_oauth"

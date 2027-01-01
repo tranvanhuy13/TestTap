@@ -7,11 +7,11 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select, text
 
-from app.database import Attempt, AuthSession, ExamFeedback, FeedbackPromptState, User, database
-from app.importer import publish
+from app.db.database import Attempt, AuthSession, ExamFeedback, FeedbackPromptState, User, database
+from app.exams.importer import publish
 from app.main import create_app
-from app.migrations import migrate
-from app.retention import cleanup_guests
+from app.db.migrations import migrate
+from app.db.retention import cleanup_guests
 from test_api import fixture
 DAY = 86400
 

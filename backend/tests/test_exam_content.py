@@ -3,8 +3,8 @@ import unittest
 from types import SimpleNamespace
 
 from test_api import fixture
-from app.importer import content_hash, validate_publication
-from app.service import grade, public_attempt
+from app.exams.importer import content_hash, validate_publication
+from app.exams.service import grade, public_attempt
 
 
 class ExamContentTests(unittest.TestCase):

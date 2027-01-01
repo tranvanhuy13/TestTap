@@ -16,8 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from sqlalchemy import delete, select
 from sqlalchemy.engine import make_url
-from backend.app.database import Attempt, Base, ExamVersion, database
-from backend.app.importer import content_hash, publish
+from backend.app.db.database import Attempt, Base, ExamVersion, database
+from backend.app.exams.importer import content_hash, publish
 
 
 def command(args, **kwargs):

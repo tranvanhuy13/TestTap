@@ -6,8 +6,8 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select
 
-from .auth import require_user
-from .database import Attempt, ExamVersion, StudyLease, StudyStream, StudyTime, User
+from ..core.auth import require_user
+from ..db.database import Attempt, ExamVersion, StudyLease, StudyStream, StudyTime, User
 from .statistics import REPORT_TIMEZONE
 
 HEARTBEAT_SECONDS = 5
