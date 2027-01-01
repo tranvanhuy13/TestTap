@@ -285,6 +285,7 @@ function setBusy(state, btn) {
   if (btn) btn.disabled = state;
   el('quick-url-submit').disabled = state || !validateQuickUrl();
   el('quick-img-submit').disabled = state || !authorized || !(el('quick-exam-files').files || []).length;
+  el('quick-publish-btn').disabled = state;
 }
 
 async function act(btn, fn) {
