@@ -1,12 +1,12 @@
 # Antigravity trong TestTap
 
-Cấu hình workspace dùng chung nguồn quy tắc và skill với Codex, không sao chép system prompt để thay môi trường agent.
+Cấu hình workspace dùng chung nguồn quy tắc và skill với **Codex** (`AGENTS.md`, `.codex/`) và **Claude Code** (`CLAUDE.md`, `.claude/`), không sao chép system prompt để thay môi trường agent.
 
 ## Bắt đầu
 
-Luồng chạy của Antigravity **bắt buộc tuân thủ** các quy tắc, bảng kiểm thử và cấu hình trong `.antigravity/` và `.agent/`, đồng bộ với luồng `.codex/`:
+Luồng chạy của Antigravity **bắt buộc tuân thủ** các quy tắc, bảng kiểm thử và cấu hình trong `.antigravity/` và `.agent/`, đồng bộ yêu cầu thực thi 1-1 với `.codex/` và `.claude/`:
 
-1. Đọc `AGENTS.md`, `RULES.md` và rule khởi động [testtap.md](../.agent/rules/testtap.md) (`trigger: always_on`) trước khi thao tác.
+1. Đọc `AGENTS.md`, `RULES.md` và các rule khởi động [testtap.md](../.agent/rules/testtap.md), [karpathy-guidelines.md](../.agent/rules/karpathy-guidelines.md) (`trigger: always_on`) trước khi thao tác.
 2. Kiểm tra trạng thái thực tế (git, môi trường, file liên quan) trước khi sửa; giữ nguyên thay đổi ngoài phạm vi.
 3. Thực thi đúng phạm vi được giao; giữ luồng khách làm bài ngay, chấm phía server và lịch sử riêng từng tài khoản.
 4. Chạy kiểm tra phù hợp theo [bảng chọn kiểm thử](testing.md), báo kết quả thực tế và phần chưa xác minh. Không tự commit, push, merge hay deploy khi chưa được yêu cầu.
@@ -20,7 +20,7 @@ Luồng chạy của Antigravity **bắt buộc tuân thủ** các quy tắc, b�
 
 Theo PR #45, tạm thời chỉ kích hoạt skill/workflow khi chủ dự án gọi tên hoặc yêu cầu rõ việc dùng chúng. Loại công việc tự nó không kích hoạt skill; bảng dưới chỉ là danh mục dùng thủ công. Ngoại lệ CI/nhãn PR và ưu tiên browser theo `AGENTS.md`.
 
-### Prompt tác vụ (đồng bộ từ `.codex/prompts/`)
+### Prompt tác vụ (đồng bộ với `.codex/prompts/` và `.claude/prompts/`)
 
 - [prompts/plan.md](prompts/plan.md): yêu cầu lập kế hoạch (chưa triển khai mã).
 - [prompts/implement.md](prompts/implement.md): triển khai phần đã được giao theo `.antigravity/testing.md`.

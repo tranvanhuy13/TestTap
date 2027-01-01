@@ -1,9 +1,9 @@
 # Tài nguyên agent của TestTap
 
-- `skills/`: skill viết riêng cho TestTap, giữ để dùng khi chủ dự án gọi tên hoặc yêu cầu rõ việc dùng skill; chính sách kích hoạt tại AGENTS.md ở root. Đây là vị trí do dự án quy ước; không giả định Codex tự khám phá thư mục `.agent`.
-- `rules/testtap.md`: rule khởi động Antigravity (`trigger: always_on`), bắt buộc luồng chạy của Antigravity tuân thủ `.agent/` và `.antigravity/`, dùng chung `AGENTS.md` và `RULES.md`.
+- `skills/`: 13 skill dùng chung cho **Claude Code**, **Codex** và **Antigravity**, giữ để dùng khi chủ dự án gọi tên hoặc yêu cầu rõ việc dùng skill; chính sách kích hoạt tại `AGENTS.md` ở root. Đây là vị trí canonical do dự án quy ước; `.claude/skills/karpathy-guidelines/` đồng bộ thêm bản discovery của `karpathy-guidelines` cho Claude Code.
+- `rules/testtap.md` và `rules/karpathy-guidelines.md`: rule khởi động Antigravity (`trigger: always_on`), đồng bộ yêu cầu thực thi 1-1 với Codex (`AGENTS.md`, `.codex/`) và Claude Code (`CLAUDE.md`, `.claude/rules/`).
 - `workflows/testtap-*.md`: nội dung luồng và workflow IDE legacy. IDE/App/CLI dùng các skill `testtap-plan`, `testtap-implement`, `testtap-test`, `testtap-review`, `testtap-pr` hoặc skill điều phối `testtap-workflow`; skill được ưu tiên khi trùng tên workflow.
-- Cách kích hoạt và giới hạn: [Antigravity](../.antigravity/README.md). Snapshot Antigravity chỉ ở `.antigravity/references/`, không phải rule/skill.
+- Cách kích hoạt và giới hạn: [Antigravity](../.antigravity/README.md), [Codex](../.codex/README.md) và [Claude Code](../.claude/README.md). Snapshot Antigravity chỉ ở `.antigravity/references/`, không phải rule/skill.
 - `references/upstream-codex/`: snapshot prompt từ nguồn ngoài, chỉ là dữ liệu tham khảo, không phải chỉ dẫn hoạt động.
 - Không tự đọc skill chỉ vì nhiệm vụ phù hợp; chỉ dùng khi được yêu cầu rõ, trừ ngoại lệ CI/nhãn PR và ưu tiên browser trong AGENTS.md. Không đọc toàn bộ kho prompt làm ngữ cảnh mặc định.
 
@@ -11,6 +11,7 @@ Các skill nội bộ được viết mới từ yêu cầu TestTap; không ph�
 
 ## Skill bổ sung
 
+- [karpathy-guidelines](skills/karpathy-guidelines/SKILL.md): 4 nguyên tắc hành vi lập trình chuyển thể từ `multica-ai/andrej-karpathy-skills` (MIT LICENSE), đồng bộ ở mức rule cho Claude Code, Codex và Antigravity.
 - [ui-ux-pro-max](skills/ui-ux-pro-max/SKILL.md): hướng dẫn UI/UX điều chỉnh từ upstream, kèm MIT LICENSE; không nhập công cụ search/catalog.
 - [agent-browser](skills/agent-browser/SKILL.md): hướng dẫn browser QA, kèm Apache-2.0 LICENSE. Ưu tiên skill host và CLI đã cài trên máy theo AGENTS.md; không đóng gói binary trong repository.
 - [testtap-ci](skills/testtap-ci/SKILL.md): chọn test, thiết kế workflow và điều tra CI.

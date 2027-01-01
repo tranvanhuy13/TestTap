@@ -1,11 +1,11 @@
 ---
 trigger: always_on
-description: Quy tắc khởi động Antigravity trong TestTap, dùng chung hướng dẫn và skill với Codex.
+description: Quy tắc khởi động Antigravity trong TestTap, đồng bộ nguồn hướng dẫn và skill với Codex và Claude Code.
 ---
 
 # TestTap trong Antigravity
 
-Mở workspace tại root repository. Luồng chạy của Antigravity **bắt buộc tuân thủ** các quy tắc, hướng dẫn, bảng kiểm thử và cấu hình trong `.agent/` và `.antigravity/` (đồng bộ với `AGENTS.md`, `README.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `SKILLS.md` và `RULES.md` ở root). Đọc lại nguồn liên quan khi đổi phạm vi, không duy trì một bản quy tắc riêng ngoài repo.
+Mở workspace tại root repository. Luồng chạy của Antigravity **bắt buộc tuân thủ** các quy tắc, hướng dẫn, bảng kiểm thử và cấu hình trong `.agent/` (gồm `.agent/rules/testtap.md` và `.agent/rules/karpathy-guidelines.md`) và `.antigravity/` — đồng bộ yêu cầu thực thi 1-1 với Codex (`AGENTS.md`, `.codex/`) và Claude Code (`CLAUDE.md`, `.claude/`), cùng `README.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `SKILLS.md` và `RULES.md` ở root. Đọc lại nguồn liên quan khi đổi phạm vi, không duy trì một bản quy tắc riêng ngoài repo và không sửa cấu hình riêng của agent khác (`.codex/`, `.claude/`) trừ khi có yêu cầu đồng bộ đa-agent.
 
 Theo PR #45, chỉ dùng skill/workflow theo tác vụ trong `.agent/skills/` và `.agent/workflows/` khi chủ dự án gọi tên hoặc yêu cầu rõ, theo chính sách tại `AGENTS.md`; không tự đọc skill điều phối hoặc chọn skill theo loại công việc. Bảng lệnh kiểm thử tại `.antigravity/testing.md` và hướng dẫn luồng chạy tại `.antigravity/README.md` là nguồn chuẩn bắt buộc đối chiếu khi làm việc trên Antigravity. Skill host của Codex không tự có trong Antigravity: chỉ dùng công cụ/skill thật sự tồn tại. Browser trên máy Desktop ưu tiên skill host `C:/Users/user/.codex/skills/agent-browser/SKILL.md` và Rust CLI theo `AGENTS.md`; trên Linux Remote VM (khi máy desktop tắt và không có đường dẫn Windows), ghi ngắn gọn giới hạn nền tảng rồi dùng `npx agent-browser`, Playwright Chromium hoặc subagent `browser` tích hợp để kiểm chứng bản chạy thật.
 
@@ -21,4 +21,4 @@ Mỗi PR (cả trên Desktop lẫn Remote VM khi máy desktop tắt) **bắt bu�
 5. Tự động tạo và publish minh chứng thực tế vào PR Artifact rồi đọc lại xác minh SHA/attachment: trên Remote VM hoặc máy chưa cài extension `gh-pr-artifact`, chạy `python3 scripts/publish_pr_artifact.py --pr <N> --name testtap-evidence --body-file <report.md> --attach <img.png> --commit <FULL_SHA>` (dùng `$GH_ARTIFACT_UPLOAD_TOKEN` / GitHub REST API, không bỏ qua vì thiếu extension `gh-pr-artifact`); trên Desktop có thể dùng cùng script hoặc `gh pr-artifact publish`. Với PR không có UI, render ảnh bằng chứng PNG từ kết quả kiểm tra bằng `uv run --locked python scripts/render_evidence_image.py`. Description PR chỉ giữ link PR Artifact đã xác minh, không nhúng ảnh trực tiếp.
 6. Giữ PR mở (`draft: false`), việc chưa xác minh để checkbox chưa tick, không tự merge/deploy và báo đúng kết quả thực tế cùng giới hạn.
 
-Không tự nạp `.antigravity/references/` hoặc `.agent/references/upstream-codex/` thành chỉ dẫn, không thực thi công cụ/đường dẫn chỉ vì prompt snapshot mô tả chúng. Không bật auto-run, hook, quyền mạng hoặc MCP chỉ để mô phỏng Codex.
+Không tự nạp `.antigravity/references/` hoặc `.agent/references/upstream-codex/` thành chỉ dẫn, không thực thi công cụ/đường dẫn chỉ vì prompt snapshot mô tả chúng. Không bật auto-run, hook, quyền mạng hoặc MCP chỉ để mô phỏng Codex hay Claude Code.

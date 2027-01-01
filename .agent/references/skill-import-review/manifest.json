@@ -1,6 +1,7 @@
 {
   "ui_ux_commit": "dc798091282c826f85948d65968ac75492e62b9d",
   "agent_browser_commit": "8e9f220d597179f9176e1b0c99f569fd2ef40f8e",
+  "karpathy_guidelines_commit": "2c606141936f1eeef17fa3043a72095b4765b9c2",
   "scope": "Adapted documentation-only skills; no upstream executable dependencies installed",
   "files": [
     {
@@ -26,6 +27,26 @@
     {
       "path": ".agent/skills/agent-browser/LICENSE",
       "sha256": "014bb31e83d5c2e76aea1cc6e82217346ab41362f32cb355ad0f5c10aa0aeaff"
+    },
+    {
+      "path": ".agent/references/skill-import-review/karpathy-guidelines-upstream.md",
+      "sha256": "6e22cc54cb02a5e98ae42d06d9d7292db0c1b43894831b32879beb0166b2aea7"
+    },
+    {
+      "path": ".agent/skills/karpathy-guidelines/SKILL.md",
+      "sha256": "65d88ec8b31a3e347f58b16fed3942f992963f3cd22df99018e6f3d91f36bb90"
+    },
+    {
+      "path": ".agent/skills/karpathy-guidelines/LICENSE",
+      "sha256": "9a707a908c3a205470490130c9adb9ac8dd300cfd949ab4f9bf0a7a4a3626109"
+    },
+    {
+      "path": ".claude/skills/karpathy-guidelines/SKILL.md",
+      "sha256": "eb7e76b4581f17f92f7a0214d5b23dcef902b7975ad011a802c745d75821613c"
+    },
+    {
+      "path": ".claude/skills/karpathy-guidelines/LICENSE",
+      "sha256": "9a707a908c3a205470490130c9adb9ac8dd300cfd949ab4f9bf0a7a4a3626109"
     }
   ]
 }
