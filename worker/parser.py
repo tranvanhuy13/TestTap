@@ -60,10 +60,11 @@ def _extract_options(body: str):
                 return window
 
     # Fallback: search for a line-anchored A..D subsequence (handles multi-line stems mentioning A., B.).
+    # Require the window to be the final anchored block so extra trailing anchored options still fail closed.
     anchored = [m for m in matches if m.start() == 0 or body[m.start() - 1] in "\n\r\t"]
     for start in range(len(anchored) - 4, -1, -1):
         window = anchored[start:start + 4]
-        if [m[1] for m in window] == list("ABCD"):
+        if [m[1] for m in window] == list("ABCD") and start + 4 == len(anchored):
             return window
 
     return matches

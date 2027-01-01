@@ -67,6 +67,8 @@ def _sheet_rows(zf: zipfile.ZipFile, sheet_path: str, shared: list[str]) -> list
         if cells:
             width = max(cells) + 1
             rows.append([cells.get(i, "") for i in range(width)])
+        else:
+            rows.append([])
     return rows
 
 

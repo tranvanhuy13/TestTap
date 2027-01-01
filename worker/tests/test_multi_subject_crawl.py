@@ -78,6 +78,32 @@ class MultiSubjectParserTests(unittest.TestCase):
         self.assertNotIn("q1: invalid_options_or_unsupported_type", issues)
         self.assertNotIn("q2: invalid_options_or_unsupported_type", issues)
 
+    def test_trailing_anchored_option_still_fails_closed(self):
+        pages = [{
+            "page": 1,
+            "text": (
+                "Mã đề: 205\n"
+                "Câu 1. Chọn đáp án đúng:\n"
+                "A. 1\nB. 2\nC. 3\nD. 4\nA. Thừa phương án\n"
+            ),
+        }]
+        _, issues = parse(pages, [{"page": 1, "text": "Mã đề: 205\n1: A"}], "205", 1, subject="math")
+        self.assertIn("q1: invalid_options_or_unsupported_type", issues)
+
+    def test_xlsx_preserves_blank_separator_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "blank-rows.xlsx"
+            build_xlsx(path, [
+                ["Câu", "Mã đề 501"],
+                [],
+                ["1", "C"],
+                [],
+                ["2", "D"],
+            ])
+            parsed, issues = parse_xlsx_answers(path, "501")
+            self.assertEqual(issues, [])
+            self.assertEqual(parsed, {1: ("C", 1), 2: ("D", 1)})
+
     def test_broken_math_font_is_flagged_for_ocr(self):
         pages = [{
             "page": 1,

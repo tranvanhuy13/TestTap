@@ -10,7 +10,9 @@ export function backendUrl(origin, path, query = {}) {
   const crawlApi = /^admin\/crawl(?:\/[^?#\\]*)?$/.test(route)
   const managementApi = /^admin\/(?:users(?:\/[a-zA-Z0-9-]+(?:\/status)?)?|attempts(?:\/[a-zA-Z0-9-]+)?|audit)$/.test(route)
   const feedbackApi = /^feedback(?:\/(?:dismiss|eligibility))?$/.test(route)
-  if ((!crawlPage && !crawlApi && !managementApi && !feedbackApi && !/^(exams|attempts|auth|me|health)(\/[^?#\\]*)?$/.test(route))
+  const metaApi = route === 'meta/subjects'
+  const assetApi = /^assets\/[a-f0-9]{64}$/.test(route)
+  if ((!crawlPage && !crawlApi && !managementApi && !feedbackApi && !metaApi && !assetApi && !/^(exams|attempts|auth|me|health)(\/[^?#\\]*)?$/.test(route))
       || route.split('/').some(x => x === '.' || x === '..' || /%|\x00/.test(x))) {
     throw new Error('Unsupported public API route')
   }
@@ -59,8 +61,11 @@ export default async function handler(req, res) {
       method: req.method, headers, redirect: 'manual', signal: AbortSignal.timeout(25000),
       body: ['GET', 'HEAD'].includes(req.method) ? undefined : Buffer.concat(chunks),
     })
-    for (const name of ['content-type', 'location', 'retry-after']) {
+    for (const name of ['content-type', 'location', 'retry-after', 'content-security-policy', 'x-content-type-options']) {
       if (upstream.headers.has(name)) res.setHeader(name, upstream.headers.get(name))
+    }
+    if (target.pathname.startsWith('/api/assets/') && upstream.status === 200 && upstream.headers.has('cache-control')) {
+      res.setHeader('Cache-Control', upstream.headers.get('cache-control'))
     }
     const cookies = upstream.headers.getSetCookie()
     if (cookies.length) res.setHeader('Set-Cookie', cookies)
