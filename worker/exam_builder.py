@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import io
 import re
@@ -11,7 +10,7 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import urlsplit
 
-from PIL import Image, ImageChops, ImageOps
+from PIL import Image, ImageOps
 from pypdf import PdfReader
 
 from .adapters import load_profiles, probe_source, resolve_adapter_name, validate_source_url
@@ -484,122 +483,6 @@ def _infer_asset_kind(stem: str) -> str:
     return "figure"
 
 
-def _trim_whitespace(img: Image.Image, pad: int = 12) -> Image.Image:
-    rgb = img.convert("RGB")
-    bg = Image.new("RGB", rgb.size, (255, 255, 255))
-    diff = ImageChops.difference(rgb, bg).convert("L")
-    # Threshold faint JPEG artifacts (< 18) as background.
-    mask = diff.point(lambda p: 255 if p > 18 else 0)
-    bbox = mask.getbbox()
-    if not bbox:
-        return rgb
-    x0 = max(0, bbox[0] - pad)
-    y0 = max(0, bbox[1] - pad)
-    x1 = min(rgb.width, bbox[2] + pad)
-    y1 = min(rgb.height, bbox[3] + pad)
-    return rgb.crop((x0, y0, x1, y1))
-
-
-def _encode_cropped_image(cropped: Image.Image) -> dict | None:
-    if cropped.width < 40 or cropped.height < 24:
-        return None
-    if cropped.width > 1200:
-        ratio = 1200 / cropped.width
-        cropped = cropped.resize((1200, max(24, int(round(cropped.height * ratio)))), Image.Resampling.LANCZOS)
-
-    buf = io.BytesIO()
-    cropped.save(buf, format="PNG", optimize=True)
-    raw_bytes = buf.getvalue()
-    if len(raw_bytes) > 1_500_000:
-        buf = io.BytesIO()
-        cropped.convert("RGB").save(buf, format="JPEG", quality=84, optimize=True)
-        raw_bytes = buf.getvalue()
-        mime = "image/jpeg"
-    else:
-        mime = "image/png"
-    return {
-        "mime": mime,
-        "data_base64": base64.b64encode(raw_bytes).decode("ascii"),
-        "width": cropped.width,
-        "height": cropped.height,
-    }
-
-
-def _crop_box_1000(img: Image.Image | None, box_1000: list[int] | None) -> dict | None:
-    """Crop an exact normalized [ymin, xmin, ymax, xmax] (0..1000) figure box returned by Vision AI."""
-    if img is None or not box_1000 or len(box_1000) != 4:
-        return None
-    w, h = img.size
-    if w < 80 or h < 80:
-        return None
-    ymin, xmin, ymax, xmax = box_1000
-    x0 = max(0, int(round(xmin * w / 1000.0)) - 8)
-    y0 = max(0, int(round(ymin * h / 1000.0)) - 8)
-    x1 = min(w, int(round(xmax * w / 1000.0)) + 8)
-    y1 = min(h, int(round(ymax * h / 1000.0)) + 8)
-    if x1 - x0 < 40 or y1 - y0 < 24:
-        return None
-    cropped = _trim_whitespace(img.crop((x0, y0, x1, y1)), pad=10)
-    return _encode_cropped_image(cropped)
-
-
-def _crop_question_figure(page_info: dict, q_num: int, page_q_nums: list[int]) -> dict | None:
-    """Crop the visual region for question q_num from its source page image using TSV line boxes or proportional slicing."""
-    img = page_info.get("image")
-    if img is None:
-        return None
-    w, h = img.size
-    if w < 80 or h < 80:
-        return None
-
-    lines = page_info.get("lines") or []
-    q_line_re = re.compile(r"(?i)^\s*[.•·\-*]?\s*(?:Câu|Question)\s+(\d+)\s*[.:]?")
-    footer_re = re.compile(r"(?i)^(?:Trang\s+\d+\s*/\s*\d+|[-=_*]{4,}|HẾT\b|THE\s+END\b)")
-
-    y_top: int | None = None
-    y_bottom: int | None = None
-    last_content_bottom: int | None = None
-    for line in lines:
-        m = q_line_re.match(line.get("text") or "")
-        if m and int(m.group(1)) == q_num:
-            # Keep tight top padding (-4px) so the previous question's option row does not bleed in.
-            y_top = max(0, int(line["top"]) - 4)
-            last_content_bottom = int(line.get("bottom") or (int(line["top"]) + 28))
-            break
-
-    if y_top is not None:
-        for line in lines:
-            top = int(line["top"])
-            if top <= y_top + 20:
-                continue
-            txt = line.get("text") or ""
-            m = q_line_re.match(txt)
-            if (m and int(m.group(1)) != q_num) or footer_re.match(txt):
-                y_bottom = min(h, max(top - 4, (last_content_bottom or top) + 2))
-                if y_bottom > top - 2:
-                    y_bottom = max(y_top + 32, top - 2)
-                break
-            line_bot = int(line.get("bottom") or (top + 28))
-            if last_content_bottom is None or line_bot > last_content_bottom:
-                last_content_bottom = line_bot
-        if y_bottom is None:
-            y_bottom = min(h, max((last_content_bottom or y_top) + 12, y_top + min(340, int(h * 0.36))))
-    elif page_q_nums and q_num in page_q_nums:
-        idx = page_q_nums.index(q_num)
-        count = max(1, len(page_q_nums))
-        band = h / count
-        y_top = max(0, int(idx * band) - 8)
-        y_bottom = min(h, int((idx + 1) * band) + 8)
-    else:
-        return None
-
-    if y_bottom - y_top < 32:
-        return None
-
-    cropped = _trim_whitespace(img.crop((0, y_top, w, y_bottom)), pad=10)
-    return _encode_cropped_image(cropped)
-
-
 def _find_missing_numbers(ordered_nums: list[int]) -> list[int]:
     if not ordered_nums:
         return []
@@ -733,7 +616,8 @@ def build_exam_package(
     if not questions:
         raise ValueError("Không nhận diện được câu hỏi nào (dạng 'Question 1.' hoặc 'Câu 1.') từ ảnh/tài liệu.")
 
-    # Attach embedded DOCX images first, then fall back to auto-cropping page images.
+    # Attach ONLY clean embedded DOCX images. Never crop raw photographed exam pages
+    # (raw exam crops can expose student pencil circles, scratched notes, or adjacent answers).
     assets: list[dict] = []
     questions_needing_figures: list[int] = []
     embedded_map = embedded_question_images or {}
@@ -758,27 +642,7 @@ def build_exam_package(
                 q_asset_ids.append(asset_id)
             q["asset_ids"] = q_asset_ids
             continue
-
-        stem_visual_fallback = resolved_subject in {"math", "physics", "chemistry"} and num in invalid_options
-        if not explicit_figure and not stem_visual_fallback:
-            continue
-        page_num = q["source_pages"][0]
-        page_info = page_by_num.get(page_num)
-        cropped = _crop_question_figure(page_info, num, page_to_qnums.get(page_num, [])) if page_info else None
-        if cropped is not None:
-            asset_id = f"fig_q{num}"
-            assets.append({
-                "id": asset_id,
-                "kind": _infer_asset_kind(q["stem"]),
-                "mime": cropped["mime"],
-                "data_base64": cropped["data_base64"],
-                "width": cropped["width"],
-                "height": cropped["height"],
-                "alt": f"Hình minh họa Câu {num}",
-                "caption": f"Trích từ trang {page_num} — Câu {num}",
-            })
-            q["asset_ids"] = [asset_id]
-        elif explicit_figure:
+        if explicit_figure:
             questions_needing_figures.append(num)
 
     missing_numbers = _find_missing_numbers(ordered_nums)
@@ -804,7 +668,7 @@ def build_exam_package(
         )
     if questions_needing_figures:
         warnings.append(
-            f"Các câu {questions_needing_figures[:10]} có nhắc tới hình vẽ/đồ thị/bảng biến thiên nhưng chưa tách được ảnh gốc; hãy tải ảnh minh họa trực tiếp ở từng câu bên dưới."
+            f"Các câu {questions_needing_figures[:10]} có nhắc tới hình vẽ/đồ thị/bảng biến thiên; hệ thống không cắt ảnh chụp trang đề gốc để tránh lộ nét khoanh đáp án — hãy bật Gemini Vision AI để vẽ lại SVG sạch hoặc tải ảnh minh họa riêng ở từng câu."
         )
     if missing_answers:
         warnings.append(f"Thiếu đáp án tự động ở {len(missing_answers)} câu ({missing_answers[:10]}); đang đặt tạm A để bạn chỉnh nhanh trước khi xuất bản.")
@@ -887,7 +751,7 @@ def build_exam_package_from_structured(
     vision_api_calls: int = 1,
     extra_warnings: list[str] | None = None,
 ) -> dict:
-    """Assemble a schema 0.2.0 exam package from structured Gemini Vision output + exact figure crops."""
+    """Assemble a schema 0.2.0 exam package from structured Gemini Vision output and clean reconstructed vector SVGs."""
     resolved_subject = normalize_subject_key(subject)
     subject_meta = SUBJECT_INFO[resolved_subject]
     warnings: list[str] = list(extra_warnings or [])
@@ -945,25 +809,20 @@ def build_exam_package_from_structured(
         }
 
         explicit_figure = bool(item.get("has_figure")) or bool(FIGURE_CUE_RE.search(stem))
-        box = item.get("figure_box_1000")
-        page_img = page_images[page_num - 1] if 1 <= page_num <= len(page_images) else None
-        if box is not None and page_img is not None:
-            cropped = _crop_box_1000(page_img, box)
-            if cropped is not None:
-                asset_id = f"fig_q{num}"
-                assets.append({
-                    "id": asset_id,
-                    "kind": item.get("figure_kind") or _infer_asset_kind(stem),
-                    "mime": cropped["mime"],
-                    "data_base64": cropped["data_base64"],
-                    "width": cropped["width"],
-                    "height": cropped["height"],
-                    "alt": f"Hình minh họa Câu {num}",
-                    "caption": f"Tách hình tự động (trang {page_num}) — Câu {num}",
-                })
-                q_obj["asset_ids"] = [asset_id]
-            elif explicit_figure:
-                questions_needing_figures.append(num)
+        figure_svg = item.get("figure_svg")
+        if figure_svg:
+            asset_id = f"fig_q{num}"
+            assets.append({
+                "id": asset_id,
+                "kind": item.get("figure_kind") or _infer_asset_kind(stem),
+                "mime": "image/svg+xml",
+                "svg": figure_svg,
+                "width": int(item.get("figure_width") or 420),
+                "height": int(item.get("figure_height") or 260),
+                "alt": f"Hình minh họa Câu {num}",
+                "caption": f"Hình minh họa vector vẽ lại — Câu {num}",
+            })
+            q_obj["asset_ids"] = [asset_id]
         elif explicit_figure:
             questions_needing_figures.append(num)
 
@@ -994,7 +853,7 @@ def build_exam_package_from_structured(
         )
     if questions_needing_figures:
         warnings.append(
-            f"Các câu {questions_needing_figures[:10]} có nhắc tới hình vẽ/đồ thị nhưng chưa xác định được khung cắt; hãy tải ảnh minh họa trực tiếp ở từng câu."
+            f"Các câu {questions_needing_figures[:10]} có nhắc tới hình vẽ/đồ thị nhưng chưa vẽ lại được SVG sạch (không cắt ảnh chụp đề gốc để tránh lộ nét khoanh); hãy tải ảnh minh họa riêng ở từng câu."
         )
     if missing_answers:
         warnings.append(f"Thiếu đáp án tự động ở {len(missing_answers)} câu ({missing_answers[:10]}); đang đặt tạm A để bạn chỉnh nhanh trước khi xuất bản.")
@@ -1398,7 +1257,7 @@ def _analyze_blobs_layered(
                     extra_warnings.extend(parsed.get("warnings") or [])
                 else:
                     exam_pages.extend(
-                        _extract_pages_from_bytes([blob], is_answer=False, keep_images=True)
+                        _extract_pages_from_bytes([blob], is_answer=False, keep_images=False)
                     )
             detected_code = exam_code.strip()
             if not detected_code:
@@ -1509,7 +1368,7 @@ def _analyze_blobs_layered(
     exam_pages = _extract_pages_from_bytes(
         exam_blobs,
         is_answer=False,
-        keep_images=True,
+        keep_images=False,
         on_progress=on_progress,
         progress_start=exam_progress_start,
         progress_end=exam_progress_end if answer_blobs else max(exam_progress_end, 90),

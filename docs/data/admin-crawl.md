@@ -61,9 +61,9 @@ QA dùng ứng dụng build thật với API fixture có banner; chứng minh t�
    - **PDF có lớp text sạch (môn không nhiều công thức 2 chiều như Tiếng Anh, Lịch sử, Địa lý):** trích xuất trực tiếp bằng `pypdf`, 0 RPD.
 2. **Tầng 2 (tùy chọn, ~1–2 RPD/đề — `worker/gemini_vision.py`):**
    - Chỉ kích hoạt khi server có biến môi trường `GEMINI_API_KEY` (khuyến nghị tạo ở **Google AI Studio Project riêng** với `gwen-reviewer` để tách biệt hoàn toàn hạn mức RPD).
-   - Gộp nhiều trang vào 1 request (mặc định `GEMINI_OCR_BATCH_PAGES=4`, model `GEMINI_OCR_MODEL=gemini-2.5-flash`), gửi khóa qua header `x-goog-api-key` (không đưa vào URL, không ghi log, không lộ qua API).
-   - Bỏ qua nét bút chì/khoanh tay của thí sinh, chuẩn hóa công thức sang KaTeX LaTeX, giữ nguyên số thứ tự câu gốc (không đánh lại số khi thiếu câu) và trả về tọa độ `figure_box_1000` để cắt sát riêng hình vẽ/đồ thị/bảng biến thiên.
+   - Gộp nhiều trang trong 1 request (mặc định `GEMINI_OCR_BATCH_PAGES=2`, model `GEMINI_OCR_MODEL=gemini-2.5-flash`, tắt `thinkingBudget` trên `gemini-2.5-*` để tránh vượt timeout/cắt ngắn JSON), gửi khóa qua header `x-goog-api-key` (không đưa vào URL, không ghi log, không lộ qua API).
+   - Bỏ qua hoàn toàn nét bút chì/khoanh tay của thí sinh, chuẩn hóa công thức sang KaTeX LaTeX, giữ nguyên số thứ tự câu gốc và **vẽ lại hoàn toàn hình vẽ/đồ thị/bảng biến thiên dưới dạng SVG vector sạch** (không bao giờ cắt ảnh chụp trực tiếp trang đề gốc để tránh lộ đáp án đã khoanh cho người làm bài).
    - Khi gặp `HTTP 429` (hết hạn mức), dừng gọi AI ngay (**0 lần retry**) và chuyển về Tầng 3 kèm cảnh báo rõ.
 3. **Tầng 3 (0 RPD, dự phòng):**
-   - Tự động fallback sang `pypdf` + Tesseract OCR nội bộ và cắt khung hình gọn theo tọa độ dòng TSV khi chưa bật `GEMINI_API_KEY` hoặc khi Vision AI lỗi/hết quota.
+   - Tự động fallback sang `pypdf` + Tesseract OCR nội bộ khi chưa bật `GEMINI_API_KEY` hoặc khi Vision AI lỗi/hết quota; tuyệt đối không gắn ảnh chụp trang đề gốc làm hình minh họa (các câu cần hình sẽ được đánh dấu để admin tải hình sạch riêng).
    - Endpoint `GET /api/admin/crawl/capabilities` (chỉ admin) trả trạng thái bật/tắt Vision AI và tên model cho giao diện Bước 1, tuyệt đối không trả giá trị khóa.
