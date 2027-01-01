@@ -2,6 +2,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import secrets
 import time
 from uuid import uuid4
@@ -15,9 +16,10 @@ from sqlalchemy import select, and_, or_, func, text
 
 from .auth import register_auth, current_user, require_user
 
-from .database import Attempt, Base, ExamVersion, database
+from .database import Attempt, Base, ExamAsset, ExamVersion, database
 from .catalog import listed_exam
 from .service import grade, public_attempt, public_exam
+from .subjects import list_subjects, normalize_subject
 from .quick_practice import attempt_content, capabilities, configure, practice_options
 from .admin import admin_router
 from .admin_management import admin_management_router
@@ -89,7 +91,8 @@ def create_app(factory=None, clock=time.time, secure_cookie=True, limiter=None):
             return JSONResponse({'message': 'Quá nhiều yêu cầu. Vui lòng thử lại sau.'}, status_code=429,
                                 headers={'Retry-After': str(retry), 'Cache-Control': 'no-store'})
         response = await call_next(request)
-        response.headers["Cache-Control"] = "no-store"
+        if not request.url.path.startswith("/api/assets/"):
+            response.headers["Cache-Control"] = "no-store"
         # Log only the declared route template, method and status, never URL/query/headers/body.
         route = getattr(request.scope.get('route'), 'path', 'unmatched')
         LOG.info(json.dumps({'event': 'request', 'method': request.method,
@@ -137,16 +140,51 @@ def create_app(factory=None, clock=time.time, secure_cookie=True, limiter=None):
             grade(attempt, version, clock())
         return attempt, version
 
-    @app.get("/api/exams")
-    def exams(subject: str | None = None):
+    @app.get("/api/meta/subjects")
+    def subjects():
+        return list_subjects()
+
+    @app.get("/api/assets/{sha256}")
+    def asset(sha256: str):
+        if not re.fullmatch(r"[a-f0-9]{64}", sha256):
+            raise HTTPException(404, "Không tìm thấy tài nguyên.")
         with sessions()() as session:
-            query = select(ExamVersion).where(listed_exam()).order_by(ExamVersion.version.desc())
+            item = session.get(ExamAsset, sha256)
+            if item is None:
+                raise HTTPException(404, "Không tìm thấy tài nguyên.")
+            headers = {
+                "Cache-Control": "public, max-age=31536000, immutable",
+                "X-Content-Type-Options": "nosniff",
+            }
+            if item.mime_type == "image/svg+xml":
+                headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
+            return Response(content=item.content, media_type=item.mime_type, headers=headers)
+
+    @app.get("/api/exams")
+    def exams(subject: str | None = None, exam_format: str | None = None, topic: str | None = None):
+        with sessions()() as session:
+            latest_sub = (
+                select(ExamVersion.exam_id, func.max(ExamVersion.version).label("version"))
+                .where(listed_exam())
+                .group_by(ExamVersion.exam_id)
+                .subquery()
+            )
+            query = (
+                select(ExamVersion)
+                .join(latest_sub, and_(
+                    ExamVersion.exam_id == latest_sub.c.exam_id,
+                    ExamVersion.version == latest_sub.c.version,
+                ))
+                .order_by(ExamVersion.exam_id.asc())
+            )
             if subject:
-                query = query.where(ExamVersion.subject == subject)
-            latest = {}
-            for version in session.scalars(query):
-                latest.setdefault(version.exam_id, public_exam(version))
-            return list(latest.values())
+                query = query.where(ExamVersion.subject == normalize_subject(subject))
+            items = [public_exam(version) for version in session.scalars(query)]
+            if exam_format:
+                items = [item for item in items if item.get("examFormat") == exam_format]
+            if topic:
+                items = [item for item in items if topic in (item.get("topics") or []) or item.get("category") == topic]
+            return items
 
     @app.get("/api/exams/{exam_id}")
     def exam(exam_id: str):

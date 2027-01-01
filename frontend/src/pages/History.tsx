@@ -8,6 +8,7 @@ import { practiceLabel } from '../lib/practice'
 import { api, timeLabel } from '../lib/api'
 import { useResource } from '../lib/useResource'
 import { ReportFilters, subjectLabel, useReportFilters } from '../components/ReportFilters'
+import { subjectTheme } from '../lib/subjects'
 import { EmptyState, ErrorState, PageHeading } from '../components/UI'
 
 const dateLabel = (date: string) => new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(date))
@@ -15,7 +16,7 @@ const dateLabel = (date: string) => new Intl.DateTimeFormat('vi-VN', { dateStyle
 function HistoryRows({ items }: { items: Result[] }) {
   return <>
     <div className="table-scroll history-desktop"><table className="history-table"><thead><tr><th>Bài luyện tập</th><th>Ngày nộp (UTC+7)</th><th>Điểm / 10</th><th>Thời gian</th><th>Thao tác</th></tr></thead><tbody>{items.map(result => <tr key={result.id}>
-      <td><Link to={`/results/${result.id}`}>{result.exam.title}</Link><small>{subjectLabel(result.exam.subject ?? 'english')} · {practiceLabel(result.practice, result.questions?.length ?? result.exam.questionCount ?? 0)}</small></td>
+      <td><Link to={`/results/${result.id}`}>{result.exam.title}</Link><small><span className="tag subject-tag" data-subject={subjectTheme(result.exam.subject)}>{subjectLabel(result.exam.subject ?? 'english')}</span> · {practiceLabel(result.practice, result.questions?.length ?? result.exam.questionCount ?? 0)}</small></td>
       <td>{dateLabel(result.submittedAt)}</td><td><span className="score-pill">{result.score?.toLocaleString('vi-VN') ?? '—'}</span></td><td>{timeLabel(result.elapsedSeconds)}</td><td><Link className="table-action" aria-label={`Xem kết quả: ${result.exam.title}`} to={`/results/${result.id}`}>Xem kết quả</Link></td>
     </tr>)}</tbody></table></div>
     <ul className="history-cards" aria-label="Bài đã làm">{items.map(result => <li key={result.id}>
@@ -69,7 +70,7 @@ function ProgressOverview() {
         { label: 'Đúng', count: data.correctCount }, { label: 'Sai', count: data.incorrectCount }, { label: 'Bỏ trống', count: data.unansweredCount },
       ].map(item => <div key={item.label}><strong>{item.label}: {item.count} câu ({data.totalQuestions ? (item.count / data.totalQuestions * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) : '0'}%)</strong><progress aria-label={item.label} value={item.count} max={data.totalQuestions || 1} /></div>)}</div><p className="pooled-ratio">Tỷ lệ đúng gộp: {data.totalQuestions ? (data.correctCount / data.totalQuestions * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) : '0'}%.</p></section>
       </div>
-      <section className="chart-section"><h2>Kết quả theo môn</h2><div className="table-scroll"><table className="history-table"><thead><tr><th>Môn học</th><th>Bài đã nộp</th><th>Điểm trung bình / 10</th></tr></thead><tbody>{data.bySubject.map(item => <tr key={item.subject}><td>{subjectLabel(item.subject)}</td><td>{item.submittedCount}</td><td>{item.averageScore.toLocaleString('vi-VN')}</td></tr>)}</tbody></table></div></section>
+      <section className="chart-section"><h2>Kết quả theo môn</h2><div className="table-scroll"><table className="history-table"><thead><tr><th>Môn học</th><th>Bài đã nộp</th><th>Điểm trung bình / 10</th></tr></thead><tbody>{data.bySubject.map(item => <tr key={item.subject}><td><span className="tag subject-tag" data-subject={subjectTheme(item.subject)}>{subjectLabel(item.subject)}</span></td><td>{item.submittedCount}</td><td>{item.averageScore.toLocaleString('vi-VN')}</td></tr>)}</tbody></table></div></section>
 
       <section className="report-explanation" aria-label="Cách đọc thống kê"><p>Mỗi lần làm lại tính là một lượt, gồm cả bài tự đóng khi hết giờ. Điểm trung bình là trung bình điểm từng lượt; tỷ lệ đúng gộp tính trên tổng số câu.</p><p>Các đề có số câu và độ khó khác nhau. Điểm trung bình phản ánh bài đã luyện, chưa phải dự đoán điểm thi.</p><Link className="button button-secondary" to={`/history?${new URLSearchParams({ period: filters.period, subject: filters.subject })}`}>Xem lại bài đã làm</Link></section>
     </>}
