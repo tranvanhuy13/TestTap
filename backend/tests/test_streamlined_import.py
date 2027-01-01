@@ -213,38 +213,33 @@ class ExamBuilderUnitTests(unittest.TestCase):
         self.assertNotIn("_ 5 x-2", opts["D"])
         self.assertTrue(opts["B"].startswith("[Kiểm tra phương án B"))
 
-    def test_auto_crops_question_figure_from_source_page_image(self):
+    def test_never_attaches_raw_exam_page_photo_crop_for_figures_or_garbled_options(self):
         from PIL import Image, ImageDraw
         page_img = Image.new("RGB", (800, 1000), (255, 255, 255))
         draw = ImageDraw.Draw(page_img)
         draw.rectangle((80, 120, 700, 360), outline=(20, 70, 180), width=4)
-        draw.line((100, 320, 680, 150), fill=(20, 70, 180), width=3)
         pages = [{
             "page": 1,
             "text": (
                 "Mã đề: 102\n"
                 "Câu 1: Cho hàm số y = f(x) có đồ thị như hình vẽ bên. Giá trị cực đại là?\n"
                 "A. 1 B. 2 C. 3 D. 4\n"
-                "Câu 2: Tính 1 + 1?\n"
-                "A. 1 B. 2 C. 3 D. 4\n"
+                "Câu 2: Trên khoảng (-oo; +oo), đạo hàm của y = 4^x là garbled\n"
+                "B. 2 C. 3\n"
             ),
             "image": page_img,
             "lines": [
                 {"text": "Câu 1: Cho hàm số y = f(x) có đồ thị như hình vẽ bên.", "top": 60, "bottom": 90, "left": 40, "right": 740},
-                {"text": "A. 1 B. 2 C. 3 D. 4", "top": 380, "bottom": 410, "left": 40, "right": 600},
-                {"text": "Câu 2: Tính 1 + 1?", "top": 460, "bottom": 490, "left": 40, "right": 400},
+                {"text": "Câu 2: Trên khoảng (-oo; +oo)", "top": 460, "bottom": 490, "left": 40, "right": 400},
             ],
         }]
-        built = build_exam_package(pages, [{"page": 1, "text": "1: B\n2: B"}], subject="math", exam_code="102")
+        built = build_exam_package(pages, [{"page": 1, "text": "1: B\n2: D"}], subject="math", exam_code="102")
         self.assertEqual(built["package"]["schema_version"], "0.2.0")
-        self.assertEqual(built["summary"]["figures_count"], 1)
-        self.assertEqual(len(built["package"].get("assets") or []), 1)
-        asset = built["package"]["assets"][0]
-        self.assertEqual(asset["id"], "fig_q1")
-        self.assertEqual(asset["kind"], "graph")
-        self.assertEqual(asset["mime"], "image/png")
-        self.assertEqual(built["package"]["questions"][0].get("asset_ids"), ["fig_q1"])
+        self.assertEqual(built["summary"]["figures_count"], 0)
+        self.assertNotIn("assets", built["package"])
+        self.assertNotIn("asset_ids", built["package"]["questions"][0])
         self.assertNotIn("asset_ids", built["package"]["questions"][1])
+        self.assertEqual(built["summary"]["questions_needing_figures"], [1])
         page_img.close()
 
 
@@ -643,6 +638,121 @@ class StreamlinedAdminApiTests(unittest.TestCase):
         found = next(e for e in math_exams if e["id"] == pkg["exam"]["id"])
         self.assertTrue(found["hasFigures"])
         self.assertEqual(found["contentFormat"], "rich_v1")
+
+    def test_gemini_reconstructed_svg_figure_materializes_and_publishes_cleanly(self):
+        import io
+        import time
+        from PIL import Image
+        from worker.tests.test_layered_import import SAMPLE_GRAPH_SVG, make_synthetic_xlsx
+
+        img_buf = io.BytesIO()
+        Image.new("RGB", (600, 800), (255, 255, 255)).save(img_buf, format="PNG")
+        png_bytes = img_buf.getvalue()
+
+        fake_structured = {
+            "exam_code": "102",
+            "passages": [],
+            "questions": [
+                {
+                    "number": 11,
+                    "page": 1,
+                    "stem": r"Cho hàm số \(y = f(x)\) có đồ thị như hình vẽ bên. Giá trị cực đại là?",
+                    "options": [
+                        {"id": "A", "text": "1"},
+                        {"id": "B", "text": "2"},
+                        {"id": "C", "text": "3"},
+                        {"id": "D", "text": "4"},
+                    ],
+                    "has_figure": True,
+                    "figure_kind": "graph",
+                    "figure_svg": SAMPLE_GRAPH_SVG,
+                    "figure_width": 360,
+                    "figure_height": 220,
+                },
+                {
+                    "number": 16,
+                    "page": 1,
+                    "stem": r"Trên khoảng \((-\infty; +\infty)\), đạo hàm của hàm số \(y = 4^x\) là",
+                    "options": [
+                        {"id": "A", "text": r"\(y' = \frac{4^{x+1}}{x+1}\)"},
+                        {"id": "B", "text": r"\(y' = \frac{4^x}{\ln 4}\)"},
+                        {"id": "C", "text": r"\(y' = x4^{x-1}\)"},
+                        {"id": "D", "text": r"\(y' = 4^x \ln 4\)"},
+                    ],
+                    "has_figure": False,
+                    "figure_kind": "figure",
+                    "figure_svg": None,
+                    "figure_width": None,
+                    "figure_height": None,
+                },
+            ],
+            "model": "gemini-2.5-flash",
+            "api_calls": 1,
+        }
+
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "synthetic-vision-key"}):
+            with patch("worker.exam_builder.extract_exam_with_gemini", return_value=fake_structured):
+                sess = self.client.post("/api/admin/crawl/analyze-sessions", json={}, headers=self.headers)
+                self.assertEqual(sess.status_code, 201)
+                sid = sess.json()["session_id"]
+                self.assertEqual(
+                    self.client.post(
+                        f"/api/admin/crawl/analyze-sessions/{sid}/chunks",
+                        json={"role": "exam", "file_index": 0, "chunk_index": 0, "data": base64.b64encode(png_bytes).decode()},
+                        headers=self.headers,
+                    ).status_code,
+                    200,
+                )
+                self.assertEqual(
+                    self.client.post(
+                        f"/api/admin/crawl/analyze-sessions/{sid}/chunks",
+                        json={"role": "answer", "file_index": 0, "chunk_index": 0, "data": base64.b64encode(make_synthetic_xlsx()).decode()},
+                        headers=self.headers,
+                    ).status_code,
+                    200,
+                )
+                started = self.client.post(
+                    f"/api/admin/crawl/analyze-sessions/{sid}/start",
+                    json={"title": "Đề Toán Vision SVG 102", "subject": "math", "exam_code": "102"},
+                    headers=self.headers,
+                )
+                self.assertEqual(started.status_code, 202)
+                task_id = started.json()["task_id"]
+                state = None
+                for _ in range(60):
+                    poll = self.client.get(f"/api/admin/crawl/analyze-tasks/{task_id}")
+                    self.assertEqual(poll.status_code, 200)
+                    state = poll.json()
+                    if state["status"] in {"done", "failed"}:
+                        break
+                    time.sleep(0.05)
+
+        self.assertEqual(state["status"], "done", state)
+        preview = state["result"]
+        self.assertEqual(preview["summary"]["extractor"], "gemini_vision")
+        self.assertEqual(preview["summary"]["figures_count"], 1)
+        pkg = preview["package"]
+        self.assertEqual(len(pkg.get("assets") or []), 1)
+        svg_asset = pkg["assets"][0]
+        self.assertEqual(svg_asset["mime"], "image/svg+xml")
+        self.assertTrue(svg_asset["url"].startswith("/api/assets/"))
+        self.assertNotIn("svg", svg_asset)
+        self.assertNotIn("data_base64", svg_asset)
+        self.assertEqual(pkg["questions"][0]["asset_ids"], ["fig_q11"])
+        self.assertNotIn("asset_ids", pkg["questions"][1])
+
+        served = self.client.get(svg_asset["url"])
+        self.assertEqual(served.status_code, 200)
+        self.assertEqual(served.headers["content-type"], "image/svg+xml")
+        self.assertIn("sandbox", served.headers.get("content-security-policy", ""))
+        self.assertIn(b"<path", served.content)
+
+        pub = self.client.post(
+            "/api/admin/crawl/publish",
+            json={"text": json.dumps(pkg), "confirmed_review": True},
+            headers=self.headers,
+        )
+        self.assertEqual(pub.status_code, 201)
 
 
 if __name__ == "__main__":
