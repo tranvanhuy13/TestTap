@@ -36,6 +36,7 @@ COPY --from=builder --chown=testtap:testtap /app/.venv /app/.venv
 COPY --chown=testtap:testtap backend/app ./backend/app
 COPY --chown=testtap:testtap worker ./worker
 COPY --chown=testtap:testtap contracts/schemas/exam-import.schema.json ./contracts/schemas/exam-import.schema.json
+COPY --chown=testtap:testtap contracts/exams ./contracts/exams
 
 USER testtap
 

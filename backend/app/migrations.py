@@ -38,3 +38,14 @@ def migrate(engine):
     for index in Base.metadata.tables["exam_versions"].indexes:
         if index.name == "ix_exam_versions_subject":
             index.create(engine, checkfirst=True)
+
+    feedback_columns = {column["name"] for column in inspect(engine).get_columns("exam_feedback")}
+    if "criteria_ratings" not in feedback_columns:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE exam_feedback ADD COLUMN criteria_ratings JSON NULL"))
+    if "criteria_comments" not in feedback_columns:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE exam_feedback ADD COLUMN criteria_comments JSON NULL"))
+    if "contact_email" not in feedback_columns:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE exam_feedback ADD COLUMN contact_email VARCHAR(254) NULL"))

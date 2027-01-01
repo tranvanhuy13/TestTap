@@ -78,11 +78,14 @@ def images(path):
             yield image.convert("RGB"), None
 
 
-def recognize(image, executable):
+def recognize(image, executable, *, psm=None, lang="vie+eng"):
     with tempfile.TemporaryDirectory(prefix="testtap-ocr-") as directory:
         source = Path(directory) / "page.png"
         image.save(source)
-        result = subprocess.run([executable, str(source), "stdout", "-l", "vie+eng"],
+        cmd = [executable, str(source), "stdout", "-l", lang]
+        if psm is not None:
+            cmd.extend(["--psm", str(psm)])
+        result = subprocess.run(cmd,
                                 capture_output=True, timeout=90, check=True,
                                 env={**os.environ, "OMP_THREAD_LIMIT": "1"})
         if len(result.stdout) > 2_000_000:

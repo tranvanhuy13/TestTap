@@ -18,13 +18,14 @@ Trạng thái ngày 15/12/2026: PR #1–#12 đã merge vào develop tại f5ba6f
 
 ## Browser tool preference
 
-For browser tasks on this machine, prefer the agent-browser skill at C:/Users/user/.codex/skills/agent-browser/SKILL.md and its Rust CLI over direct Chrome/computer-use automation, as requested by the user. If unavailable or unsuitable, explain the limitation before choosing another browser tool. This preference does not override higher-priority instructions or permission and safety restrictions.
+For browser tasks on a Windows desktop machine, prefer the agent-browser skill at C:/Users/user/.codex/skills/agent-browser/SKILL.md and its Rust CLI over direct Chrome/computer-use automation, as requested by the user. On a Linux Remote VM (when the desktop machine is off and the Windows host path is absent), note the platform limitation briefly and use `npx agent-browser`, Playwright Chromium, or the built-in `browser` subagent to capture real running screenshots. This preference does not override higher-priority instructions or permission and safety restrictions.
 
 ## Nguyên tắc triển khai
 
 - Hạ tầng theo PR #26/#27: OCI hai VM App public / MySQL private, Docker Compose + Caddy, frontend Vercel; đọc mục “Hạ tầng OCI” trong `RULES.md` và `docs/engineering/oracle-deployment.md` trước khi sửa infra. Giữ state bootstrap/deployment tách biệt, provider `oracle/oci` khai báo trong từng module, quota Always Free và kiểm tra cả hai Terraform root stack. Không dùng lại script bare-metal đã bị loại bỏ; mã merge không thay bằng chứng cloud. Việc sửa tài liệu/CI không cấp quyền deploy, apply/destroy hoặc đổi quota/killswitch.
 
-- Tạo/giữ PR mở, sẵn sàng review (`draft: false`); việc chưa hoàn tất ghi bằng checkbox chưa tick, không tự đổi sang draft. Sau mỗi lượt thay đổi PR, cập nhật DOCX bàn giao phần đã làm/còn thiếu và checklist mô tả theo `docs/engineering/pr-handoff.md`. PR đã merge/đóng giữ nguyên trạng thái khi cập nhật hồi tố.
+- Luôn tách nhánh từ `develop` theo tiền tố Git Flow `feature/<ten>`, `bugfix/<ten>`, `hotfix/<ten>`, `release/<ten>` (không dùng `feat/*`, `fix/*`) để bảo đảm chạy đủ cả CI `push` + `pull_request` (20 checks thay vì 11 checks).
+- Tạo/giữ PR mở, sẵn sàng review (`draft: false`); dùng đầy đủ 7 mục của `.github/pull_request_template.md`; việc chưa hoàn tất ghi bằng checkbox chưa tick, không tự đổi sang draft. Sau mỗi lượt thay đổi PR, cập nhật DOCX bàn giao (`docs/design/TestTap-Thiet-ke-he-thong.docx`) bằng `python3 scripts/update_handoff_docx.py` (stdlib thuần, chạy được trên cả Desktop và Remote VM không cần `python-docx`) và checklist mô tả theo `docs/engineering/pr-handoff.md`. PR đã merge/đóng giữ nguyên trạng thái khi cập nhật hồi tố.
 
 - Người merge dọn nhánh nguồn trong lượt merge; nếu merge ngoài phiên agent, rà soát ở đầu lượt Git/PR tiếp theo theo RULES.md và docs/engineering/git-workflow.md. Kiểm tra SHA, commit mới và PR dùng nhánh làm head/base trước khi xóa; xác minh remote sau xóa, ghi lý do nếu giữ. Giữ nhánh chung và không tự merge từ quyền dọn nhánh.
 
@@ -33,8 +34,8 @@ For browser tasks on this machine, prefer the agent-browser skill at C:/Users/us
 - Crawl và xử lý PDF trong worker; chỉ xuất bản đề đã duyệt.
 - Thống nhất contract giữa web, API và worker.
 - Kiểm tra theo phạm vi thay đổi; báo rõ điều gì chưa chạy hoặc chưa xác minh.
-- Khi tạo PR, publish ảnh minh chứng vào PR Artifact theo `docs/engineering/pr-artifacts.md`; description chỉ giữ link, không nhúng ảnh trực tiếp. Theo RULES.md: UI dùng screenshot bản chạy thực tế kèm viewport/trạng thái; phần không có UI dùng ảnh kết quả kiểm tra phù hợp. Không thay ảnh chạy thật bằng mockup Figma; nếu chưa có ảnh phải báo thiếu bằng chứng.
-- Mọi PR phải áp dụng cả `.agent/skills/testtap-ci/SKILL.md` và `.agent/skills/testtap-pr-labels/SKILL.md`: kiểm tra CI trên HEAD hiện tại, gán nhãn theo diff và xác minh nhãn thực tế; báo rõ khi check đang chờ hoặc bị chặn.
+- Khi tạo PR (trên cả Desktop và Remote VM), tự động tạo ảnh minh chứng và publish vào PR Artifact theo `docs/engineering/pr-artifacts.md` bằng `python3 scripts/publish_pr_artifact.py` (dùng `$GH_ARTIFACT_UPLOAD_TOKEN` / GitHub REST API, không cần cài sẵn extension `gh-pr-artifact`) hoặc `gh pr-artifact publish`; description chỉ giữ link artifact đã xác minh, không nhúng ảnh trực tiếp. Theo RULES.md: UI dùng screenshot bản chạy thực tế kèm viewport/trạng thái; phần không có UI dùng ảnh kết quả kiểm tra phù hợp (có thể render bằng `uv run --locked python scripts/render_evidence_image.py`). Không thay ảnh chạy thật bằng mockup Figma; nếu chưa có ảnh phải báo thiếu bằng chứng.
+- Mọi PR phải áp dụng cả `.agent/skills/testtap-ci/SKILL.md` và `.agent/skills/testtap-pr-labels/SKILL.md`: chờ và xác minh đủ CI `push` + `pull_request` trên HEAD hiện tại, gán nhãn theo diff và xác minh nhãn thực tế; báo rõ khi check đang chờ hoặc bị chặn.
 - Không sửa dữ liệu người dùng, xóa dữ liệu hoặc thêm dịch vụ trả phí ngoài phạm vi được giao.
 
 ## Skill và prompt trong dự án

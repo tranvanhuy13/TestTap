@@ -4,6 +4,8 @@ import { ArrowLeft, ArrowRight, Bookmark, BookOpen, CheckCircle2, Clock3 } from 
 import { api, ApiError, timeLabel } from '../lib/api'
 import { optionLabel, practiceLabel } from '../lib/practice'
 import { subjectLabel, subjectTheme } from '../lib/subjects'
+import { formatExamSource } from '../lib/library'
+import { clearMarkedQuestions, loadMarkedQuestions, saveMarkedQuestions, submitConfirmSummary } from '../lib/examWorkspace'
 import { useResource } from '../lib/useResource'
 import { ErrorState, Loading, Modal } from '../components/UI'
 import { FigureGallery, MathContent, OptionFigure } from '../components/MathContent'
@@ -34,7 +36,8 @@ export function ExamPage({ id }: { id: string }) {
 }
 function ExamWorkspace({ initial }: { initial: Attempt }) {
   const navigate = useNavigate()
-  const [answers, setAnswers] = useState(initial.answers), [index, setIndex] = useState(0), [marked, setMarked] = useState<string[]>([])
+  const [answers, setAnswers] = useState(initial.answers), [index, setIndex] = useState(0)
+  const [marked, setMarked] = useState<string[]>(() => loadMarkedQuestions(initial.id))
   const [saving, setSaving] = useState(false), [saveError, setSaveError] = useState(''), [submitting, setSubmitting] = useState(false), [submitError, setSubmitError] = useState(''), [confirming, setConfirming] = useState(false)
   const [expired, setExpired] = useState(false), [showReference, setShowReference] = useState(false)
   const submitLock = useRef(false)
@@ -49,15 +52,18 @@ function ExamWorkspace({ initial }: { initial: Attempt }) {
   const hasPassage = Boolean(passageText || (question.passageAssets && question.passageAssets.length > 0))
   const answered = Object.keys(answers).length
   const blank = initial.questions.length - answered
+  const confirmCopy = submitConfirmSummary(blank, marked.length)
+  const sourceLabel = formatExamSource(initial.exam.source)
+  useEffect(() => { saveMarkedQuestions(initial.id, marked) }, [initial.id, marked])
   useEffect(() => { if (initial.submitted) navigate(`/results/${initial.id}`, { replace: true }) }, [initial.id, initial.submitted, navigate])
   const submit = useCallback(async () => {
     if (submitLock.current) return
     submitLock.current = true; setSubmitting(true); setSubmitError(''); setConfirming(false)
-    try { await pendingSave.current; await flushStudy.current(); await api.submit(initial.id); navigate(`/results/${initial.id}`, { replace: true }) }
+    try { await pendingSave.current; await flushStudy.current(); await api.submit(initial.id); clearMarkedQuestions(initial.id); navigate(`/results/${initial.id}`, { replace: true }) }
     catch (error) { setSubmitError((error as Error).message); submitLock.current = false; setSubmitting(false) }
   }, [initial.id, navigate])
   const expire = useCallback(() => { setExpired(true); void submit() }, [submit])
-  async function answer(optionId: string) {
+  const answer = useCallback(async (optionId: string) => {
     if (pendingSave.current || submitLock.current || expired) return
     const version = ++requestVersion.current
     setSaving(true); setSaveError('')
@@ -72,8 +78,29 @@ function ExamWorkspace({ initial }: { initial: Attempt }) {
       else setSaveError(`${(error as Error).message} Lựa chọn mới chưa được lưu; hãy kiểm tra kết nối rồi chọn lại.`)
     }
     finally { pendingSave.current = null; if (version === requestVersion.current) setSaving(false) }
-  }
-  function toggleMark() { setMarked(current => current.includes(question.id) ? current.filter(id => id !== question.id) : [...current, question.id]) }
+  }, [expired, initial.id, navigate, question.id])
+  const toggleMark = useCallback(() => {
+    setMarked(current => current.includes(question.id) ? current.filter(id => id !== question.id) : [...current, question.id])
+  }, [question.id])
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (confirming || expired || submitting || event.ctrlKey || event.metaKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
+      if (event.key === 'ArrowLeft' && index > 0 && !saving) { event.preventDefault(); setIndex(v => v - 1); return }
+      if (event.key === 'ArrowRight' && index < initial.questions.length - 1 && !saving) { event.preventDefault(); setIndex(v => v + 1); return }
+      if (event.key.toLowerCase() === 'f') { event.preventDefault(); toggleMark(); return }
+      const optionIndex = ['1', '2', '3', '4'].indexOf(event.key)
+      const letterIndex = ['a', 'b', 'c', 'd'].indexOf(event.key.toLowerCase())
+      const picked = optionIndex >= 0 ? optionIndex : letterIndex
+      if (picked >= 0 && picked < question.options.length && !saving) {
+        event.preventDefault()
+        void answer(question.options[picked].id)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [answer, confirming, expired, index, initial.questions.length, question.options, saving, submitting, toggleMark])
   return <>
     <Link className="back-link" to="/"><ArrowLeft size={16} />Thư viện đề</Link>
     <div className="exam-page-heading">
@@ -120,7 +147,7 @@ function ExamWorkspace({ initial }: { initial: Attempt }) {
             <p key={i}><MathContent text={part} contentFormat={contentFormat} /></p>
           ))}
           <FigureGallery assets={question.passageAssets} />
-          <p className="source-footnote">Nguồn: {initial.exam.source}</p>
+          {sourceLabel ? <p className="source-footnote">{sourceLabel}</p> : null}
         </section>
       ) : null}
       <section className="question-pane" aria-labelledby="question-heading">
@@ -146,7 +173,7 @@ function ExamWorkspace({ initial }: { initial: Attempt }) {
         <div className="question-navigation"><button className="button button-secondary" disabled={index === 0 || saving} onClick={() => setIndex(value => value - 1)}><ArrowLeft size={16} />Câu trước</button><button className="button button-primary" disabled={index === initial.questions.length - 1 || saving} onClick={() => setIndex(value => value + 1)}>Câu tiếp<ArrowRight size={16} /></button></div>
         {saveError ? <p className="inline-error" role="alert">{saveError}</p> : <p className="save-status" role="status"><CheckCircle2 size={14} />{saving ? 'Đang lưu lựa chọn…' : answered ? 'Các lựa chọn đã được lưu.' : 'Lựa chọn được lưu khi bạn chọn đáp án.'}</p>}
         {submitError ? <div className="notice notice-error" role="alert"><p>{submitError}</p><button className="button button-secondary" onClick={() => void submit()}>Kiểm tra / nộp lại</button></div> : null}
-        <div className="question-help"><h3>Một chút tập trung, một bước tiến.</h3><p>Bạn có thể đổi đáp án trước khi nộp. Dùng bảng số câu để xem lại những câu còn trống.</p>{initial.accountOwned ? <p role="status">{study.status} Tạm dừng sau 60 giây không tương tác hoặc khi rời tab.</p> : null}{!hasPassage ? <p className="source-footnote">Nguồn: {initial.exam.source}</p> : null}</div>
+        <div className="question-help"><h3>Một chút tập trung, một bước tiến.</h3><p>Bạn có thể đổi đáp án trước khi nộp. Phím tắt: A–D hoặc 1–4 chọn đáp án, ←/→ chuyển câu, F đánh dấu xem lại.</p>{initial.accountOwned ? <p role="status">{study.status} Tạm dừng sau 60 giây không tương tác hoặc khi rời tab.</p> : null}{!hasPassage && sourceLabel ? <p className="source-footnote">{sourceLabel}</p> : null}</div>
       </section>
       <aside className="exam-controls" aria-label="Thời gian và điều hướng câu"><div className="timer-label"><Clock3 size={15} />THỜI GIAN CÒN LẠI</div><Clock endsAt={initial.endsAt} serverNow={initial.serverNow} onExpire={expire} /><div className="completion-label"><strong>{answered}/{initial.questions.length}</strong> câu đã trả lời</div><progress aria-label="Tiến độ trả lời" value={answered} max={initial.questions.length} />
         <div className="question-grid" aria-label="Chọn câu hỏi">{initial.questions.map((q, i) => <button key={q.id} className={`${answers[q.id] ? 'answered ' : ''}${index === i ? 'current ' : ''}${marked.includes(q.id) ? 'marked' : ''}`} aria-current={index === i ? 'step' : undefined} aria-label={`Câu ${i + 1}, ${answers[q.id] ? 'đã trả lời' : 'chưa làm'}${marked.includes(q.id) ? ', đã đánh dấu' : ''}`} disabled={saving} onClick={() => setIndex(i)}>{String(i + 1).padStart(2, '0')}</button>)}</div>
@@ -154,7 +181,7 @@ function ExamWorkspace({ initial }: { initial: Attempt }) {
         <button className="button button-primary full-width" disabled={saving || submitting} onClick={() => expired ? void submit() : setConfirming(true)}>{submitting ? 'Đang lấy kết quả…' : expired ? 'Xem kết quả hết giờ' : 'Nộp bài'}<ArrowRight size={17} /></button><p className="control-note">Thời gian được kiểm tra tại máy chủ. Khi hết giờ, chỉ các lựa chọn đã lưu được chấm.</p>
       </aside>
     </div>
-    {confirming ? <Modal title={blank ? `Bạn còn ${blank} câu chưa trả lời` : 'Bạn đã sẵn sàng nộp bài?'} onClose={() => setConfirming(false)}><p className="muted">{blank ? 'Câu chưa trả lời sẽ không có điểm. Bạn có thể quay lại làm tiếp hoặc nộp để xem lời giải.' : 'Sau khi nộp, bạn có thể xem điểm và lời giải chi tiết cho từng câu.'}</p><div className="modal-actions"><button className="button button-secondary" onClick={() => setConfirming(false)}>Làm tiếp</button><button className="button button-primary" onClick={() => void submit()}>Nộp bài ngay</button></div></Modal> : null}
+    {confirming ? <Modal title={confirmCopy.title} onClose={() => setConfirming(false)}><p className="muted">{confirmCopy.description}</p><div className="modal-actions"><button className="button button-secondary" onClick={() => setConfirming(false)}>Làm tiếp</button><button className="button button-primary" onClick={() => void submit()}>Nộp bài ngay</button></div></Modal> : null}
   </>
 }
 function BookLabel() { return <span className="pane-label-line" aria-hidden="true" /> }

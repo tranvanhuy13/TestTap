@@ -73,3 +73,31 @@ test('feedback API allows only /feedback, /feedback/eligibility and /feedback/di
     assert.throws(() => backendUrl('https://api.example.com', path))
   }
 })
+
+test('streamlined crawl async routes are allowlisted and timeout returns 504', async () => {
+  for (const path of [
+    'admin/crawl/supported-urls',
+    'admin/crawl/analyze-url',
+    'admin/crawl/analyze-sessions',
+    'admin/crawl/analyze-sessions/abc123/chunks',
+    'admin/crawl/analyze-sessions/abc123/start',
+    'admin/crawl/analyze-tasks/abc123',
+    'admin/crawl/publish',
+  ]) {
+    assert.equal(backendUrl('https://api.example.com', path).pathname, '/api/' + path)
+  }
+  const oldOrigin = process.env.TESTTAP_API_ORIGIN
+  const oldFetch = globalThis.fetch
+  process.env.TESTTAP_API_ORIGIN = 'https://api.example.com'
+  const res = { headers: {}, setHeader(k, v) { this.headers[k] = v }, status(s) { this.code = s; return this }, json(v) { this.body = v } }
+  globalThis.fetch = async () => { const err = new Error('timed out'); err.name = 'TimeoutError'; throw err }
+  try {
+    await handler({ method: 'GET', query: { path: 'admin/crawl/supported-urls' }, headers: {} }, res)
+    assert.equal(res.code, 504)
+    assert.match(res.body.detail, /quá lâu/)
+  } finally {
+    globalThis.fetch = oldFetch
+    if (oldOrigin === undefined) delete process.env.TESTTAP_API_ORIGIN
+    else process.env.TESTTAP_API_ORIGIN = oldOrigin
+  }
+})

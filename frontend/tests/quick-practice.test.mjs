@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { optionLabel, practiceLabel } from '../src/lib/practice.ts'
+import { optionLabel, practiceLabel, remapOptionReferences } from '../src/lib/practice.ts'
 
 const quick = {
   mode: 'quick', durationSeconds: 1200, originalQuestionCount: 40,
@@ -18,6 +18,27 @@ test('shuffled option IDs keep A/B/C/D labels in display order and stable values
   assert.equal(displayed.find(option => option.value === chosenId).label, 'B')
   assert.deepEqual(displayed.filter(option => acceptedIds.includes(option.value)).map(option => option.label), ['A', 'D'])
   assert.deepEqual(options.map(option => option.id), ['D', 'A', 'C', 'B'])
+})
+
+test('remapOptionReferences updates Vietnamese option letter references to match shuffled display order', () => {
+  const shuffled = [
+    { id: 'C', text: 'Option 3' },
+    { id: 'A', text: 'Option 1' },
+    { id: 'D', text: 'Option 4' },
+    { id: 'B', text: 'Option 2' },
+  ]
+  assert.equal(
+    remapOptionReferences('Bài nói ăn cá có hóa chất có thể bị bệnh; phương án C nói không có nguy cơ là sai.', shuffled),
+    'Bài nói ăn cá có hóa chất có thể bị bệnh; phương án A nói không có nguy cơ là sai.',
+  )
+  assert.equal(
+    remapOptionReferences('Đáp án B đúng, còn lựa chọn D sai.', shuffled),
+    'Đáp án D đúng, còn lựa chọn C sai.',
+  )
+  const unshuffled = [
+    { id: 'A', text: '1' }, { id: 'B', text: '2' }, { id: 'C', text: '3' }, { id: 'D', text: '4' },
+  ]
+  assert.equal(remapOptionReferences('Phương án C đúng.', unshuffled), 'Phương án C đúng.')
 })
 
 test('legacy attempts and explicit full attempts remain labelled as whole exams', () => {

@@ -4,6 +4,7 @@ import type { KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, BookOpen, Clock3, FileText } from 'lucide-react'
 import { categoryLabel } from '../../lib/api'
+import { isInternalQaExam } from '../../lib/library'
 import { subjectLabel, subjectTheme } from '../../lib/subjects'
 import { useAuth } from '../../lib/auth'
 import { useResource } from '../../lib/useResource'
@@ -49,9 +50,12 @@ function PopularSection() {
 function PopularResults({ period }: { period: PopularPeriod }) {
   const loader = useCallback((signal: AbortSignal) => loadPopular(period, signal), [period])
   const { data, error, retry } = useResource(loader)
-  if (error || !data || !data.items.length) return <SectionStatus loading={!data && !error} error={error} empty="Chưa có lượt làm trong kỳ này. Hãy khám phá đề trong thư viện." retry={retry} />
+  const rawItems = data?.items ?? []
+  const realItems = rawItems.filter(({ exam }) => !isInternalQaExam(exam))
+  const items = realItems.length > 0 ? realItems : rawItems
+  if (error || !data || !items.length) return <SectionStatus loading={!data && !error} error={error} empty="Chưa có lượt làm trong kỳ này. Hãy khám phá đề trong thư viện." retry={retry} />
   return <><p className="popular-period">{period === 'all' ? 'Tổng lượt trong phạm vi dữ liệu được lưu' : `${period === 'day' ? 'Hôm nay' : 'Tuần này'} · ${dayFormat.format(new Date(data.periodStart!))}${period === 'week' ? ` – ${dayFormat.format(new Date(Date.parse(data.periodEnd!) - 1))}` : ''}`}<span>Cập nhật {timestampFormat.format(new Date(data.generatedAt))}</span></p>
-    <ol className="popular-list">{data.items.map(({ exam, attemptCount }, index) => <li key={exam.id} data-subject={subjectTheme(exam.subject)}><span className="popular-rank" aria-label={`Hạng ${index + 1}`}>{String(index + 1).padStart(2, '0')}</span><div className="popular-exam"><Link to={`/exams/${encodeURIComponent(exam.id)}`}>{exam.title}</Link><p><span className="tag subject-tag">{subjectLabel(exam.subject)}</span> · {categoryLabel(exam.category)} · {exam.questionCount} câu · {exam.durationSeconds / 60} phút</p></div><div className="popular-count"><strong>{attemptCount.toLocaleString('vi-VN')}</strong><span>lượt làm</span></div><Link className="button button-secondary popular-open" aria-label={`Xem đề: ${exam.title}`} to={`/exams/${encodeURIComponent(exam.id)}`}>Xem đề</Link></li>)}</ol></>
+    <ol className="popular-list">{items.map(({ exam, attemptCount }, index) => <li key={exam.id} data-subject={subjectTheme(exam.subject)}><span className="popular-rank" aria-label={`Hạng ${index + 1}`}>{String(index + 1).padStart(2, '0')}</span><div className="popular-exam"><Link to={`/exams/${encodeURIComponent(exam.id)}`}>{exam.title}</Link><p><span className="tag subject-tag">{subjectLabel(exam.subject)}</span> · {categoryLabel(exam.category)} · {exam.questionCount} câu · {exam.durationSeconds / 60} phút</p></div><div className="popular-count"><strong>{attemptCount.toLocaleString('vi-VN')}</strong><span>lượt làm</span></div><Link className="button button-secondary popular-open" aria-label={`Xem đề: ${exam.title}`} to={`/exams/${encodeURIComponent(exam.id)}`}>Xem đề</Link></li>)}</ol></>
 }
 function PersonalSections() {
   return <><OngoingSection /><RecentSection /></>
