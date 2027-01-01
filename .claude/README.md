@@ -8,6 +8,7 @@ Thư mục `.claude/` cấu hình phiên làm việc của **Claude Code** sao c
 - `rules/testtap.md`: quy tắc thực thi đồng bộ 1-1 với `.agent/rules/testtap.md` (nghiệp vụ, kiểm thử, Git Flow, 6 bước PR bắt buộc, chống xung đột 3 agent).
 - `rules/karpathy-guidelines.md`: 4 nguyên tắc hành vi từ `multica-ai/andrej-karpathy-skills` (đồng bộ với `.agent/rules/karpathy-guidelines.md` và `AGENTS.md`).
 - `skills/karpathy-guidelines/SKILL.md`: bản skill `karpathy-guidelines` để Claude Code tự nhận diện; nguồn canonical nằm tại `../.agent/skills/karpathy-guidelines/SKILL.md`.
+- `skills/<ten>/SKILL.md` cho 12 skill còn lại (`agent-browser`, `testtap-*`, `ui-ux-pro-max`, `vercel-react-best-practices`): bản discovery ngắn, giữ nguyên `name`/`description` và trỏ về `../.agent/skills/<ten>/SKILL.md`. Không sao chép nội dung; khi thêm/đổi skill trong `.agent/skills/`, cập nhật bản discovery tương ứng. `backend/tests/test_agent_skill_parity.py` kiểm tra danh sách, `name`/`description` và link canonical.
 - `prompts/{plan,implement,review}.md`: prompt tác vụ đồng bộ với `.codex/prompts/` và `.antigravity/prompts/` (chỉ dùng khi tham chiếu rõ, không tự nạp).
 
 ## Quy ước chống xung đột giữa 3 agent

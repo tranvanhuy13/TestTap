@@ -53,7 +53,7 @@ For browser tasks on a Windows desktop machine, prefer the agent-browser skill a
 - **Điểm vào riêng từng agent (không ghi đè lẫn nhau):**
   - **Codex:** đọc `AGENTS.md` và prompt tác vụ trong `.codex/prompts/`.
   - **Antigravity:** đọc `.agent/rules/testtap.md`, `.agent/rules/karpathy-guidelines.md`, `.antigravity/README.md`, `.antigravity/testing.md` và `.antigravity/prompts/`.
-  - **Claude Code:** đọc `CLAUDE.md` (`@AGENTS.md`, `@RULES.md`), `.claude/rules/testtap.md`, `.claude/rules/karpathy-guidelines.md`, `.claude/skills/karpathy-guidelines/` và `.claude/prompts/`.
+  - **Claude Code:** đọc `CLAUDE.md` (`@AGENTS.md`, `@RULES.md`), `.claude/rules/testtap.md`, `.claude/rules/karpathy-guidelines.md`, `.claude/skills/` (bản discovery của 13 skill, trỏ về `.agent/skills/`) và `.claude/prompts/`.
 - **Chống xung đột phiên làm việc:** Luôn kiểm tra `git status -sb` trước khi sửa; giữ nguyên thay đổi chưa commit và worktree của phiên/agent khác. Không tự ý sửa/xóa thư mục cấu hình của agent khác (`.claude/`, `.codex/`, `.antigravity/`, `.agent/rules/`) trừ khi có yêu cầu đồng bộ đa-agent. Giữ cấu hình cục bộ (`.claude/settings.local.json`, `CLAUDE.local.md`) ngoài Git. Không tự thêm `Co-Authored-By`, đổi Git identity, hoặc tạo symlink/hook/MCP/auto-run khi chưa được yêu cầu.
 
 ## Skill và prompt trong dự án

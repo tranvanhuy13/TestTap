@@ -1,6 +1,6 @@
 # Tài nguyên agent của TestTap
 
-- `skills/`: 13 skill dùng chung cho **Claude Code**, **Codex** và **Antigravity**, giữ để dùng khi chủ dự án gọi tên hoặc yêu cầu rõ việc dùng skill; chính sách kích hoạt tại `AGENTS.md` ở root. Đây là vị trí canonical do dự án quy ước; `.claude/skills/karpathy-guidelines/` đồng bộ thêm bản discovery của `karpathy-guidelines` cho Claude Code.
+- `skills/`: 13 skill dùng chung cho **Claude Code**, **Codex** và **Antigravity**, giữ để dùng khi chủ dự án gọi tên hoặc yêu cầu rõ việc dùng skill; chính sách kích hoạt tại `AGENTS.md` ở root. Đây là vị trí canonical do dự án quy ước; `.claude/skills/` có bản discovery của cả 13 skill cho Claude Code (`karpathy-guidelines` là bản đồng bộ đầy đủ, 12 skill còn lại trỏ về đây).
 - `rules/testtap.md` và `rules/karpathy-guidelines.md`: rule khởi động Antigravity (`trigger: always_on`), đồng bộ yêu cầu thực thi 1-1 với Codex (`AGENTS.md`, `.codex/`) và Claude Code (`CLAUDE.md`, `.claude/rules/`).
 - `workflows/testtap-*.md`: nội dung luồng và workflow IDE legacy. IDE/App/CLI dùng các skill `testtap-plan`, `testtap-implement`, `testtap-test`, `testtap-review`, `testtap-pr` hoặc skill điều phối `testtap-workflow`; skill được ưu tiên khi trùng tên workflow.
 - Cách kích hoạt và giới hạn: [Antigravity](../.antigravity/README.md), [Codex](../.codex/README.md) và [Claude Code](../.claude/README.md). Snapshot Antigravity chỉ ở `.antigravity/references/`, không phải rule/skill.
