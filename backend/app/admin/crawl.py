@@ -160,6 +160,16 @@ def admin_router(sessions, clock):
         except ValueError:
             raise HTTPException(409, "Hàng đợi đang bận hoặc đầy.") from None
 
+    @router.get("/api/admin/crawl/capabilities", dependencies=[Depends(authorize)])
+    def crawl_capabilities():
+        from worker.gemini_vision import gemini_model_name, is_gemini_configured
+        return {
+            "vision_ai_enabled": is_gemini_configured(),
+            "vision_model": gemini_model_name(),
+            "docx_supported": True,
+            "xlsx_supported": True,
+        }
+
     @router.get("/api/admin/crawl/supported-urls", dependencies=[Depends(authorize)])
     def supported_urls():
         from worker.exam_builder import profile_subjects, supported_url_profiles

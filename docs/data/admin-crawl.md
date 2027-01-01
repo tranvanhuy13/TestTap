@@ -51,3 +51,19 @@ Form giữ đủ nguồn, thao tác, căn cứ quyền, giới hạn trang 1–2
 Giới hạn ảnh chỉ áp dụng xem local trong phiên này, chưa phải contract upload. Ảnh không được gửi lên server. Không tự suy đoán văn bản/đáp án. Trạng thái `needs_review` vẫn bàn giao bằng candidate/CLI như trước, chưa có dashboard duyệt. Tải lại trạng thái là thao tác thủ công; API trả tối đa 100 tác vụ gần đây. Khi hết quyền/phiên, UI ẩn workspace và xóa nội dung ảnh preview, dữ liệu trong bộ nhớ.
 
 QA dùng ứng dụng build thật với API fixture có banner; chứng minh tương tác và responsive, không thay kiểm thử OAuth/MySQL/worker với tài liệu thật. Báo cáo và screenshot publish qua PR Artifacts.
+
+## Đường ống phân tầng nhập đề (DOCX / PDF text / Gemini Vision tùy chọn / Tesseract)
+
+Để khắc phục nhận diện sai công thức Toán/Lý/Hóa 2 chiều, chữ viết tay trên đề chụp và cắt nhầm hình minh họa mà không tốn hạn mức AI cho tài liệu chuẩn, `/admin/crawl` xử lý theo 3 tầng:
+
+1. **Tầng 1 (0 RPD, nội bộ):**
+   - **File Word `.docx`:** đọc trực tiếp XML + chuyển công thức OMML sang LaTeX (`\(...\)`) và trích xuất nguyên ảnh nhúng cho từng câu hỏi (`worker/docx_parser.py`). Luôn ưu tiên xử lý nội bộ kể cả khi đã cấu hình `GEMINI_API_KEY`.
+   - **PDF có lớp text sạch (môn không nhiều công thức 2 chiều như Tiếng Anh, Lịch sử, Địa lý):** trích xuất trực tiếp bằng `pypdf`, 0 RPD.
+2. **Tầng 2 (tùy chọn, ~1–2 RPD/đề — `worker/gemini_vision.py`):**
+   - Chỉ kích hoạt khi server có biến môi trường `GEMINI_API_KEY` (khuyến nghị tạo ở **Google AI Studio Project riêng** với `gwen-reviewer` để tách biệt hoàn toàn hạn mức RPD).
+   - Gộp nhiều trang vào 1 request (mặc định `GEMINI_OCR_BATCH_PAGES=4`, model `GEMINI_OCR_MODEL=gemini-2.5-flash`), gửi khóa qua header `x-goog-api-key` (không đưa vào URL, không ghi log, không lộ qua API).
+   - Bỏ qua nét bút chì/khoanh tay của thí sinh, chuẩn hóa công thức sang KaTeX LaTeX, giữ nguyên số thứ tự câu gốc (không đánh lại số khi thiếu câu) và trả về tọa độ `figure_box_1000` để cắt sát riêng hình vẽ/đồ thị/bảng biến thiên.
+   - Khi gặp `HTTP 429` (hết hạn mức), dừng gọi AI ngay (**0 lần retry**) và chuyển về Tầng 3 kèm cảnh báo rõ.
+3. **Tầng 3 (0 RPD, dự phòng):**
+   - Tự động fallback sang `pypdf` + Tesseract OCR nội bộ và cắt khung hình gọn theo tọa độ dòng TSV khi chưa bật `GEMINI_API_KEY` hoặc khi Vision AI lỗi/hết quota.
+   - Endpoint `GET /api/admin/crawl/capabilities` (chỉ admin) trả trạng thái bật/tắt Vision AI và tên model cho giao diện Bước 1, tuyệt đối không trả giá trị khóa.
