@@ -25,3 +25,12 @@ test('rich_v1 keeps unclosed delimiters as literal text safely', () => {
     { kind: 'text', value: 'Biểu thức \\(x + 1 chưa đóng' },
   ])
 })
+
+test('rich_v1 parses $$...$$ display math while keeping single-dollar prices intact', () => {
+  const input = 'Giá $25. Tính $$\\int_0^1 \\frac{dx}{x+1}$$ ngay.'
+  assert.deepEqual(parseRichSegments(input, 'rich_v1'), [
+    { kind: 'text', value: 'Giá $25. Tính ' },
+    { kind: 'display_math', value: '\\int_0^1 \\frac{dx}{x+1}' },
+    { kind: 'text', value: ' ngay.' },
+  ])
+})
