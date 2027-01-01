@@ -39,11 +39,12 @@ export function isComprehensiveEnglishThptExam(exam: Pick<Exam, 'title' | 'subje
 }
 
 export function matchesCategoryFilter(
-  exam: Pick<Exam, 'title' | 'subject' | 'category' | 'questionCount'>,
+  exam: Pick<Exam, 'title' | 'subject' | 'category' | 'questionCount' | 'topics'>,
   selectedCategory: string,
 ): boolean {
   if (!selectedCategory) return true
   if (exam.category === selectedCategory) return true
+  if (exam.topics?.includes(selectedCategory)) return true
   if (isComprehensiveEnglishThptExam(exam)) {
     return (['reading', 'grammar', 'vocabulary'] as Category[]).includes(selectedCategory as Category)
   }
@@ -64,13 +65,20 @@ export function selectPublicExams<T extends Pick<Exam, 'id' | 'title' | 'source'
   return realExams.length > 0 ? realExams : exams
 }
 
+function matchesDurationFilter(durationSeconds: number, duration: string): boolean {
+  if (duration === 'quick') return durationSeconds <= 900
+  if (duration === 'medium') return durationSeconds > 900 && durationSeconds <= 3000
+  if (duration === 'long') return durationSeconds > 3000
+  return true
+}
+
 export function filterAndSortLibraryExams(exams: Exam[], filters: LibraryFilterState): Exam[] {
   const query = filters.search.trim().toLocaleLowerCase('vi')
   const visible = selectPublicExams(exams).filter(exam => {
     if (filters.subject && (exam.subject ?? 'english') !== filters.subject) return false
     if (!matchesCategoryFilter(exam, filters.category)) return false
     if (filters.year && extractExamYear(exam) !== filters.year) return false
-    if (filters.duration !== 'all' && exam.durationSeconds > 600) return false
+    if (!matchesDurationFilter(exam.durationSeconds, filters.duration)) return false
     if (query) {
       const haystack = `${exam.title} ${exam.description}`.toLocaleLowerCase('vi')
       if (!haystack.includes(query)) return false

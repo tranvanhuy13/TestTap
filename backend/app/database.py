@@ -1,6 +1,6 @@
 import os
 
-from sqlalchemy import JSON, BigInteger, CheckConstraint, Float, ForeignKey, Index, Integer, String, UniqueConstraint, create_engine, event
+from sqlalchemy import JSON, BigInteger, CheckConstraint, Float, ForeignKey, Index, Integer, LargeBinary, String, UniqueConstraint, create_engine, event
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
@@ -66,12 +66,27 @@ class OAuthTransaction(Base):
 
 class ExamVersion(Base):
     __tablename__ = "exam_versions"
-    __table_args__ = (UniqueConstraint("exam_id", "version"),)
+    __table_args__ = (
+        UniqueConstraint("exam_id", "version"),
+        Index("ix_exam_versions_subject", "subject"),
+    )
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     exam_id: Mapped[str] = mapped_column(String(128), index=True)
     version: Mapped[int] = mapped_column(Integer)
     subject: Mapped[str] = mapped_column(String(64))
     content: Mapped[dict] = mapped_column(JSON)
+
+
+class ExamAsset(Base):
+    """Immutable binary/SVG figure assets referenced by published exam versions."""
+    __tablename__ = "exam_assets"
+    sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
+    mime_type: Mapped[str] = mapped_column(String(64))
+    content: Mapped[bytes] = mapped_column(LargeBinary(length=16_777_215))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    width: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    height: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[float] = mapped_column(Float(53))
 
 
 class Attempt(Base):

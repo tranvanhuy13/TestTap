@@ -1,5 +1,37 @@
-export type Category = 'reading' | 'grammar' | 'vocabulary'
+export type Category = string
+export type ExamFormat = 'full_exam' | 'topic_practice' | 'quick_drill'
+export type ContentFormat = 'plain' | 'rich_v1'
 export type PracticeMinutes = 10 | 15 | 20 | 30
+export interface ExamAsset {
+  id: string
+  kind?: 'figure' | 'graph' | 'circuit' | 'structure' | 'table'
+  mime: string
+  url: string
+  alt: string
+  caption?: string
+  width?: number
+  height?: number
+}
+export interface ReferenceSheet {
+  title: string
+  content: string
+}
+export interface SubjectTopicMeta {
+  id: string
+  label: string
+}
+export interface SubjectMeta {
+  id: string
+  label: string
+  defaultCategory: string
+  defaultQuestionCount: number
+  defaultDurationSeconds: number
+  accent: string
+  tint: string
+  border: string
+  supportsRichMath: boolean
+  topics: SubjectTopicMeta[]
+}
 export interface PracticeOption {
   durationMinutes: PracticeMinutes; targetQuestionCount: number; questionCount: number
   available: boolean; reason?: string
@@ -16,16 +48,22 @@ export interface Exam {
   id: string; title: string; category: Category; description: string
   questionCount: number; durationSeconds: number; source: string
   subject?: string; version?: number
+  examFormat?: ExamFormat; topics?: string[]; contentFormat?: ContentFormat
+  hasReferenceSheet?: boolean; hasFigures?: boolean
   practiceOptions?: PracticeOption[]; shuffleQuestionsAvailable?: boolean; shuffleOptionsAvailable?: boolean
 }
-export interface Choice { id: string; text: string }
+export interface Choice { id: string; text: string; asset?: ExamAsset }
 export interface Question {
   id: string; stem: string; options: Choice[]; passage?: string
+  passageTitle?: string; passageKind?: string; passageAssets?: ExamAsset[]
+  assets?: ExamAsset[]
   formatting?: { stem_underlines?: string[]; option_underlines?: Record<string, string[]> }
 }
 export interface Attempt {
   accountOwned?: boolean
   practice?: Practice
+  contentFormat?: ContentFormat
+  referenceSheet?: ReferenceSheet | null
   id: string; exam: Exam; passage: string; questions: Question[]
   answers: Record<string, string>; startedAt: string; endsAt: string; serverNow?: string; submitted: boolean
 }
@@ -65,6 +103,10 @@ export interface FeedbackDismissResponse {
 export interface Result {
   accountOwned?: boolean
   practice?: Practice
+  contentFormat?: ContentFormat
+  referenceSheet?: ReferenceSheet | null
+  gradingStatus?: 'graded' | 'pending_review'
+  maxScore?: number
   feedbackPrompt?: FeedbackPrompt
   id: string; exam: Exam; questions: ReviewedQuestion[]; passage: string
   correct: number; incorrect: number; unanswered: number
