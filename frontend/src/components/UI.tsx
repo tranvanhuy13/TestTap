@@ -30,7 +30,7 @@ export function ExamCard({ exam, onStart, busy }: { exam: Exam; onStart: (exam: 
     <p className="solution-label"><Check size={14} aria-hidden="true" />Có lời giải chi tiết</p>
     <button className="button button-primary full-width" disabled={busy} onClick={() => onStart(exam)}>{busy ? 'Đang mở bài…' : 'Làm bài ngay'}<ArrowRight size={16} aria-hidden="true" /></button>
     <div className="card-quick-slot">{exam.durationSeconds > 600 ? <Link className="card-quick-link" to={`/exams/${exam.id}?practice=quick`}>Luyện nhanh theo thời gian<Clock3 size={14} aria-hidden="true" /></Link> : null}</div>
-    {sourceLabel ? <span className="source-label">{sourceLabel}</span> : null}</div></article>
+    <span className="source-label" title={exam.source || undefined}>{sourceLabel || '\u00A0'}</span></div></article>
 }
 export function Loading({ message = 'Đang tải nội dung…' }: { message?: string }) { return <div className="loading-state" role="status"><span className="spinner" />{message}</div> }
 export function ErrorState({ message, retry }: { message: string; retry?: () => void }) {

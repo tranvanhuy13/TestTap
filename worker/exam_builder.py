@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import io
 import re
@@ -10,12 +11,12 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import urlsplit
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageChops, ImageOps
 from pypdf import PdfReader
 
 from .adapters import load_profiles, probe_source, resolve_adapter_name, validate_source_url
 from .crawler import Crawler
-from .ocr import MAX_BYTES, MAX_FILES, MAX_PAGES, MAX_TOTAL, engine, images, recognize, signature
+from .ocr import MAX_BYTES, MAX_FILES, MAX_PAGES, MAX_TOTAL, engine, images, recognize, recognize_with_layout, signature
 from .parser import CODE, extract_answers_for_code, split_bundled_pages
 from .xlsx_answers import parse_xlsx_answers
 
@@ -66,6 +67,13 @@ PASSAGE_HEADER_RE = re.compile(
 QUESTION_RE = re.compile(r"(?im)(?:^|\n)\s*[.•·\-*]?\s*(?:Question|Câu)\s+(\d+)\s*[.:]\s*")
 OPTION_RE = re.compile(r"(?:^|\s)([ABCD])\s*[.)]\s*")
 PAIR_INLINE_RE = re.compile(r"(?<!\d)(\d{1,3})\s*[.:-]?\s*([ABCD])(?![A-Za-z0-9])")
+RICH_MATH_SUBJECTS = {"math", "physics", "chemistry", "biology"}
+FIGURE_CUE_RE = re.compile(
+    r"(?i)(?:hình\s*(?:vẽ|bên|dưới|trên|minh\s*họa|\d+)|đồ\s*thị(?:\s+hàm\s+số)?|"
+    r"bảng\s*biến\s*thiên|bảng\s*số\s*liệu|biểu\s*đồ|sơ\s*đồ|mạch\s*điện|phả\s*hệ|"
+    r"như\s*hình|như\s*bảng|như\s*đồ\s*thị|như\s*sơ\s*đồ|như\s*sau\s*:)"
+)
+SET_SYMBOL_MAP = {"R": r"\mathbb{R}", "Z": r"\mathbb{Z}", "N": r"\mathbb{N}", "Q": r"\mathbb{Q}", "C": r"\mathbb{C}"}
 
 ProgressCallback = Callable[[str, int], None]
 
@@ -315,15 +323,102 @@ def _extract_passages_and_ranges(full_text: str) -> tuple[list[dict], dict[int, 
     return passages, q_to_passage
 
 
+def normalize_math_ocr_text(text: str, subject: str = "math") -> str:
+    """Repair common Tesseract OCR math/STEM misreads and wrap key math expressions in LaTeX \\(...\\)."""
+    if not text or normalize_subject_key(subject) not in RICH_MATH_SUBJECTS:
+        return text
+
+    out = text
+    # Strip stray box/divider OCR tokens right before option A. or at end of stem (e.g. "cel | A. (0;5).")
+    out = re.sub(r"(?i)\b(?:cel|ce|co|ee)\s*\|\s*(?=[ABCD]\s*[.)]|$)", "", out)
+    # Fix em-dash/en-dash used as minus sign inside formulas or intervals: "2—x", "(—œ; 2)", "(—00; + 00)"
+    out = re.sub(r"(?<=[0-9a-zA-Z()=;,+\s])[—–−](?=\s*(?:[0-9a-zA-Z(∞]|00|oo|œ))", "-", out)
+    out = re.sub(r"(?<=[0-9a-zA-Z])-(?=[a-zA-Z]\b)", " - ", out)
+
+    # Fix universal quantifier + set membership: "Vx € R", "Vx e R", "∀x € R", "V x ∈ R"
+    def _replace_forall(m: re.Match) -> str:
+        var = m.group(1)
+        sym = SET_SYMBOL_MAP.get(m.group(2).upper(), m.group(2))
+        star = m.group(3) or ""
+        return rf"\(\forall {var} \in {sym}{star}\)"
+
+    out = re.sub(
+        r"(?:∀|(?<![A-Za-zÀ-ỹ])[Vv])\s*([xyzntmkab])\s*(?:€|£|∈|e)\s*([RZNQC])(\*?)(?![A-Za-zÀ-ỹ])",
+        _replace_forall,
+        out,
+    )
+
+    # Fix standalone set membership: "x € R", "n € N*"
+    def _replace_in_set(m: re.Match) -> str:
+        var = m.group(1)
+        sym = SET_SYMBOL_MAP.get(m.group(2).upper(), m.group(2))
+        star = m.group(3) or ""
+        return rf"\({var} \in {sym}{star}\)"
+
+    out = re.sub(
+        r"(?<![\\A-Za-zÀ-ỹ])([xyzntmkab])\s*(?:€|£|∈)\s*([RZNQC])(\*?)(?![A-Za-zÀ-ỹ])",
+        _replace_in_set,
+        out,
+    )
+
+    # Fix OCR misreads of infinity inside intervals: "(—œ; 2)", "(—00; + 00)", "(2; +00)", "(-oo; +oo)"
+    inf_token = r"(?:00|oo|œ|∞)"
+    out = re.sub(rf"([(\[])\s*-\s*{inf_token}\s*([;,])\s*\+\s*{inf_token}\s*([)\]])", r"\\(\1-\\infty\2 +\\infty\3\\)", out)
+    out = re.sub(rf"([(\[])\s*-\s*{inf_token}\s*([;,])\s*([^)\];\n]{{1,20}}?)\s*([)\]])", r"\\(\1-\\infty\2 \3\4\\)", out)
+    out = re.sub(rf"([(\[])\s*([^(\[;\n]{{1,20}}?)\s*([;,])\s*\+\s*{inf_token}\s*([)\]])", r"\\(\1\2\3 +\\infty\4\\)", out)
+    # Standalone +00 / -00 / -œ left over in partial intervals (e.g. "+00)" after mangled marker)
+    out = re.sub(rf"\+\s*{inf_token}(?=\s*[)\];,.]|$)", r"\\(+\\infty\\)", out)
+    out = re.sub(rf"-\s*{inf_token}(?=\s*[)\];,.]|$)", r"\\(-\\infty\\)", out)
+
+    # Fix common comparison / arithmetic symbols when unambiguous
+    out = re.sub(r"(?<![\\<])<=(?!=)", r"\\(\\le\\)", out)
+    out = re.sub(r"(?<![\\>])>=(?!=)", r"\\(\\ge\\)", out)
+    out = re.sub(r"(?<![\\!])!=(?!=)", r"\\(\\ne\\)", out)
+    out = re.sub(r"\s{2,}", " ", out)
+    return out.strip()
+
+
+def _clean_trailing_option_noise(text: str) -> str:
+    """Remove stray multi-line OCR fraction/footer fragments leaked after option D."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    while len(lines) >= 2:
+        last = lines[-1]
+        if re.match(r"^[_|~\\-]{1,4}\s+", last) or re.fullmatch(r"[_\-\s0-9A-Za-z+=/|\\]{4,}", last) and "_" in last:
+            lines.pop()
+            continue
+        break
+    return " ".join(lines).strip()
+
+
 def _normalize_option_markers(body: str) -> str:
     """Fix common Tesseract misreads of option marker 'C.' (like '€,' or 'Œ.') when flanked by B. and D."""
     return re.sub(r"(?<=\s)[€Œ]\s*[.,]\s*", "C. ", body)
 
 
-def _parse_options(body: str) -> tuple[str, list[dict]]:
+def _find_best_partial_options(matches: list[re.Match]) -> list[re.Match]:
+    """Find the rightmost strictly increasing subsequence of A..D markers (length >= 2) when OCR garbled one marker."""
+    order = {"A": 0, "B": 1, "C": 2, "D": 3}
+    best: list[re.Match] = []
+    n = len(matches)
+    for start in range(n - 1, -1, -1):
+        seq = [matches[start]]
+        last_ord = order[matches[start].group(1)]
+        for nxt in range(start + 1, n):
+            cur_ord = order[matches[nxt].group(1)]
+            if cur_ord > last_ord:
+                seq.append(matches[nxt])
+                last_ord = cur_ord
+        if len(seq) > len(best):
+            best = seq
+            if len(best) == 4:
+                break
+    return best if len(best) >= 2 else []
+
+
+def _parse_options(body: str, *, subject: str = "english") -> tuple[str, list[dict]]:
     normalized = _normalize_option_markers(body)
     matches = list(OPTION_RE.finditer(normalized))
-    # Prefer the rightmost contiguous A -> B -> C -> D block so geometry/chemistry mentions
+    # 1. Prefer the rightmost contiguous A -> B -> C -> D block so geometry/chemistry mentions
     # like 'điểm A.' or 'chất A.' inside the question stem are not misread as choices.
     chosen = []
     for start in range(len(matches) - 4, -1, -1):
@@ -331,28 +426,139 @@ def _parse_options(body: str) -> tuple[str, list[dict]]:
         if [m.group(1) for m in window] == ["A", "B", "C", "D"]:
             chosen = window
             break
+    # 2. Resilient fallback: if OCR mangled one marker (e.g. 'B.' -> '(Đào'), preserve A, C, D instead of dropping all 4!
     if not chosen:
-        for m in matches:
-            letter = m.group(1)
-            expected = "ABCD"[len(chosen)] if len(chosen) < 4 else None
-            if letter == expected:
-                chosen.append(m)
-            elif letter == "A" and len(chosen) < 4:
-                chosen = [m]
+        chosen = _find_best_partial_options(matches)
     if len(chosen) < 2:
-        return body.strip(), [{"id": c, "text": f"[Kiểm tra phương án {c}]"} for c in "ABCD"]
-    stem = normalized[: chosen[0].start()].strip()
-    options = []
+        clean_stem = normalize_math_ocr_text(body.strip(), subject)
+        return clean_stem, [{"id": c, "text": f"[Kiểm tra phương án {c}]"} for c in "ABCD"]
+
+    raw_stem = normalized[: chosen[0].start()].strip()
+    stem = normalize_math_ocr_text(raw_stem, subject)
+    by_letter: dict[str, str] = {}
     for i, m in enumerate(chosen):
         end = chosen[i + 1].start() if i + 1 < len(chosen) else len(normalized)
-        text = re.sub(r"\s+", " ", normalized[m.end() : end]).strip() or f"[Kiểm tra phương án {m.group(1)}]"
-        options.append({"id": m.group(1), "text": text})
-    present = {o["id"] for o in options}
-    for c in "ABCD":
-        if c not in present:
-            options.append({"id": c, "text": f"[Kiểm tra phương án {c}]"})
-    options.sort(key=lambda o: "ABCD".index(o["id"]))
+        raw_opt = normalized[m.end() : end].strip()
+        if i == len(chosen) - 1:
+            raw_opt = _clean_trailing_option_noise(raw_opt)
+        else:
+            raw_opt = re.sub(r"\s+", " ", raw_opt).strip()
+        by_letter[m.group(1)] = raw_opt
+
+    # If B. was dropped between A. and C., try splitting trailing mangled B fragment off A so A stays clean.
+    if "A" in by_letter and "B" not in by_letter and "C" in by_letter:
+        split_match = re.search(r"([.)])\s+(\([^)]+\)[.,]?)$", by_letter["A"])
+        if split_match:
+            by_letter["A"] = by_letter["A"][: split_match.start() + 1].strip()
+            mangled_b = normalize_math_ocr_text(split_match.group(2).strip(), subject)
+            by_letter["B"] = f"[Kiểm tra phương án B: {mangled_b}]"
+
+    options = []
+    for letter in "ABCD":
+        val = by_letter.get(letter, "").strip()
+        if val and not val.startswith("[Kiểm tra"):
+            val = normalize_math_ocr_text(val, subject)
+        options.append({"id": letter, "text": val or f"[Kiểm tra phương án {letter}]"})
     return stem, options
+
+
+def _infer_asset_kind(stem: str) -> str:
+    low = (stem or "").lower()
+    if any(k in low for k in ("đồ thị", "biểu đồ")):
+        return "graph"
+    if any(k in low for k in ("bảng biến thiên", "bảng số liệu", "như bảng")):
+        return "table"
+    if "mạch điện" in low:
+        return "circuit"
+    if any(k in low for k in ("công thức cấu tạo", "cấu trúc")):
+        return "structure"
+    return "figure"
+
+
+def _trim_whitespace(img: Image.Image, pad: int = 12) -> Image.Image:
+    rgb = img.convert("RGB")
+    bg = Image.new("RGB", rgb.size, (255, 255, 255))
+    diff = ImageChops.difference(rgb, bg).convert("L")
+    # Threshold faint JPEG artifacts (< 18) as background.
+    mask = diff.point(lambda p: 255 if p > 18 else 0)
+    bbox = mask.getbbox()
+    if not bbox:
+        return rgb
+    x0 = max(0, bbox[0] - pad)
+    y0 = max(0, bbox[1] - pad)
+    x1 = min(rgb.width, bbox[2] + pad)
+    y1 = min(rgb.height, bbox[3] + pad)
+    return rgb.crop((x0, y0, x1, y1))
+
+
+def _crop_question_figure(page_info: dict, q_num: int, page_q_nums: list[int]) -> dict | None:
+    """Crop the visual region for question q_num from its source page image using TSV line boxes or proportional slicing."""
+    img = page_info.get("image")
+    if img is None:
+        return None
+    w, h = img.size
+    if w < 80 or h < 80:
+        return None
+
+    lines = page_info.get("lines") or []
+    q_line_re = re.compile(r"(?i)^\s*[.•·\-*]?\s*(?:Câu|Question)\s+(\d+)\s*[.:]?")
+    footer_re = re.compile(r"(?i)^(?:Trang\s+\d+\s*/\s*\d+|[-=_*]{4,}|HẾT\b|THE\s+END\b)")
+
+    y_top: int | None = None
+    y_bottom: int | None = None
+    for line in lines:
+        m = q_line_re.match(line.get("text") or "")
+        if m and int(m.group(1)) == q_num:
+            y_top = max(0, int(line["top"]) - 14)
+            break
+
+    if y_top is not None:
+        for line in lines:
+            top = int(line["top"])
+            if top <= y_top + 28:
+                continue
+            txt = line.get("text") or ""
+            m = q_line_re.match(txt)
+            if (m and int(m.group(1)) != q_num) or footer_re.match(txt):
+                y_bottom = min(h, top - 6)
+                break
+        if y_bottom is None:
+            y_bottom = min(h, y_top + max(260, int(h * 0.42)))
+    elif page_q_nums and q_num in page_q_nums:
+        idx = page_q_nums.index(q_num)
+        count = max(1, len(page_q_nums))
+        band = h / count
+        y_top = max(0, int(idx * band) - 20)
+        y_bottom = min(h, int((idx + 1) * band) + 20)
+    else:
+        return None
+
+    if y_bottom - y_top < 32:
+        return None
+
+    cropped = _trim_whitespace(img.crop((0, y_top, w, y_bottom)), pad=12)
+    if cropped.width < 40 or cropped.height < 24:
+        return None
+    if cropped.width > 1200:
+        ratio = 1200 / cropped.width
+        cropped = cropped.resize((1200, max(24, int(round(cropped.height * ratio)))), Image.Resampling.LANCZOS)
+
+    buf = io.BytesIO()
+    cropped.save(buf, format="PNG", optimize=True)
+    raw_bytes = buf.getvalue()
+    if len(raw_bytes) > 1_500_000:
+        buf = io.BytesIO()
+        cropped.convert("RGB").save(buf, format="JPEG", quality=84, optimize=True)
+        raw_bytes = buf.getvalue()
+        mime = "image/jpeg"
+    else:
+        mime = "image/png"
+    return {
+        "mime": mime,
+        "data_base64": base64.b64encode(raw_bytes).decode("ascii"),
+        "width": cropped.width,
+        "height": cropped.height,
+    }
 
 
 def _strip_exam_footers(text: str) -> str:
@@ -389,7 +595,16 @@ def build_exam_package(
     resolved_subject = normalize_subject_key(subject)
     subject_meta = SUBJECT_INFO[resolved_subject]
     warnings: list[str] = []
-    cleaned_pages = [{"page": p.get("page", idx + 1), "text": _strip_exam_footers(p.get("text") or "")} for idx, p in enumerate(exam_pages)]
+    cleaned_pages = [
+        {
+            "page": p.get("page", idx + 1),
+            "text": _strip_exam_footers(p.get("text") or ""),
+            "image": p.get("image"),
+            "lines": p.get("lines") or [],
+        }
+        for idx, p in enumerate(exam_pages)
+    ]
+    page_by_num = {p["page"]: p for p in cleaned_pages}
     full_text = "\n".join(p["text"] for p in cleaned_pages)
 
     detected_code = exam_code.strip()
@@ -416,6 +631,7 @@ def build_exam_package(
     by_number: dict[int, dict] = {}
     invalid_options: list[int] = []
     missing_answers: list[int] = []
+    page_to_qnums: dict[int, list[int]] = {}
     ref_map = reference_answers or {}
 
     for idx, match in enumerate(q_matches):
@@ -429,12 +645,13 @@ def build_exam_package(
             if next_passage:
                 end = next_passage.start()
         body = full_text[match.end() : end].strip()
-        stem, options = _parse_options(body)
+        stem, options = _parse_options(body, subject=resolved_subject)
         if any(o["text"].startswith("[Kiểm tra") for o in options):
             invalid_options.append(num)
         if not stem:
             stem = f"Câu {num}" if resolved_subject != "english" else f"Question {num}"
         src_pages = [pg for s, e, pg in offsets if s < end and e > match.start()] or [1]
+        page_to_qnums.setdefault(src_pages[0], []).append(num)
         ans = answers.get(num)
         if ans is None and str(num) in ref_map:
             ans = ref_map[str(num)]
@@ -464,6 +681,35 @@ def build_exam_package(
     if not questions:
         raise ValueError("Không nhận diện được câu hỏi nào (dạng 'Question 1.' hoặc 'Câu 1.') từ ảnh/tài liệu.")
 
+    # Auto-crop figures/diagrams/tables from source page images for questions that reference visuals
+    # or for STEM questions whose dense math/options need visual verification.
+    assets: list[dict] = []
+    questions_needing_figures: list[int] = []
+    for num in ordered_nums:
+        q = by_number[num]
+        explicit_figure = bool(FIGURE_CUE_RE.search(q["stem"]))
+        stem_visual_fallback = resolved_subject in {"math", "physics", "chemistry"} and num in invalid_options
+        if not explicit_figure and not stem_visual_fallback:
+            continue
+        page_num = q["source_pages"][0]
+        page_info = page_by_num.get(page_num)
+        cropped = _crop_question_figure(page_info, num, page_to_qnums.get(page_num, [])) if page_info else None
+        if cropped is not None:
+            asset_id = f"fig_q{num}"
+            assets.append({
+                "id": asset_id,
+                "kind": _infer_asset_kind(q["stem"]),
+                "mime": cropped["mime"],
+                "data_base64": cropped["data_base64"],
+                "width": cropped["width"],
+                "height": cropped["height"],
+                "alt": f"Hình minh họa Câu {num}",
+                "caption": f"Trích từ trang {page_num} — Câu {num}",
+            })
+            q["asset_ids"] = [asset_id]
+        elif explicit_figure:
+            questions_needing_figures.append(num)
+
     q_count = len(questions)
     if duration_seconds is None:
         if resolved_subject == "math" and q_count >= 45:
@@ -479,6 +725,10 @@ def build_exam_package(
         warnings.append(
             f"Môn {subject_meta['label']}: cần đối chiếu kỹ công thức LaTeX, chỉ số hóa học và hình vẽ/đồ thị trước khi xuất bản."
         )
+    if questions_needing_figures:
+        warnings.append(
+            f"Các câu {questions_needing_figures[:10]} có nhắc tới hình vẽ/đồ thị/bảng biến thiên nhưng chưa tách được ảnh gốc; hãy tải ảnh minh họa trực tiếp ở từng câu bên dưới."
+        )
     if missing_answers:
         warnings.append(f"Thiếu đáp án tự động ở {len(missing_answers)} câu ({missing_answers[:10]}); đang đặt tạm A để bạn chỉnh nhanh trước khi xuất bản.")
     if invalid_options:
@@ -487,15 +737,18 @@ def build_exam_package(
     clean_title = (title or "").strip() or f"Đề thi {subject_meta['label']} — Mã đề {detected_code}"
     slug = re.sub(r"[^a-z0-9]+", "-", f"{source_id}-{resolved_subject}-{detected_code}".lower()).strip("-")[:96] or "exam-import"
     sha = original_sha256 if re.fullmatch(r"[a-f0-9]{64}", original_sha256 or "") else hashlib.sha256(full_text.encode()).hexdigest()
+    content_format = "rich_v1" if resolved_subject in RICH_MATH_SUBJECTS else "plain"
+    schema_version = "0.2.0" if (assets or content_format == "rich_v1") else "0.1.0"
 
     package = {
-        "schema_version": "0.1.0",
+        "schema_version": schema_version,
         "exam": {
             "id": slug,
             "version": 1,
             "title": clean_title,
             "subject": resolved_subject,
             "category": subject_meta["default_category"],
+            "content_format": content_format,
             "exam_code": detected_code,
             "duration_seconds": int(duration_seconds),
             "scoring_policy": "single-choice-equal-10-v1",
@@ -517,14 +770,19 @@ def build_exam_package(
             "notes": "Tự động phân tích từ ảnh/URL; quản trị viên xem trước trước khi xuất bản.",
         },
     }
+    if assets:
+        package["assets"] = assets
     return {
         "package": package,
         "summary": {
             "subject": resolved_subject,
+            "content_format": content_format,
             "question_count": q_count,
             "answered_count": q_count - len(missing_answers),
             "missing_answers": missing_answers,
             "invalid_options": invalid_options,
+            "figures_count": len(assets),
+            "questions_needing_figures": questions_needing_figures,
             "passages_count": len(passages),
             "duration_seconds": duration_seconds,
             "exam_code": detected_code,
@@ -578,16 +836,27 @@ def _ocr_answer_image(img: Image.Image, tesseract_exe: str) -> str:
     return recognize(img, tesseract_exe, psm=6)
 
 
+def _close_page_images(pages: list[dict]) -> None:
+    for page in pages:
+        img = page.pop("image", None)
+        if img is not None:
+            try:
+                img.close()
+            except Exception:
+                pass
+
+
 def _extract_pages_from_bytes(
     blobs: list[bytes],
     *,
     is_answer: bool = False,
+    keep_images: bool = False,
     on_progress: ProgressCallback | None = None,
     progress_start: int = 0,
     progress_end: int = 100,
     label: str = "trang đề",
 ) -> list[dict]:
-    """Extract text pages from image/PDF byte payloads using pypdf (for text PDFs) or Tesseract OCR."""
+    """Extract text pages (and optional layout boxes + source images for figure cropping) from image/PDF payloads."""
     if not blobs:
         return []
     if len(blobs) > MAX_FILES:
@@ -612,21 +881,47 @@ def _extract_pages_from_bytes(
                 if not reader.is_encrypted and len(reader.pages) <= MAX_PAGES:
                     pdf_texts = [(p.extract_text() or "").strip() for p in reader.pages]
                     if any(len(t) >= 20 for t in pdf_texts):
-                        for txt in pdf_texts:
-                            pages.append({"page": len(pages) + 1, "text": txt})
+                        rendered_imgs: list[Image.Image | None] = [None] * len(pdf_texts)
+                        if keep_images and any(FIGURE_CUE_RE.search(t) for t in pdf_texts):
+                            try:
+                                for page_idx, (r_img, _err) in enumerate(images(path)):
+                                    if page_idx < len(rendered_imgs):
+                                        rendered_imgs[page_idx] = r_img
+                                    elif r_img is not None:
+                                        r_img.close()
+                            except Exception:
+                                pass
+                        for page_idx, txt in enumerate(pdf_texts):
+                            entry = {"page": len(pages) + 1, "text": txt}
+                            if rendered_imgs[page_idx] is not None:
+                                entry["image"] = rendered_imgs[page_idx]
+                            pages.append(entry)
                         continue
             if tesseract_exe is None:
                 tesseract_exe = engine()
             for img, err in images(path):
                 if len(pages) >= MAX_PAGES:
+                    if img is not None:
+                        img.close()
                     raise ValueError(f"Tổng số trang vượt giới hạn {MAX_PAGES} trang.")
                 if img is None:
                     raise ValueError(err or "Không đọc được ảnh/trang PDF.")
-                try:
-                    txt = _ocr_answer_image(img, tesseract_exe) if is_answer else recognize(img, tesseract_exe, psm=6)
-                finally:
-                    img.close()
-                pages.append({"page": len(pages) + 1, "text": txt})
+                page_lines: list[dict] = []
+                if is_answer:
+                    try:
+                        txt = _ocr_answer_image(img, tesseract_exe)
+                    finally:
+                        img.close()
+                    pages.append({"page": len(pages) + 1, "text": txt})
+                else:
+                    try:
+                        txt, page_lines = recognize_with_layout(img, tesseract_exe, psm=6)
+                        entry = {"page": len(pages) + 1, "text": txt, "lines": page_lines}
+                        if keep_images:
+                            entry["image"] = img.copy()
+                        pages.append(entry)
+                    finally:
+                        img.close()
     return pages
 
 
@@ -649,71 +944,75 @@ def analyze_from_uploads(
     exam_pages = _extract_pages_from_bytes(
         exam_blobs,
         is_answer=False,
+        keep_images=True,
         on_progress=on_progress,
         progress_start=15,
         progress_end=75 if answer_blobs else 90,
         label="trang đề",
     )
-    xlsx_blobs = [b for b in answer_blobs if b.startswith(b"PK\x03\x04")]
-    media_answer_blobs = [b for b in answer_blobs if not b.startswith(b"PK\x03\x04")]
-    answer_pages = (
-        _extract_pages_from_bytes(
-            media_answer_blobs,
-            is_answer=True,
-            on_progress=on_progress,
-            progress_start=75,
-            progress_end=92,
-            label="bảng đáp án",
+    try:
+        xlsx_blobs = [b for b in answer_blobs if b.startswith(b"PK\x03\x04")]
+        media_answer_blobs = [b for b in answer_blobs if not b.startswith(b"PK\x03\x04")]
+        answer_pages = (
+            _extract_pages_from_bytes(
+                media_answer_blobs,
+                is_answer=True,
+                on_progress=on_progress,
+                progress_start=75,
+                progress_end=92,
+                label="bảng đáp án",
+            )
+            if media_answer_blobs
+            else []
         )
-        if media_answer_blobs
-        else []
-    )
-    pre_parsed_answers: dict[int, str] | None = None
-    extra_warnings: list[str] = []
-    if xlsx_blobs:
-        detected_code = exam_code.strip()
-        if not detected_code:
-            found = CODE.findall("\n".join(p.get("text") or "" for p in exam_pages))
-            detected_code = found[0] if found else ""
-        if not detected_code:
-            extra_warnings.append("File đáp án XLSX cần nhập Mã đề để ghép đúng cột đáp án.")
-        else:
-            parsed_xlsx: dict[int, str] = {}
-            for blob in xlsx_blobs:
-                rows, issues = parse_xlsx_answers(blob, detected_code)
-                for q_num, (ans, _sheet) in rows.items():
-                    parsed_xlsx[q_num] = ans
-                if issues:
-                    extra_warnings.append(f"XLSX đáp án ({detected_code}): {', '.join(issues)}")
-            if parsed_xlsx:
-                pre_parsed_answers = parsed_xlsx
+        pre_parsed_answers: dict[int, str] | None = None
+        extra_warnings: list[str] = []
+        if xlsx_blobs:
+            detected_code = exam_code.strip()
+            if not detected_code:
+                found = CODE.findall("\n".join(p.get("text") or "" for p in exam_pages))
+                detected_code = found[0] if found else ""
+            if not detected_code:
+                extra_warnings.append("File đáp án XLSX cần nhập Mã đề để ghép đúng cột đáp án.")
+            else:
+                parsed_xlsx: dict[int, str] = {}
+                for blob in xlsx_blobs:
+                    rows, issues = parse_xlsx_answers(blob, detected_code)
+                    for q_num, (ans, _sheet) in rows.items():
+                        parsed_xlsx[q_num] = ans
+                    if issues:
+                        extra_warnings.append(f"XLSX đáp án ({detected_code}): {', '.join(issues)}")
+                if parsed_xlsx:
+                    pre_parsed_answers = parsed_xlsx
 
-    if not answer_pages and not pre_parsed_answers:
-        split_exam, split_ans = split_bundled_pages(exam_pages)
-        if split_exam and split_ans:
-            exam_pages, answer_pages = split_exam, split_ans
+        if not answer_pages and not pre_parsed_answers:
+            split_exam, split_ans = split_bundled_pages(exam_pages)
+            if split_exam and split_ans:
+                exam_pages, answer_pages = split_exam, split_ans
 
-    _notify(on_progress, "Đang tách đoạn đọc, câu hỏi và ghép đáp án…", 95)
-    result = build_exam_package(
-        exam_pages,
-        answer_pages,
-        title=title,
-        subject=resolved_subject,
-        exam_code=exam_code,
-        source_id="admin-image-upload",
-        source_url="https://testtap.io.vn/admin/crawl",
-        original_sha256=digest,
-        duration_seconds=duration_seconds,
-        pre_parsed_answers=pre_parsed_answers,
-    )
-    if extra_warnings:
-        result["warnings"] = extra_warnings + result["warnings"]
-    result["detected_assets"] = {
-        "exam_files": len(exam_blobs),
-        "answer_files": len(answer_blobs),
-    }
-    _notify(on_progress, "Hoàn tất phân tích đề thi.", 100)
-    return result
+        _notify(on_progress, "Đang tách câu hỏi, hình minh họa và ghép đáp án…", 95)
+        result = build_exam_package(
+            exam_pages,
+            answer_pages,
+            title=title,
+            subject=resolved_subject,
+            exam_code=exam_code,
+            source_id="admin-image-upload",
+            source_url="https://testtap.io.vn/admin/crawl",
+            original_sha256=digest,
+            duration_seconds=duration_seconds,
+            pre_parsed_answers=pre_parsed_answers,
+        )
+        if extra_warnings:
+            result["warnings"] = extra_warnings + result["warnings"]
+        result["detected_assets"] = {
+            "exam_files": len(exam_blobs),
+            "answer_files": len(answer_blobs),
+        }
+        _notify(on_progress, "Hoàn tất phân tích đề thi.", 100)
+        return result
+    finally:
+        _close_page_images(exam_pages)
 
 
 def analyze_from_url(
@@ -776,48 +1075,52 @@ def analyze_from_url(
     exam_pages = _extract_pages_from_bytes(
         exam_blobs,
         is_answer=False,
+        keep_images=True,
         on_progress=on_progress,
         progress_start=40,
         progress_end=82 if answer_blobs else 92,
         label="trang đề",
     )
-    answer_pages = (
-        _extract_pages_from_bytes(
-            answer_blobs,
-            is_answer=True,
-            on_progress=on_progress,
-            progress_start=82,
-            progress_end=94,
-            label="bảng đáp án",
+    try:
+        answer_pages = (
+            _extract_pages_from_bytes(
+                answer_blobs,
+                is_answer=True,
+                on_progress=on_progress,
+                progress_start=82,
+                progress_end=94,
+                label="bảng đáp án",
+            )
+            if answer_blobs
+            else []
         )
-        if answer_blobs
-        else []
-    )
-    if not answer_pages:
-        split_exam, split_ans = split_bundled_pages(exam_pages)
-        if split_exam and split_ans:
-            exam_pages, answer_pages = split_exam, split_ans
-    _notify(on_progress, "Đang tách đoạn đọc, câu hỏi và ghép đáp án…", 96)
-    spec = profile.get("exam_spec") or {}
-    result = build_exam_package(
-        exam_pages,
-        answer_pages,
-        title=bundle.get("title", ""),
-        subject=resolved_subject,
-        exam_code=target_code,
-        source_id=profile["id"],
-        source_url=bundle["page_url"],
-        original_sha256=bundle["article_sha256"],
-        duration_seconds=spec.get("duration_seconds"),
-        reference_answers=bundle.get("reference_answers") or None,
-    )
-    result["warnings"] = list(bundle.get("warnings") or []) + result["warnings"]
-    result["detected_assets"] = {
-        "source_id": profile["id"],
-        "subject": resolved_subject,
-        "adapter": bundle["adapter"],
-        "exam_assets": [a["url"] for a in exam_assets],
-        "answer_assets": [a["url"] for a in answer_assets],
-    }
-    _notify(on_progress, "Hoàn tất phân tích đề thi.", 100)
-    return result
+        if not answer_pages:
+            split_exam, split_ans = split_bundled_pages(exam_pages)
+            if split_exam and split_ans:
+                exam_pages, answer_pages = split_exam, split_ans
+        _notify(on_progress, "Đang tách câu hỏi, hình minh họa và ghép đáp án…", 96)
+        spec = profile.get("exam_spec") or {}
+        result = build_exam_package(
+            exam_pages,
+            answer_pages,
+            title=bundle.get("title", ""),
+            subject=resolved_subject,
+            exam_code=target_code,
+            source_id=profile["id"],
+            source_url=bundle["page_url"],
+            original_sha256=bundle["article_sha256"],
+            duration_seconds=spec.get("duration_seconds"),
+            reference_answers=bundle.get("reference_answers") or None,
+        )
+        result["warnings"] = list(bundle.get("warnings") or []) + result["warnings"]
+        result["detected_assets"] = {
+            "source_id": profile["id"],
+            "subject": resolved_subject,
+            "adapter": bundle["adapter"],
+            "exam_assets": [a["url"] for a in exam_assets],
+            "answer_assets": [a["url"] for a in answer_assets],
+        }
+        _notify(on_progress, "Hoàn tất phân tích đề thi.", 100)
+        return result
+    finally:
+        _close_page_images(exam_pages)

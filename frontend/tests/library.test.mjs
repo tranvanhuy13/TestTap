@@ -48,10 +48,14 @@ test('isInternalQaExam detects QA fixtures by id, title, or fixture source', () 
   assert.equal(isInternalQaExam(sampleExams[2]), false)
 })
 
-test('formatExamSource replaces internal English dev metadata with Vietnamese label', () => {
+test('formatExamSource replaces internal English dev metadata and long URLs with concise Vietnamese labels', () => {
   assert.equal(formatExamSource(sampleExams[0].source), 'Nguồn: Đề luyện tập TestTap')
   assert.equal(formatExamSource(sampleExams[1].source), 'Nguồn: Đề luyện tập TestTap')
   assert.equal(formatExamSource(sampleExams[2].source), 'Bộ GD&ĐT 2023')
+  assert.equal(
+    formatExamSource('https://xaydungchinhsach.chinhphu.vn/de-tham-khao-thi-tot-nghiep-thpt-mon-tieng-anh-tu-nam-2025-119241018160057549.htm'),
+    'Nguồn: xaydungchinhsach.chinhphu.vn',
+  )
   assert.equal(formatExamSource('   '), '')
 })
 

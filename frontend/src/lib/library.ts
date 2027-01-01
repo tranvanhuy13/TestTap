@@ -16,6 +16,14 @@ export function formatExamSource(source: string): string {
   const trimmed = (source ?? '').trim()
   if (!trimmed) return ''
   if (INTERNAL_SOURCE_PATTERN.test(trimmed)) return 'Nguồn: Đề luyện tập TestTap'
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const host = new URL(trimmed).hostname.replace(/^www\./i, '')
+      if (host) return `Nguồn: ${host}`
+    } catch {
+      // Keep trimmed text if URL parsing fails.
+    }
+  }
   return trimmed
 }
 
