@@ -1,4 +1,4 @@
-import type { Attempt, Exam, FeedbackDismissResponse, FeedbackPrompt, FeedbackSubmitPayload, FeedbackSubmitResponse, Result, StartOptions } from '../types'
+import type { Attempt, Exam, FeedbackDismissResponse, FeedbackPrompt, FeedbackSubmitPayload, FeedbackSubmitResponse, Result, StartOptions, SubjectMeta } from '../types'
 
 export class ApiError extends Error {
   status: number
@@ -41,6 +41,7 @@ export const api = {
   logout: () => request<{ signedOut: boolean }>('/auth/logout', { method: 'POST' }),
   history: (offset = 0, signal?: AbortSignal, filters = '') => request<{ items: Result[]; total: number; availableSubjects: string[] }>(`/me/attempts?offset=${offset}&limit=20&${filters}`, { signal }).then(requireReportSubjects),
   statistics: (signal?: AbortSignal, filters = '') => request<Statistics>(`/me/statistics?${filters}`, { signal }).then(requireStatistics),
+  subjects: (signal?: AbortSignal) => request<SubjectMeta[]>('/meta/subjects', { signal }),
   exams: (signal?: AbortSignal) => request<Exam[]>('/exams', { signal }),
   exam: (id: string, signal?: AbortSignal) => request<Exam>(`/exams/${id}`, { signal }),
   start: (id: string, options?: StartOptions) => request<Attempt>('/attempts', { method: 'POST', body: JSON.stringify({ examId: id, ...options }) }),
@@ -65,5 +66,28 @@ export function timeLabel(seconds: number) {
 }
 
 export function categoryLabel(category: string) {
-  return ({ reading: 'Đọc hiểu', grammar: 'Ngữ pháp', vocabulary: 'Từ vựng' } as Record<string, string>)[category] ?? category
+  return ({
+    reading: 'Đọc hiểu',
+    grammar: 'Ngữ pháp',
+    vocabulary: 'Từ vựng',
+    calculus: 'Giải tích & Hàm số',
+    algebra: 'Đại số & Số phức',
+    geometry: 'Hình học & Oxyz',
+    probability: 'Tổ hợp & Xác suất',
+    mechanics: 'Dao động & Sóng cơ',
+    electricity: 'Điện xoay chiều & Từ trường',
+    optics: 'Sóng ánh sáng & Lượng tử',
+    nuclear: 'Vật lý hạt nhân',
+    organic: 'Hóa hữu cơ',
+    inorganic: 'Hóa vô cơ & Kim loại',
+    equilibrium: 'Điện li & Cân bằng',
+    electrochemistry: 'Điện hóa & Ăn mòn',
+    genetics: 'Di truyền học',
+    evolution: 'Tiến hóa & Sinh thái',
+    vietnam_history: 'Lịch sử Việt Nam',
+    world_history: 'Lịch sử Thế giới',
+    physical_geo: 'Địa lý tự nhiên',
+    economic_geo: 'Địa lý kinh tế - xã hội',
+    general: 'Tổng hợp',
+  } as Record<string, string>)[category] ?? category
 }

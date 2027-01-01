@@ -171,3 +171,74 @@
 .exam-card[data-subject] .exam-title:hover{color:var(--subject-accent)}
 .detail-layout[data-subject] .detail-metrics strong{color:var(--subject-accent)}
 .detail-layout[data-subject] .start-panel{background:var(--subject-tint)}
+
+/* Multi-subject accents across library chips, discovery, exam workspace, results and history */
+.subject-chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 12px}
+.subject-chip{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:#3d4d42;font-size:13px;font-weight:550;transition:background .15s,border-color .15s,color .15s}
+.subject-chip:hover{background:var(--canvas);border-color:#b6c7bc}
+.subject-chip.is-active{background:var(--brand);border-color:var(--brand);color:#fff}
+.subject-chip[data-subject]{border-color:var(--subject-border);color:var(--subject-accent);background:var(--subject-tint)}
+.subject-chip[data-subject]:hover{filter:brightness(.97)}
+.subject-chip[data-subject].is-active{background:var(--subject-accent);border-color:var(--subject-accent);color:#fff}
+.subject-chip-dot{width:8px;height:8px;border-radius:50%;background:var(--subject-accent);flex-shrink:0}
+.subject-chip[data-subject].is-active .subject-chip-dot{background:#fff}
+.meta-pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;background:var(--subject-tint);color:var(--subject-accent);border:1px solid var(--subject-border);font-size:10px;font-weight:600}
+
+.popular-list li[data-subject]{border-left:3px solid var(--subject-accent)}
+.ongoing-card[data-subject]{border-top:3px solid var(--subject-accent)}
+.ongoing-card[data-subject] progress{accent-color:var(--subject-accent)}
+.recent-exams li[data-subject] .recent-icon{color:var(--subject-accent);background:var(--subject-tint)}
+
+.exam-page[data-subject] .eyebrow,
+.results-page[data-subject] .eyebrow{color:var(--subject-accent)}
+.exam-page[data-subject] .exam-controls{background:var(--subject-tint);border:1px solid var(--subject-border)}
+.exam-page[data-subject] .timer:not(.timer-warning){color:var(--subject-accent)}
+.exam-page[data-subject] progress{accent-color:var(--subject-accent)}
+.exam-page[data-subject] .answer-option.is-selected{background:var(--subject-tint);border-color:var(--subject-accent);color:var(--subject-accent)}
+.exam-page[data-subject] .is-selected .option-letter{background:var(--subject-accent);border-color:var(--subject-accent);color:#fff}
+.exam-page[data-subject] .question-grid button.current{border-color:var(--subject-accent);color:var(--subject-accent)}
+.exam-page[data-subject] .question-grid button.answered{background:var(--subject-tint);border-color:var(--subject-border);color:var(--subject-accent)}
+.exam-page[data-subject] .button-primary,
+.results-page[data-subject] .result-summary .button-primary{background:var(--subject-accent);border-color:var(--subject-accent)}
+.results-page[data-subject] .result-summary{background:var(--subject-tint);border:1px solid var(--subject-border)}
+.results-page[data-subject] .primary-score strong{color:var(--subject-accent)}
+.results-page[data-subject] .review-filters button.selected{color:var(--subject-accent);border-color:var(--subject-border)}
+
+.exam-heading-tags{margin-bottom:8px}
+.exam-heading-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.reference-toggle.is-open{background:var(--subject-tint);border-color:var(--subject-accent);color:var(--subject-accent)}
+.reference-drawer{background:var(--subject-tint);border:1px solid var(--subject-border);border-radius:10px;padding:18px 22px;margin-bottom:24px}
+.reference-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:10px}
+.reference-drawer-head h2{font-size:15px;color:var(--subject-accent)}
+.reference-drawer-body p{font-size:13.5px;line-height:1.8;color:#2c3a31}
+.reference-drawer-body p+p{margin-top:8px}
+
+/* Adaptive workspace: 2 wide columns for independent Math/Physics/Chemistry questions */
+.exam-workspace.exam-workspace-compact{grid-template-columns:minmax(0,1fr) 280px;gap:36px}
+.exam-controls .question-grid{max-height:290px;overflow-y:auto;padding-right:4px}
+
+/* Math/chemistry typography and academic figure rendering */
+.math-inline{display:inline-block;vertical-align:baseline}
+.math-display{display:block;overflow-x:auto;overflow-y:hidden;padding:10px 4px;margin:8px 0;max-width:100%}
+.question-pane h2 .katex,.review-question h2 .katex{font-size:1.03em}
+.option-body{display:flex;flex-direction:column;gap:8px;min-width:0;flex:1}
+.figure-gallery{display:grid;gap:14px;margin:16px 0 20px}
+.figure-card{margin:0;border:1px solid var(--line);border-radius:8px;background:#fff;padding:12px;display:flex;flex-direction:column;gap:8px}
+.figure-zoom-button{position:relative;display:block;width:100%;padding:0;background:transparent;border-radius:6px;overflow:hidden;text-align:center}
+.figure-zoom-button img{display:block;max-width:100%;max-height:320px;width:auto;height:auto;margin:0 auto}
+.figure-zoom-hint{position:absolute;right:8px;bottom:8px;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:rgba(20,36,28,.78);color:#fff;font-size:11px;font-weight:500}
+.figure-card figcaption{font-size:12px;color:var(--muted);text-align:center}
+.figure-lightbox{display:flex;flex-direction:column;gap:12px;align-items:center}
+.figure-lightbox img{max-width:100%;max-height:72vh;width:auto;height:auto;border-radius:6px;background:#fff}
+.option-figure{display:block;margin-top:4px}
+.option-figure img{display:block;max-width:220px;max-height:140px;width:auto;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff;padding:4px}
+.history-table small .subject-tag{margin-right:4px;padding:2px 7px;font-size:10px}
+
+@media(max-width:1050px){
+  .exam-workspace.exam-workspace-compact{grid-template-columns:minmax(0,1fr) 248px;gap:24px}
+}
+@media(max-width:760px){
+  .exam-workspace.exam-workspace-compact{display:flex;flex-direction:column;gap:22px}
+  .exam-page-heading{flex-direction:column;align-items:flex-start}
+  .exam-controls .question-grid{max-height:240px}
+}

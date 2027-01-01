@@ -6,7 +6,7 @@ import { ExamPreview } from '../features/exam-discovery/ExamPreview'
 import type { Exam } from '../types'
 import { categoryLabel } from '../lib/api'
 import { isNavigationSelected } from '../lib/navigation'
-import { subjectLabel, subjectTheme } from '../lib/subjects'
+import { examFormatLabel, subjectLabel, subjectTheme } from '../lib/subjects'
 
 export function Header({ onAccount, accountName, isAdmin = false }: { onAccount: () => void; accountName?: string; isAdmin?: boolean }) {
   const { pathname, search } = useLocation()
@@ -21,9 +21,9 @@ export function PageHeading({ eyebrow, title, description, action }: { eyebrow?:
   return <div className="page-heading"><div>{eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}<h1>{title}</h1>{description ? <p className="muted heading-description">{description}</p> : null}</div>{action}</div>
 }
 export function ExamCard({ exam, onStart, busy }: { exam: Exam; onStart: (exam: Exam) => void; busy: boolean }) {
-  return <article className="exam-card" data-subject={subjectTheme(exam.subject)}><ExamPreview category={exam.category} /><div className="exam-card-body"><div className="card-top"><div className="card-tags"><span className="tag subject-tag">{subjectLabel(exam.subject)}</span><span className="tag">{categoryLabel(exam.category)}</span></div><span className="card-level">Ôn nhanh</span></div>
+  return <article className="exam-card" data-subject={subjectTheme(exam.subject)}><ExamPreview category={exam.category} subject={exam.subject} /><div className="exam-card-body"><div className="card-top"><div className="card-tags"><span className="tag subject-tag">{subjectLabel(exam.subject)}</span><span className="tag">{categoryLabel(exam.category)}</span></div><span className="card-level">{examFormatLabel(exam.examFormat, exam.durationSeconds)}</span></div>
     <Link className="exam-title" to={`/exams/${exam.id}`}><h2>{exam.title}</h2></Link><p className="card-description">{exam.description}</p>
-    <div className="exam-meta"><span><FileText size={15} aria-hidden="true" />{exam.questionCount} câu</span><span><Clock3 size={15} aria-hidden="true" />{exam.durationSeconds / 60} phút</span></div>
+    <div className="exam-meta"><span><FileText size={15} aria-hidden="true" />{exam.questionCount} câu</span><span><Clock3 size={15} aria-hidden="true" />{exam.durationSeconds / 60} phút</span>{exam.hasFigures ? <span className="meta-pill">Có hình vẽ</span> : null}{exam.hasReferenceSheet ? <span className="meta-pill">Có hằng số</span> : null}</div>
     <p className="solution-label"><Check size={14} aria-hidden="true" />Có lời giải chi tiết</p>
     <button className="button button-primary full-width" disabled={busy} onClick={() => onStart(exam)}>{busy ? 'Đang mở bài…' : 'Làm bài ngay'}<ArrowRight size={16} aria-hidden="true" /></button>
     <div className="card-quick-slot">{exam.durationSeconds > 600 ? <Link className="card-quick-link" to={`/exams/${exam.id}?practice=quick`}>Luyện nhanh theo thời gian<Clock3 size={14} aria-hidden="true" /></Link> : null}</div>

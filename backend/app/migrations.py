@@ -30,8 +30,11 @@ def migrate(engine):
             with engine.begin() as connection:
                 connection.execute(text("ALTER TABLE attempts ADD CONSTRAINT fk_attempts_user FOREIGN KEY (user_id) REFERENCES users(id)"))
 
-    # create_all adds new discovery tables, but does not add indexes to an
-    # existing attempts table. Index.create(checkfirst) is repeatable on both DBs.
+    # create_all adds new discovery/asset tables, but does not add indexes to
+    # existing tables. Index.create(checkfirst) is repeatable on both DBs.
     for index in Base.metadata.tables["attempts"].indexes:
         if index.name in {"ix_attempts_user_deadline", "ix_attempts_started_version"}:
+            index.create(engine, checkfirst=True)
+    for index in Base.metadata.tables["exam_versions"].indexes:
+        if index.name == "ix_exam_versions_subject":
             index.create(engine, checkfirst=True)

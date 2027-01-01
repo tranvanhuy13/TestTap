@@ -1,5 +1,6 @@
 """Copy a read-only MySQL snapshot into a new, verified SQLite database."""
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -13,12 +14,19 @@ from .database import Base, database
 from .migrations import migrate
 
 
+def _serialize_cell(value):
+    if isinstance(value, (bytes, bytearray, memoryview)):
+        return {"__bytes_b64__": base64.b64encode(bytes(value)).decode("ascii")}
+    return value
+
+
 def fingerprint(connection, table, names):
     digest = hashlib.sha256()
     rows = []
     query = select(*(table.c[name] for name in names)).order_by(*table.primary_key.columns)
     for row in connection.execute(query).mappings():
-        canonical = json.dumps(dict(row), sort_keys=True, ensure_ascii=False,
+        normalized = {key: _serialize_cell(value) for key, value in dict(row).items()}
+        canonical = json.dumps(normalized, sort_keys=True, ensure_ascii=False,
                                separators=(",", ":"), allow_nan=False).encode("utf-8")
         rows.append(hashlib.sha256(canonical).digest())
     # MySQL and SQLite may sort string primary keys differently (collation).

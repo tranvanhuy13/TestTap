@@ -74,6 +74,9 @@ export function createMockServer({ now = () => Date.now(), catalog = exams } = {
     const unanswered = reviewed.filter(question => !question.chosenOption).length
     attempt.result = {
       id: attempt.id, exam: publicExam(attempt.exam), questions: reviewed, passage: attempt.exam.passage, practice: attempt.practice,
+      contentFormat: attempt.exam.contentFormat ?? 'plain',
+      referenceSheet: attempt.exam.referenceSheet ?? null,
+      gradingStatus: 'graded', maxScore: 10,
       correct, unanswered, incorrect: reviewed.length - correct - unanswered,
       score: Math.round(1000 * correct / reviewed.length) / 100,
       elapsedSeconds: Math.max(0, Math.floor((Math.min(now(), attempt.endsAt) - attempt.startedAt) / 1000)),
@@ -82,7 +85,12 @@ export function createMockServer({ now = () => Date.now(), catalog = exams } = {
     return attempt.result
   }
   function toPublic(attempt) {
-    return { id: attempt.id, exam: publicExam(attempt.exam), passage: attempt.exam.passage, questions: publicQuestions({ questions: attempt.questions }), practice: attempt.practice,
-      answers: attempt.answers, startedAt: new Date(attempt.startedAt).toISOString(), endsAt: new Date(attempt.endsAt).toISOString(), serverNow: new Date(now()).toISOString(), submitted: Boolean(attempt.result) }
+    return {
+      id: attempt.id, exam: publicExam(attempt.exam), passage: attempt.exam.passage,
+      contentFormat: attempt.exam.contentFormat ?? 'plain',
+      referenceSheet: attempt.exam.referenceSheet ?? null,
+      questions: publicQuestions({ questions: attempt.questions }), practice: attempt.practice,
+      answers: attempt.answers, startedAt: new Date(attempt.startedAt).toISOString(), endsAt: new Date(attempt.endsAt).toISOString(), serverNow: new Date(now()).toISOString(), submitted: Boolean(attempt.result),
+    }
   }
 }

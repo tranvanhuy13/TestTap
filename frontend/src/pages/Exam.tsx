@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Bookmark, CheckCircle2, Clock3 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bookmark, BookOpen, CheckCircle2, Clock3 } from 'lucide-react'
 import { api, ApiError, timeLabel } from '../lib/api'
 import { optionLabel, practiceLabel } from '../lib/practice'
+import { subjectLabel, subjectTheme } from '../lib/subjects'
 import { useResource } from '../lib/useResource'
 import { ErrorState, Loading, Modal } from '../components/UI'
-import { ExamText } from '../components/ExamText'
+import { FigureGallery, MathContent, OptionFigure } from '../components/MathContent'
 import type { Attempt } from '../types'
 import { useActiveStudy } from '../features/study-rhythm/useActiveStudy'
 
@@ -28,13 +29,14 @@ function Clock({ endsAt, serverNow, onExpire }: { endsAt: string; serverNow?: st
 export function ExamPage({ id }: { id: string }) {
   const loader = useCallback((signal: AbortSignal) => api.attempt(id, signal), [id])
   const { data, error, retry } = useResource(loader)
-  return <main id="main" className="page-container exam-page">{error ? <ErrorState message={error} retry={retry} /> : !data ? <Loading message="Đang mở không gian làm bài…" /> : <ExamWorkspace key={data.id} initial={data} />}</main>
+  const theme = data ? subjectTheme(data.exam.subject) : undefined
+  return <main id="main" className="page-container exam-page" data-subject={theme}>{error ? <ErrorState message={error} retry={retry} /> : !data ? <Loading message="Đang mở không gian làm bài…" /> : <ExamWorkspace key={data.id} initial={data} />}</main>
 }
 function ExamWorkspace({ initial }: { initial: Attempt }) {
   const navigate = useNavigate()
   const [answers, setAnswers] = useState(initial.answers), [index, setIndex] = useState(0), [marked, setMarked] = useState<string[]>([])
   const [saving, setSaving] = useState(false), [saveError, setSaveError] = useState(''), [submitting, setSubmitting] = useState(false), [submitError, setSubmitError] = useState(''), [confirming, setConfirming] = useState(false)
-  const [expired, setExpired] = useState(false)
+  const [expired, setExpired] = useState(false), [showReference, setShowReference] = useState(false)
   const submitLock = useRef(false)
   const requestVersion = useRef(0)
   const pendingSave = useRef<Promise<unknown> | null>(null)
@@ -42,6 +44,9 @@ function ExamWorkspace({ initial }: { initial: Attempt }) {
   const flushStudy = useRef(study.flush)
   flushStudy.current = study.flush
   const question = initial.questions[index]
+  const contentFormat = initial.contentFormat ?? initial.exam.contentFormat ?? 'plain'
+  const passageText = (question.passage ?? initial.passage ?? '').trim()
+  const hasPassage = Boolean(passageText || (question.passageAssets && question.passageAssets.length > 0))
   const answered = Object.keys(answers).length
   const blank = initial.questions.length - answered
   useEffect(() => { if (initial.submitted) navigate(`/results/${initial.id}`, { replace: true }) }, [initial.id, initial.submitted, navigate])
@@ -71,20 +76,84 @@ function ExamWorkspace({ initial }: { initial: Attempt }) {
   function toggleMark() { setMarked(current => current.includes(question.id) ? current.filter(id => id !== question.id) : [...current, question.id]) }
   return <>
     <Link className="back-link" to="/"><ArrowLeft size={16} />Thư viện đề</Link>
-    <div className="exam-page-heading"><div><p className="eyebrow">BÀI LUYỆN TẬP</p><h1>{initial.exam.title}</h1></div><span className="tag">{practiceLabel(initial.practice, initial.questions.length)}</span></div>
-    <div className="exam-workspace"><section className="reading-pane" aria-labelledby="passage-heading"><div className="pane-label"><BookLabel />ĐOẠN ĐỌC & NGỮ CẢNH</div><h2 id="passage-heading">{initial.exam.category === 'reading' || initial.exam.category === 'vocabulary' ? initial.exam.title.replace(/^[^:]+: /, '') : 'Hướng dẫn làm bài'}</h2>{(question.passage ?? initial.passage).split('\n\n').map((part, i) => <p key={i}>{part}</p>)}{question.passage === '' ? <p>Câu này không kèm đoạn đọc. Chọn một phương án theo yêu cầu trong câu hỏi.</p> : null}<p className="source-footnote">Nguồn: {initial.exam.source}</p></section>
-      <section className="question-pane" aria-labelledby="question-heading"><div className="question-topline"><span>Câu {index + 1} / {initial.questions.length}</span>{marked.includes(question.id) ? <span className="marked-label">Đã đánh dấu</span> : null}</div><h2 id="question-heading"><ExamText text={question.stem} underlines={question.formatting?.stem_underlines} /></h2><p className="question-instruction">Chọn một đáp án đúng.</p><fieldset className="answer-options" disabled={saving || submitting || expired}><legend className="sr-only">Lựa chọn câu {index + 1}</legend>{question.options.map((option, optionIndex) => <label key={option.id} className={`answer-option${answers[question.id] === option.id ? ' is-selected' : ''}`}><input type="radio" name={question.id} value={option.id} checked={answers[question.id] === option.id} onChange={() => void answer(option.id)} /><span className="option-letter">{optionLabel(optionIndex)}</span><span><ExamText text={option.text} wholeWords={false} underlines={question.formatting?.option_underlines?.[option.id]} /></span>{answers[question.id] === option.id ? <CheckCircle2 size={18} className="option-check" aria-hidden="true" /> : null}</label>)}</fieldset>
+    <div className="exam-page-heading">
+      <div>
+        <div className="card-tags exam-heading-tags">
+          <span className="tag subject-tag">{subjectLabel(initial.exam.subject)}</span>
+          <span className="tag">{practiceLabel(initial.practice, initial.questions.length)}</span>
+        </div>
+        <h1>{initial.exam.title}</h1>
+      </div>
+      <div className="exam-heading-actions">
+        {initial.referenceSheet ? (
+          <button
+            type="button"
+            className={`button button-secondary reference-toggle${showReference ? ' is-open' : ''}`}
+            aria-expanded={showReference}
+            onClick={() => setShowReference(value => !value)}
+          >
+            <BookOpen size={15} aria-hidden="true" />
+            {showReference ? 'Ẩn bảng tra cứu' : initial.referenceSheet.title}
+          </button>
+        ) : null}
+      </div>
+    </div>
+    {initial.referenceSheet && showReference ? (
+      <section className="reference-drawer" aria-label={initial.referenceSheet.title}>
+        <div className="reference-drawer-head">
+          <h2>{initial.referenceSheet.title}</h2>
+          <button type="button" className="reset-filters" onClick={() => setShowReference(false)}>Đóng</button>
+        </div>
+        <div className="reference-drawer-body">
+          {initial.referenceSheet.content.split('\n\n').map((part, i) => (
+            <p key={i}><MathContent text={part} contentFormat={contentFormat} /></p>
+          ))}
+        </div>
+      </section>
+    ) : null}
+    <div className={`exam-workspace${hasPassage ? '' : ' exam-workspace-compact'}`}>
+      {hasPassage ? (
+        <section className="reading-pane" aria-labelledby="passage-heading">
+          <div className="pane-label"><BookLabel />{question.passageKind === 'experiment' ? 'NGỮ CẢNH THÍ NGHIỆM' : 'ĐOẠN ĐỌC & NGỮ CẢNH'}</div>
+          <h2 id="passage-heading">{question.passageTitle || (initial.exam.category === 'reading' || initial.exam.category === 'vocabulary' ? initial.exam.title.replace(/^[^:]+: /, '') : 'Ngữ cảnh câu hỏi')}</h2>
+          {passageText.split('\n\n').filter(Boolean).map((part, i) => (
+            <p key={i}><MathContent text={part} contentFormat={contentFormat} /></p>
+          ))}
+          <FigureGallery assets={question.passageAssets} />
+          <p className="source-footnote">Nguồn: {initial.exam.source}</p>
+        </section>
+      ) : null}
+      <section className="question-pane" aria-labelledby="question-heading">
+        <div className="question-topline"><span>Câu {index + 1} / {initial.questions.length}</span>{marked.includes(question.id) ? <span className="marked-label">Đã đánh dấu</span> : null}</div>
+        <h2 id="question-heading"><MathContent text={question.stem} contentFormat={contentFormat} underlines={question.formatting?.stem_underlines} /></h2>
+        <FigureGallery assets={question.assets} />
+        <p className="question-instruction">Chọn một đáp án đúng.</p>
+        <fieldset className="answer-options" disabled={saving || submitting || expired}>
+          <legend className="sr-only">Lựa chọn câu {index + 1}</legend>
+          {question.options.map((option, optionIndex) => (
+            <label key={option.id} className={`answer-option${answers[question.id] === option.id ? ' is-selected' : ''}`}>
+              <input type="radio" name={question.id} value={option.id} checked={answers[question.id] === option.id} onChange={() => void answer(option.id)} />
+              <span className="option-letter">{optionLabel(optionIndex)}</span>
+              <span className="option-body">
+                <MathContent text={option.text} contentFormat={contentFormat} wholeWords={false} underlines={question.formatting?.option_underlines?.[option.id]} />
+                <OptionFigure asset={option.asset} />
+              </span>
+              {answers[question.id] === option.id ? <CheckCircle2 size={18} className="option-check" aria-hidden="true" /> : null}
+            </label>
+          ))}
+        </fieldset>
         <button className={`mark-button${marked.includes(question.id) ? ' is-marked' : ''}`} onClick={toggleMark} aria-pressed={marked.includes(question.id)}><Bookmark size={16} />{marked.includes(question.id) ? 'Bỏ đánh dấu' : 'Đánh dấu xem lại'}</button>
         <div className="question-navigation"><button className="button button-secondary" disabled={index === 0 || saving} onClick={() => setIndex(value => value - 1)}><ArrowLeft size={16} />Câu trước</button><button className="button button-primary" disabled={index === initial.questions.length - 1 || saving} onClick={() => setIndex(value => value + 1)}>Câu tiếp<ArrowRight size={16} /></button></div>
         {saveError ? <p className="inline-error" role="alert">{saveError}</p> : <p className="save-status" role="status"><CheckCircle2 size={14} />{saving ? 'Đang lưu lựa chọn…' : answered ? 'Các lựa chọn đã được lưu.' : 'Lựa chọn được lưu khi bạn chọn đáp án.'}</p>}
         {submitError ? <div className="notice notice-error" role="alert"><p>{submitError}</p><button className="button button-secondary" onClick={() => void submit()}>Kiểm tra / nộp lại</button></div> : null}
-        <div className="question-help"><h3>Một chút tập trung, một bước tiến.</h3><p>Bạn có thể đổi đáp án trước khi nộp. Dùng bảng số câu để xem lại những câu còn trống.</p>{initial.accountOwned ? <p role="status">{study.status} Tạm dừng sau 60 giây không tương tác hoặc khi rời tab.</p> : null}</div>
+        <div className="question-help"><h3>Một chút tập trung, một bước tiến.</h3><p>Bạn có thể đổi đáp án trước khi nộp. Dùng bảng số câu để xem lại những câu còn trống.</p>{initial.accountOwned ? <p role="status">{study.status} Tạm dừng sau 60 giây không tương tác hoặc khi rời tab.</p> : null}{!hasPassage ? <p className="source-footnote">Nguồn: {initial.exam.source}</p> : null}</div>
       </section>
       <aside className="exam-controls" aria-label="Thời gian và điều hướng câu"><div className="timer-label"><Clock3 size={15} />THỜI GIAN CÒN LẠI</div><Clock endsAt={initial.endsAt} serverNow={initial.serverNow} onExpire={expire} /><div className="completion-label"><strong>{answered}/{initial.questions.length}</strong> câu đã trả lời</div><progress aria-label="Tiến độ trả lời" value={answered} max={initial.questions.length} />
         <div className="question-grid" aria-label="Chọn câu hỏi">{initial.questions.map((q, i) => <button key={q.id} className={`${answers[q.id] ? 'answered ' : ''}${index === i ? 'current ' : ''}${marked.includes(q.id) ? 'marked' : ''}`} aria-current={index === i ? 'step' : undefined} aria-label={`Câu ${i + 1}, ${answers[q.id] ? 'đã trả lời' : 'chưa làm'}${marked.includes(q.id) ? ', đã đánh dấu' : ''}`} disabled={saving} onClick={() => setIndex(i)}>{String(i + 1).padStart(2, '0')}</button>)}</div>
         <div className="grid-legend"><span><i className="legend-square answered" />Đã trả lời</span><span><i className="legend-square current" />Đang xem</span><span><i className="legend-square marked" />Đánh dấu</span></div>
         <button className="button button-primary full-width" disabled={saving || submitting} onClick={() => expired ? void submit() : setConfirming(true)}>{submitting ? 'Đang lấy kết quả…' : expired ? 'Xem kết quả hết giờ' : 'Nộp bài'}<ArrowRight size={17} /></button><p className="control-note">Thời gian được kiểm tra tại máy chủ. Khi hết giờ, chỉ các lựa chọn đã lưu được chấm.</p>
-      </aside></div>
+      </aside>
+    </div>
     {confirming ? <Modal title={blank ? `Bạn còn ${blank} câu chưa trả lời` : 'Bạn đã sẵn sàng nộp bài?'} onClose={() => setConfirming(false)}><p className="muted">{blank ? 'Câu chưa trả lời sẽ không có điểm. Bạn có thể quay lại làm tiếp hoặc nộp để xem lời giải.' : 'Sau khi nộp, bạn có thể xem điểm và lời giải chi tiết cho từng câu.'}</p><div className="modal-actions"><button className="button button-secondary" onClick={() => setConfirming(false)}>Làm tiếp</button><button className="button button-primary" onClick={() => void submit()}>Nộp bài ngay</button></div></Modal> : null}
   </>
 }
