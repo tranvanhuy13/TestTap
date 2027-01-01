@@ -162,7 +162,7 @@ function ExamWorkspace({ initial }: { initial: Attempt }) {
               <input type="radio" name={question.id} value={option.id} checked={answers[question.id] === option.id} onChange={() => void answer(option.id)} />
               <span className="option-letter">{optionLabel(optionIndex)}</span>
               <span className="option-body">
-                <MathContent text={option.text} contentFormat={contentFormat} wholeWords={false} underlines={question.formatting?.option_underlines?.[option.id]} />
+                <span className="option-text"><MathContent text={option.text} contentFormat={contentFormat} wholeWords={false} underlines={question.formatting?.option_underlines?.[option.id]} /></span>
                 <OptionFigure asset={option.asset} />
               </span>
               {answers[question.id] === option.id ? <CheckCircle2 size={18} className="option-check" aria-hidden="true" /> : null}

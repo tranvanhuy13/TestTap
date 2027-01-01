@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 from uuid import uuid4
 
-from PIL import Image
+from PIL import Image, ImageFilter, ImageOps
 import pypdfium2 as pdfium
 
 MAX_FILES = 10
@@ -78,6 +78,18 @@ def images(path):
             yield image.convert("RGB"), None
 
 
+def preprocess_for_ocr(image: Image.Image) -> tuple[Image.Image, float]:
+    """Upscale and enhance contrast for sharper math symbols and subscripts without exceeding MAX_PIXELS."""
+    gray = ImageOps.autocontrast(image.convert("L"), cutoff=1)
+    width, height = gray.size
+    scale = 1.0
+    if width < 1700 and int(width * 1.5) * int(height * 1.5) <= MAX_PIXELS // 2:
+        scale = 1.5
+        gray = gray.resize((int(round(width * scale)), int(round(height * scale))), Image.Resampling.LANCZOS)
+    gray = gray.filter(ImageFilter.SHARPEN)
+    return gray, scale
+
+
 def recognize(image, executable, *, psm=None, lang="vie+eng"):
     with tempfile.TemporaryDirectory(prefix="testtap-ocr-") as directory:
         source = Path(directory) / "page.png"
@@ -91,6 +103,67 @@ def recognize(image, executable, *, psm=None, lang="vie+eng"):
         if len(result.stdout) > 2_000_000:
             raise ValueError("Văn bản OCR vượt giới hạn.")
         return result.stdout.decode("utf-8")
+
+
+def recognize_with_layout(image, executable, *, psm=None, lang="vie+eng"):
+    """Run Tesseract once in TSV mode to return both extracted text and original-image line bounding boxes."""
+    processed, scale = preprocess_for_ocr(image)
+    with tempfile.TemporaryDirectory(prefix="testtap-ocr-") as directory:
+        source = Path(directory) / "page.png"
+        processed.save(source)
+        cmd = [executable, str(source), "stdout", "-l", lang]
+        if psm is not None:
+            cmd.extend(["--psm", str(psm)])
+        cmd.append("tsv")
+        result = subprocess.run(
+            cmd,
+            capture_output=True,
+            timeout=90,
+            check=True,
+            env={**os.environ, "OMP_THREAD_LIMIT": "1"},
+        )
+        if len(result.stdout) > 4_000_000:
+            raise ValueError("Dữ liệu OCR TSV vượt giới hạn.")
+        raw_tsv = result.stdout.decode("utf-8", errors="replace")
+
+    grouped: dict[tuple[int, int, int], list[dict]] = {}
+    for row in raw_tsv.splitlines()[1:]:
+        cols = row.split("\t")
+        if len(cols) < 12:
+            continue
+        text = cols[11].strip()
+        if not text:
+            continue
+        try:
+            key = (int(cols[2]), int(cols[3]), int(cols[4]))
+            left = int(round(int(cols[6]) / scale))
+            top = int(round(int(cols[7]) / scale))
+            width = int(round(int(cols[8]) / scale))
+            height = int(round(int(cols[9]) / scale))
+        except ValueError:
+            continue
+        grouped.setdefault(key, []).append({
+            "text": text,
+            "left": left,
+            "top": top,
+            "right": left + width,
+            "bottom": top + height,
+        })
+
+    lines = []
+    for key in sorted(grouped):
+        words = sorted(grouped[key], key=lambda item: item["left"])
+        lines.append({
+            "text": " ".join(w["text"] for w in words),
+            "left": min(w["left"] for w in words),
+            "top": min(w["top"] for w in words),
+            "right": max(w["right"] for w in words),
+            "bottom": max(w["bottom"] for w in words),
+        })
+    lines.sort(key=lambda item: (item["top"], item["left"]))
+    if not lines:
+        return recognize(processed, executable, psm=psm, lang=lang), []
+    return "\n".join(line["text"] for line in lines), lines
 
 
 def process(content, root, persist):

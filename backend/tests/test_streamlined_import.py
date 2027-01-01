@@ -19,6 +19,7 @@ from app.main import create_app
 from worker.exam_builder import (
     build_exam_package,
     match_url_to_profile,
+    normalize_math_ocr_text,
     parse_answer_text,
     select_exam_and_answer_assets,
     supported_url_profiles,
@@ -184,6 +185,67 @@ class ExamBuilderUnitTests(unittest.TestCase):
         self.assertIn("điểm A.", built["package"]["questions"][0]["stem"])
         self.assertEqual(built["package"]["questions"][0]["answer"], "C")
         self.assertEqual(built["summary"]["subject"], "math")
+        self.assertEqual(built["package"]["exam"]["content_format"], "rich_v1")
+        self.assertEqual(built["package"]["schema_version"], "0.2.0")
+
+    def test_math_ocr_normalization_and_resilient_options_recover_garbled_markers(self):
+        garbled = (
+            "Mã đề: 102\n"
+            "Câu 4: Cho hàm số y = f(x) có đạo hàm f'(x) = 2—x,Vx € R. "
+            "Hàm số đã cho đồng biến trên khoảng nào dưới đây? cel | "
+            "A. (0;5). (Đào +00), C. (—œ; 2). D. (—00; + 00).\n"
+            "_ 5 x-2 y-S Z+1 __ X x\n"
+        )
+        cleaned = normalize_math_ocr_text(garbled, "math")
+        self.assertIn(r"\(\forall x \in \mathbb{R}\)", cleaned)
+        self.assertIn(r"\((-\infty; 2)\)", cleaned)
+        self.assertIn(r"\((-\infty; +\infty)\)", cleaned)
+        self.assertNotIn("cel |", cleaned)
+
+        built = build_exam_package([{"page": 1, "text": garbled}], [{"page": 1, "text": "4: C"}], subject="math", exam_code="102")
+        q4 = built["package"]["questions"][0]
+        self.assertIn(r"\(\forall x \in \mathbb{R}\)", q4["stem"])
+        self.assertIn("2 - x", q4["stem"])
+        opts = {o["id"]: o["text"] for o in q4["options"]}
+        self.assertEqual(opts["A"], "(0;5).")
+        self.assertIn(r"\((-\infty; 2)\)", opts["C"])
+        self.assertIn(r"\((-\infty; +\infty)\)", opts["D"])
+        self.assertNotIn("_ 5 x-2", opts["D"])
+        self.assertTrue(opts["B"].startswith("[Kiểm tra phương án B"))
+
+    def test_auto_crops_question_figure_from_source_page_image(self):
+        from PIL import Image, ImageDraw
+        page_img = Image.new("RGB", (800, 1000), (255, 255, 255))
+        draw = ImageDraw.Draw(page_img)
+        draw.rectangle((80, 120, 700, 360), outline=(20, 70, 180), width=4)
+        draw.line((100, 320, 680, 150), fill=(20, 70, 180), width=3)
+        pages = [{
+            "page": 1,
+            "text": (
+                "Mã đề: 102\n"
+                "Câu 1: Cho hàm số y = f(x) có đồ thị như hình vẽ bên. Giá trị cực đại là?\n"
+                "A. 1 B. 2 C. 3 D. 4\n"
+                "Câu 2: Tính 1 + 1?\n"
+                "A. 1 B. 2 C. 3 D. 4\n"
+            ),
+            "image": page_img,
+            "lines": [
+                {"text": "Câu 1: Cho hàm số y = f(x) có đồ thị như hình vẽ bên.", "top": 60, "bottom": 90, "left": 40, "right": 740},
+                {"text": "A. 1 B. 2 C. 3 D. 4", "top": 380, "bottom": 410, "left": 40, "right": 600},
+                {"text": "Câu 2: Tính 1 + 1?", "top": 460, "bottom": 490, "left": 40, "right": 400},
+            ],
+        }]
+        built = build_exam_package(pages, [{"page": 1, "text": "1: B\n2: B"}], subject="math", exam_code="102")
+        self.assertEqual(built["package"]["schema_version"], "0.2.0")
+        self.assertEqual(built["summary"]["figures_count"], 1)
+        self.assertEqual(len(built["package"].get("assets") or []), 1)
+        asset = built["package"]["assets"][0]
+        self.assertEqual(asset["id"], "fig_q1")
+        self.assertEqual(asset["kind"], "graph")
+        self.assertEqual(asset["mime"], "image/png")
+        self.assertEqual(built["package"]["questions"][0].get("asset_ids"), ["fig_q1"])
+        self.assertNotIn("asset_ids", built["package"]["questions"][1])
+        page_img.close()
 
 
 class StreamlinedAdminApiTests(unittest.TestCase):
@@ -417,6 +479,83 @@ class StreamlinedAdminApiTests(unittest.TestCase):
         self.assertEqual(pub.status_code, 201)
         math_exams = self.client.get("/api/exams", params={"subject": "math"}).json()
         self.assertTrue(any(e["id"] == pkg["exam"]["id"] and e["subject"] == "math" for e in math_exams))
+
+    def test_admin_crawl_asset_upload_and_publish_with_figure_without_inline_base64(self):
+        import io
+        from PIL import Image
+
+        buf = io.BytesIO()
+        Image.new("RGB", (120, 80), (29, 78, 216)).save(buf, format="PNG")
+        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+
+        up = self.client.post(
+            "/api/admin/crawl/assets",
+            json={"id": "fig_q1", "kind": "graph", "mime": "image/png", "data_base64": b64, "alt": "Đồ thị câu 1"},
+            headers=self.headers,
+        )
+        self.assertEqual(up.status_code, 201)
+        meta = up.json()
+        self.assertTrue(meta["url"].startswith("/api/assets/"))
+        self.assertNotIn("data_base64", meta)
+
+        # Served directly from ExamAsset table
+        asset_res = self.client.get(meta["url"])
+        self.assertEqual(asset_res.status_code, 200)
+        self.assertEqual(asset_res.headers["content-type"], "image/png")
+
+        # Publish lightweight package referencing pre-stored sha256 asset (no data_base64 in body)
+        pkg = {
+            "schema_version": "0.2.0",
+            "exam": {
+                "id": "math-fig-test-101",
+                "version": 1,
+                "title": "Đề Toán có đồ thị",
+                "subject": "math",
+                "category": "calculus",
+                "content_format": "rich_v1",
+                "exam_code": "101",
+                "duration_seconds": 5400,
+                "scoring_policy": "single-choice-equal-10-v1",
+            },
+            "source": {
+                "id": "admin-crawl",
+                "kind": "permission_granted",
+                "reference": "https://testtap.io.vn/admin/crawl",
+                "rights_status": "pending",
+                "rights_evidence": "ok",
+                "original_sha256": "c" * 64,
+            },
+            "passages": [],
+            "assets": [meta],
+            "questions": [{
+                "id": "q1",
+                "type": "single_choice",
+                "stem": r"Cho đồ thị như hình vẽ, với \(\forall x \in \mathbb{R}\):",
+                "passage_id": None,
+                "asset_ids": ["fig_q1"],
+                "source_pages": [1],
+                "answer_pages": [1],
+                "options": [
+                    {"id": "A", "text": r"\((-\infty; 2)\)"},
+                    {"id": "B", "text": r"\((2; +\infty)\)"},
+                    {"id": "C", "text": r"\((0; 5)\)"},
+                    {"id": "D", "text": r"\((-\infty; +\infty)\)"},
+                ],
+                "answer": "A",
+                "explanation": {"status": "approved", "why_correct": "Đáp án chính thức: A.", "alternatives": {}, "evidence": "Trang 1"},
+            }],
+            "review": {"status": "needs_review", "reviewer": None, "reviewed_content_sha256": None, "notes": "ok"},
+        }
+        pub = self.client.post(
+            "/api/admin/crawl/publish",
+            json={"text": json.dumps(pkg), "confirmed_review": True},
+            headers=self.headers,
+        )
+        self.assertEqual(pub.status_code, 201)
+        listed = self.client.get("/api/exams", params={"subject": "math"}).json()
+        found = next(e for e in listed if e["id"] == "math-fig-test-101")
+        self.assertTrue(found["hasFigures"])
+        self.assertEqual(found["contentFormat"], "rich_v1")
 
 
 if __name__ == "__main__":

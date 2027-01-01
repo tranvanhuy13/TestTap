@@ -60,6 +60,16 @@ class AnalyzeSessionStartBody(BaseModel):
     duration_seconds: int | None = Field(default=None, ge=60, le=14400)
 
 
+class CrawlAssetUploadBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(default="", max_length=64)
+    kind: Literal["figure", "graph", "circuit", "structure", "table"] = "figure"
+    mime: Literal["image/png", "image/jpeg", "image/webp", "image/svg+xml"]
+    data_base64: str = Field(min_length=1, max_length=1_300_000)
+    alt: str = Field(default="Hình minh họa câu hỏi", min_length=1, max_length=200)
+    caption: str = Field(default="", max_length=240)
+
+
 def crawl_html(*, embedded=False):
     html = (Path(__file__).with_name("admin_crawl.html")).read_text(encoding="utf-8")
     if embedded:
@@ -169,9 +179,54 @@ def admin_router(sessions, clock):
             for p in supported_url_profiles()
         ]
 
+    def materialize_preview_assets(result: dict) -> dict:
+        """Persist extracted figure assets in ExamAsset so preview & publish payloads stay compact (< 1 MB)."""
+        from .assets import prepare_asset, store_asset
+        from .database import ExamAsset
+
+        pkg = result.get("package") if isinstance(result, dict) else None
+        raw_assets = pkg.get("assets") if isinstance(pkg, dict) else None
+        if not raw_assets:
+            return result
+        stored_metas = []
+        with sessions().begin() as session:
+            for asset in raw_assets:
+                meta, raw_bytes = prepare_asset(asset)
+                store_asset(session, ExamAsset, meta, raw_bytes)
+                stored_metas.append(meta)
+        pkg["assets"] = stored_metas
+        return result
+
     def analyze_store():
         from .analyze_tasks import AnalyzeStore
-        return AnalyzeStore(Path(os.environ.get("IMPORT_DATA_ROOT", str(REPO / "data"))))
+        return AnalyzeStore(
+            Path(os.environ.get("IMPORT_DATA_ROOT", str(REPO / "data"))),
+            post_process=materialize_preview_assets,
+        )
+
+    @router.post("/api/admin/crawl/assets", status_code=201, dependencies=[Depends(authorize)])
+    def upload_crawl_asset(body: CrawlAssetUploadBody):
+        from uuid import uuid4
+        from .assets import prepare_asset, store_asset
+        from .database import ExamAsset
+
+        asset_id = body.id.strip() or f"fig_{uuid4().hex[:10]}"
+        payload = {
+            "id": asset_id,
+            "kind": body.kind,
+            "mime": body.mime,
+            "data_base64": body.data_base64,
+            "alt": body.alt.strip() or "Hình minh họa câu hỏi",
+        }
+        if body.caption.strip():
+            payload["caption"] = body.caption.strip()
+        try:
+            meta, raw_bytes = prepare_asset(payload)
+            with sessions().begin() as session:
+                store_asset(session, ExamAsset, meta, raw_bytes)
+            return meta
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
 
     @router.post("/api/admin/crawl/analyze-url", dependencies=[Depends(authorize)])
     def analyze_url_endpoint(body: AnalyzeUrlBody):
@@ -181,7 +236,7 @@ def admin_router(sessions, clock):
             if body.async_mode:
                 task = analyze_store().start_url_task(body.url, subject=body.subject, exam_code=body.exam_code)
                 return JSONResponse(status_code=202, content=task)
-            return analyze_from_url(body.url, subject=body.subject, exam_code=body.exam_code)
+            return materialize_preview_assets(analyze_from_url(body.url, subject=body.subject, exam_code=body.exam_code))
         except ValueError as error:
             raise HTTPException(422, str(error)) from None
         except Exception as error:
@@ -261,14 +316,14 @@ def admin_router(sessions, clock):
                     duration_seconds=duration_int,
                 )
                 return JSONResponse(status_code=202, content=task)
-            return analyze_from_uploads(
+            return materialize_preview_assets(analyze_from_uploads(
                 exam_blobs,
                 answer_blobs,
                 title=str(body.get("title") or ""),
                 subject=subject,
                 exam_code=str(body.get("exam_code") or ""),
                 duration_seconds=duration_int,
-            )
+            ))
         except ValueError as error:
             raise HTTPException(422, str(error)) from None
         except (KeyError, TypeError):

@@ -51,6 +51,20 @@ button.secondary:hover:not(:disabled){background:#eef5f1}
 .preview-opts{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));font-size:13.5px}
 .preview-opt{padding:7px 10px;border-radius:8px;border:1px solid #e2e8e4;background:#fff;overflow-wrap:anywhere}
 .preview-opt.correct{border-color:#0b6b50;background:#ebf7f0;font-weight:600;color:#0b563f}
+.preview-opt.needs-check{border-color:#e8c474;background:#fffaf0;color:#7c4a03}
+.math-token{font-family:"Cambria Math","Times New Roman",Georgia,serif;font-size:1.05em;background:#f0f6f3;color:#0f3d2e;padding:0 4px;border-radius:4px}
+.preview-figures{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 10px}
+.preview-figure-item{border:1px solid #d9e3dd;border-radius:10px;padding:8px;background:#fff;max-width:100%}
+.preview-figure-item img{display:block;max-width:100%;max-height:260px;height:auto;border-radius:6px}
+.preview-figure-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;font-size:12px;color:#526158}
+.preview-figure-warn{display:inline-flex;align-items:center;gap:6px;background:#fff8e6;border:1px solid #f2d493;color:#7c4a03;border-radius:8px;padding:6px 10px;font-size:12.5px;margin:6px 0 8px}
+.preview-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.preview-tools button{min-height:34px;padding:5px 11px;font-size:12.5px}
+.preview-editor{margin-top:10px;padding:12px;border:1px solid #d7e3dc;border-radius:10px;background:#f7faf8}
+.preview-editor textarea{min-height:68px;font-size:13.5px}
+.preview-editor-grid{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px}
+.preview-editor-grid label,.preview-editor label{margin:0 0 4px;font-size:12.5px}
+.preview-editor input{padding:7px 10px;font-size:13px}
 .passage-box{background:#f3f7f5;border-left:3px solid #0b6b50;padding:10px 14px;border-radius:6px;font-size:13.5px;line-height:1.55;white-space:pre-wrap;margin:8px 0}
 .publish-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid #e3e8e5}
 details summary{cursor:pointer;font-weight:600;color:#0b6b50;font-size:14px}
@@ -62,7 +76,7 @@ dialog::backdrop{background:rgba(16,32,24,.35)}
   header{flex-wrap:wrap;padding:12px 16px}
   main{padding:0 14px 48px}
   .split-upload,.meta-grid,.url-action-grid{grid-template-columns:1fr}
-  .preview-opts{grid-template-columns:1fr}
+  .preview-opts,.preview-editor-grid{grid-template-columns:1fr}
   .preview-q-head{flex-direction:column}
 }
 </style>
@@ -488,6 +502,81 @@ async function pollAnalyzeTask(taskId) {
   throw new Error('Quá thời gian chờ phân tích đề (180 giây). Vui lòng thử lại.');
 }
 
+// --- Safe inline math renderer & figure helper for Bước 2 ---
+const FIGURE_CUE_RE = /(?:hình\s*(?:vẽ|bên|dưới|trên|minh\s*họa|\d+)|đồ\s*thị|bảng\s*biến\s*thiên|bảng\s*số\s*liệu|biểu\s*đồ|sơ\s*đồ|mạch\s*điện|phả\s*hệ|như\s*hình|như\s*sau\s*:)/i;
+
+function prettyLatex(expr) {
+  let out = String(expr || '')
+    .replace(/\\mathbb\{R\}/g, 'ℝ').replace(/\\mathbb\{Z\}/g, 'ℤ').replace(/\\mathbb\{N\}/g, 'ℕ')
+    .replace(/\\mathbb\{Q\}/g, 'ℚ').replace(/\\mathbb\{C\}/g, 'ℂ')
+    .replace(/\\forall\b/g, '∀').replace(/\\exists\b/g, '∃').replace(/\\in\b/g, '∈').replace(/\\notin\b/g, '∉')
+    .replace(/\\infty\b/g, '∞').replace(/\\le\b/g, '≤').replace(/\\ge\b/g, '≥').replace(/\\ne\b/g, '≠')
+    .replace(/\\approx\b/g, '≈').replace(/\\pm\b/g, '±').replace(/\\times\b/g, '×').replace(/\\cdot\b/g, '·')
+    .replace(/\\pi\b/g, 'π').replace(/\\alpha\b/g, 'α').replace(/\\beta\b/g, 'β').replace(/\\omega\b/g, 'ω')
+    .replace(/\\Delta\b/g, 'Δ').replace(/\\varphi\b/g, 'φ').replace(/\\lambda\b/g, 'λ').replace(/\\mu\b/g, 'μ')
+    .replace(/\\to\b|\\rightarrow\b/g, '→').replace(/\\Leftrightarrow\b/g, '⇔').replace(/\\Rightarrow\b/g, '⇒')
+    .replace(/\\int\b/g, '∫').replace(/\\sum\b/g, '∑').replace(/\\lim\b/g, 'lim')
+    .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '($1)/($2)')
+    .replace(/\\sqrt\{([^{}]+)\}/g, '√($1)')
+    .replace(/\\ce\{([^{}]+)\}/g, '$1')
+    .replace(/\\,|\\;|\\!/g, ' ');
+  return out.replace(/\s{2,}/g, ' ').trim();
+}
+
+function appendRichText(container, text) {
+  const raw = String(text || '');
+  const re = /\\\((.+?)\\\)|\\\[(.+?)\\\]/g;
+  let last = 0, match;
+  while ((match = re.exec(raw)) !== null) {
+    if (match.index > last) {
+      container.append(document.createTextNode(raw.slice(last, match.index)));
+    }
+    const span = document.createElement('span');
+    span.className = 'math-token';
+    span.textContent = prettyLatex(match[1] ?? match[2] ?? '');
+    container.append(span);
+    last = re.lastIndex;
+  }
+  if (last < raw.length) {
+    container.append(document.createTextNode(raw.slice(last)));
+  }
+}
+
+function assetSrc(asset) {
+  if (!asset) return '';
+  if (asset.url) return asset.url;
+  if (asset.data_base64 && asset.mime) return `data:${asset.mime};base64,${asset.data_base64}`;
+  return '';
+}
+
+function updateSummaryPills(result) {
+  if (!previewPkg) return;
+  const s = (result && result.summary) || {};
+  const subjLabel = SUBJECT_DEFAULTS[previewPkg.exam.subject]?.label || previewPkg.exam.subject || 'Tiếng Anh';
+  const figCount = (previewPkg.assets || []).length;
+  const pills = [
+    subjLabel,
+    `${previewPkg.questions.length} câu hỏi`,
+    `Đã ghép ${s.answered_count ?? previewPkg.questions.length}/${previewPkg.questions.length} đáp án`,
+    `${figCount} hình minh họa`,
+    `${Math.round((previewPkg.exam.duration_seconds || 3000) / 60)} phút`,
+  ];
+  if (previewPkg.exam.content_format === 'rich_v1') {
+    pills.push('Công thức Toán/Lý/Hóa (KaTeX)');
+  }
+  if ((previewPkg.passages || []).length) {
+    pills.push(`${previewPkg.passages.length} đoạn đọc`);
+  }
+  el('preview-pills').replaceChildren(
+    ...pills.map(text => {
+      const span = document.createElement('span');
+      span.className = 'pill';
+      span.textContent = text;
+      return span;
+    })
+  );
+}
+
 // --- Render Visual Preview (Bước 2) ---
 function renderPreview(result, preferredSubject) {
   previewPkg = result.package;
@@ -501,24 +590,7 @@ function renderPreview(result, preferredSubject) {
   el('preview-subject').value = previewPkg.exam.subject || 'english';
   el('preview-code').value = previewPkg.exam.exam_code || '';
   el('preview-minutes').value = Math.round((previewPkg.exam.duration_seconds || 3000) / 60);
-
-  const s = result.summary || {};
-  const subjLabel = SUBJECT_DEFAULTS[previewPkg.exam.subject]?.label || previewPkg.exam.subject || 'Tiếng Anh';
-  const pills = [
-    subjLabel,
-    `${s.question_count || previewPkg.questions.length} câu hỏi`,
-    `Đã ghép ${s.answered_count ?? previewPkg.questions.length}/${s.question_count || previewPkg.questions.length} đáp án`,
-    `${(previewPkg.passages || []).length} đoạn đọc`,
-    `${Math.round((previewPkg.exam.duration_seconds || 3000) / 60)} phút`,
-  ];
-  el('preview-pills').replaceChildren(
-    ...pills.map(text => {
-      const span = document.createElement('span');
-      span.className = 'pill';
-      span.textContent = text;
-      return span;
-    })
-  );
+  updateSummaryPills(result);
 
   const warnBox = el('preview-warnings');
   if (result.warnings && result.warnings.length) {
@@ -546,7 +618,7 @@ function renderPreview(result, preferredSubject) {
   const qWrap = el('preview-questions');
   qWrap.replaceChildren();
   const qh = document.createElement('h3');
-  qh.textContent = `Xem trước câu hỏi (${previewPkg.questions.length} câu — chọn nhanh đáp án nếu cần sửa)`;
+  qh.textContent = `Xem trước câu hỏi (${previewPkg.questions.length} câu — sửa trực tiếp công thức, phương án hoặc hình minh họa trước khi xuất bản)`;
   qWrap.append(qh);
 
   previewPkg.questions.forEach((q, idx) => {
@@ -555,33 +627,182 @@ function renderPreview(result, preferredSubject) {
     const head = document.createElement('div');
     head.className = 'preview-q-head';
     const title = document.createElement('strong');
-    title.textContent = `Câu ${idx + 1}${q.passage_id ? ` (${q.passage_id.toUpperCase()})` : ''}: ${q.stem}`;
+    const renderTitle = () => {
+      title.replaceChildren();
+      title.append(document.createTextNode(`Câu ${idx + 1}${q.passage_id ? ` (${q.passage_id.toUpperCase()})` : ''}: `));
+      appendRichText(title, q.stem);
+    };
     const sel = document.createElement('select');
     sel.setAttribute('aria-label', `Đáp án câu ${idx + 1}`);
     for (const c of ['A', 'B', 'C', 'D']) {
       sel.append(new Option(`Đáp án: ${c}`, c, false, q.answer === c));
     }
+
+    const figWrap = document.createElement('div');
+    const renderFigures = () => {
+      figWrap.replaceChildren();
+      const ids = Array.isArray(q.asset_ids) ? q.asset_ids : [];
+      const allAssets = Array.isArray(previewPkg.assets) ? previewPkg.assets : [];
+      const matched = ids.map(id => allAssets.find(a => a.id === id)).filter(Boolean);
+      if (matched.length) {
+        const list = document.createElement('div');
+        list.className = 'preview-figures';
+        matched.forEach(asset => {
+          const item = document.createElement('div');
+          item.className = 'preview-figure-item';
+          const src = assetSrc(asset);
+          if (src) {
+            const img = document.createElement('img');
+            img.src = src;
+            img.alt = asset.alt || `Hình minh họa Câu ${idx + 1}`;
+            img.loading = 'lazy';
+            item.append(img);
+          }
+          const foot = document.createElement('div');
+          foot.className = 'preview-figure-foot';
+          const cap = document.createElement('span');
+          cap.textContent = asset.caption || asset.alt || asset.id;
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.className = 'secondary';
+          rm.style.minHeight = '28px';
+          rm.style.padding = '3px 9px';
+          rm.style.fontSize = '12px';
+          rm.textContent = 'Xóa hình';
+          rm.onclick = () => {
+            q.asset_ids = (q.asset_ids || []).filter(id => id !== asset.id);
+            if (!q.asset_ids.length) delete q.asset_ids;
+            const stillUsed = previewPkg.questions.some(other => (other.asset_ids || []).includes(asset.id));
+            if (!stillUsed && Array.isArray(previewPkg.assets)) {
+              previewPkg.assets = previewPkg.assets.filter(a => a.id !== asset.id);
+              if (!previewPkg.assets.length) delete previewPkg.assets;
+            }
+            renderFigures();
+            updateSummaryPills(result);
+            syncPreviewJson();
+          };
+          foot.append(cap, rm);
+          item.append(foot);
+          list.append(item);
+        });
+        figWrap.append(list);
+      } else if (FIGURE_CUE_RE.test(q.stem || '')) {
+        const warn = document.createElement('div');
+        warn.className = 'preview-figure-warn';
+        warn.textContent = '⚠ Câu này nhắc tới hình vẽ / đồ thị / bảng biến thiên nhưng chưa có ảnh minh họa — hãy bấm "Thêm hình minh họa".';
+        figWrap.append(warn);
+      }
+    };
+
     const optsGrid = document.createElement('div');
     optsGrid.className = 'preview-opts';
     const renderOpts = () => {
       optsGrid.replaceChildren(
         ...q.options.map(o => {
           const d = document.createElement('div');
-          d.className = 'preview-opt' + (o.id === q.answer ? ' correct' : '');
-          d.textContent = `${o.id}. ${o.text}`;
+          const needsCheck = String(o.text || '').startsWith('[Kiểm tra');
+          d.className = 'preview-opt' + (o.id === q.answer ? ' correct' : '') + (needsCheck ? ' needs-check' : '');
+          d.append(document.createTextNode(`${o.id}. `));
+          appendRichText(d, o.text);
           return d;
         })
       );
     };
+
+    // Inline editor + figure uploader toolbar
+    const tools = document.createElement('div');
+    tools.className = 'preview-tools';
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'secondary';
+    editBtn.textContent = 'Sửa câu & phương án';
+
+    const figInput = document.createElement('input');
+    figInput.type = 'file';
+    figInput.accept = 'image/png,image/jpeg,image/webp,image/svg+xml';
+    figInput.hidden = true;
+    const figBtn = document.createElement('button');
+    figBtn.type = 'button';
+    figBtn.className = 'secondary';
+    figBtn.textContent = 'Thêm / đổi hình minh họa';
+    figBtn.onclick = () => figInput.click();
+    figInput.onchange = () => {
+      const file = figInput.files && figInput.files[0];
+      figInput.value = '';
+      if (!file) return;
+      void act(figBtn, async () => {
+        if (file.size > 700 * 1024) {
+          throw new Error('Ảnh minh họa mỗi câu cần nhỏ hơn 700 KiB.');
+        }
+        const buf = new Uint8Array(await file.arrayBuffer());
+        const mime = file.type || (file.name.toLowerCase().endsWith('.svg') ? 'image/svg+xml' : 'image/png');
+        const uploaded = await api('assets', {
+          id: `fig_q${idx + 1}_${Date.now().toString(36)}`,
+          kind: 'figure',
+          mime,
+          data_base64: bytesToBase64(buf),
+          alt: `Hình minh họa Câu ${idx + 1}`,
+          caption: `Hình minh họa Câu ${idx + 1}`,
+        });
+        previewPkg.schema_version = '0.2.0';
+        if (!Array.isArray(previewPkg.assets)) previewPkg.assets = [];
+        previewPkg.assets.push(uploaded);
+        if (!Array.isArray(q.asset_ids)) q.asset_ids = [];
+        q.asset_ids.push(uploaded.id);
+        renderFigures();
+        updateSummaryPills(result);
+        syncPreviewJson();
+      });
+    };
+
+    const editor = document.createElement('div');
+    editor.className = 'preview-editor';
+    editor.hidden = true;
+    const stemLbl = document.createElement('label');
+    stemLbl.textContent = 'Nội dung câu hỏi (dùng \\(...\\) cho công thức LaTeX, vd: \\(\\forall x \\in \\mathbb{R}\\))';
+    const stemTa = document.createElement('textarea');
+    stemTa.value = q.stem || '';
+    stemTa.oninput = () => {
+      q.stem = stemTa.value;
+      renderTitle();
+      renderFigures();
+      syncPreviewJson();
+    };
+    const optEditGrid = document.createElement('div');
+    optEditGrid.className = 'preview-editor-grid';
+    q.options.forEach(o => {
+      const box = document.createElement('div');
+      const l = document.createElement('label');
+      l.textContent = `Phương án ${o.id}`;
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.value = o.text || '';
+      inp.oninput = () => {
+        o.text = inp.value;
+        renderOpts();
+        syncPreviewJson();
+      };
+      box.append(l, inp);
+      optEditGrid.append(box);
+    });
+    editor.append(stemLbl, stemTa, optEditGrid);
+    editBtn.onclick = () => {
+      editor.hidden = !editor.hidden;
+      editBtn.textContent = editor.hidden ? 'Sửa câu & phương án' : 'Ẩn khung sửa';
+    };
+
     sel.onchange = () => {
       q.answer = sel.value;
       q.explanation.why_correct = `Đáp án chính thức: ${sel.value}.`;
       renderOpts();
       syncPreviewJson();
     };
+    renderTitle();
+    renderFigures();
     renderOpts();
+    tools.append(editBtn, figBtn, figInput);
     head.append(title, sel);
-    card.append(head, optsGrid);
+    card.append(head, figWrap, optsGrid, tools, editor);
     qWrap.append(card);
   });
 
@@ -597,6 +818,10 @@ function syncPreviewJson() {
   previewPkg.exam.subject = nextSubject;
   if (nextSubject !== prevSubject && SUBJECT_DEFAULTS[nextSubject]) {
     previewPkg.exam.category = SUBJECT_DEFAULTS[nextSubject].defaultCategory;
+    if (['math', 'physics', 'chemistry', 'biology'].includes(nextSubject)) {
+      previewPkg.exam.content_format = 'rich_v1';
+      previewPkg.schema_version = '0.2.0';
+    }
     const firstPill = el('preview-pills').firstElementChild;
     if (firstPill) firstPill.textContent = SUBJECT_DEFAULTS[nextSubject].label;
   }

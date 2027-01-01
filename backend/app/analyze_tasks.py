@@ -44,13 +44,14 @@ def _atomic_write_json(path: Path, payload: dict) -> None:
 
 
 class AnalyzeStore:
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, *, post_process: Callable[[dict], dict] | None = None):
         self.root = Path(root)
         self.tasks_dir = self.root / "analyze-tasks"
         self.sessions_dir = self.root / "analyze-sessions"
         self.tasks_dir.mkdir(parents=True, exist_ok=True)
         self.sessions_dir.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
+        self._post_process = post_process
 
     def _prune_expired(self) -> None:
         cutoff = time.time() - TASK_TTL_SECONDS
@@ -120,6 +121,8 @@ class AnalyzeStore:
         def worker_fn() -> None:
             try:
                 result = runner(on_progress)
+                if self._post_process is not None:
+                    result = self._post_process(result)
                 state.update(
                     status="done",
                     stage="Hoàn tất phân tích đề thi.",
