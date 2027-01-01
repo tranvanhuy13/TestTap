@@ -1,6 +1,6 @@
 # Skill set tối thiểu
 
-Tài liệu này mô tả năng lực và checklist làm việc cho dự án. Có 12 skill trong `.agent/skills/`, được giữ để dùng theo yêu cầu rõ của chủ dự án, không tự kích hoạt theo loại công việc (ngoại lệ CI/nhãn PR và ưu tiên browser tại AGENTS.md): `testtap-plan`, `testtap-exam-import`, `testtap-review`, `ui-ux-pro-max`, `agent-browser`, `testtap-ci`, `testtap-pr-labels`, `vercel-react-best-practices`, `testtap-workflow`, `testtap-implement`, `testtap-test`, `testtap-pr`. UI/UX và browser là bản điều chỉnh có ghi nguồn và LICENSE, không phải bản cài đầy đủ công cụ upstream. React Best Practices giữ nguyên bộ tài liệu upstream gồm 70 rule, khai báo MIT trong SKILL.md. Chưa cài plugin hoặc skill toàn máy. Prompt tác vụ ở `.codex/prompts/`; prompt hệ thống upstream chỉ lưu tham khảo, xem [.agent/README.md](.agent/README.md).
+Tài liệu này mô tả năng lực và checklist làm việc cho dự án. Có 13 skill trong `.agent/skills/`, được giữ để dùng theo yêu cầu rõ của chủ dự án, không tự kích hoạt theo loại công việc (ngoại lệ CI/nhãn PR, 4 nguyên tắc Karpathy ở mức rule và ưu tiên browser tại AGENTS.md): `karpathy-guidelines`, `testtap-plan`, `testtap-exam-import`, `testtap-review`, `ui-ux-pro-max`, `agent-browser`, `testtap-ci`, `testtap-pr-labels`, `vercel-react-best-practices`, `testtap-workflow`, `testtap-implement`, `testtap-test`, `testtap-pr`. UI/UX, browser và Karpathy Guidelines là bản điều chỉnh có ghi nguồn và LICENSE, không phải bản cài đầy đủ công cụ upstream. React Best Practices giữ nguyên bộ tài liệu upstream gồm 70 rule, khai báo MIT trong SKILL.md. Chưa cài plugin hoặc skill toàn máy. Prompt tác vụ được đồng bộ ở `.codex/prompts/`, `.antigravity/prompts/` và `.claude/prompts/`; prompt hệ thống upstream chỉ lưu tham khảo, xem [.agent/README.md](.agent/README.md).
 
 | Nhóm | Công việc | Điều kiện hoàn thành |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ Khi dùng React Best Practices: kiểm tra phiên bản framework, không log co
 
 ## Cách áp dụng
 
-Skill [testtap-workflow](.agent/skills/testtap-workflow/SKILL.md) điều phối đầu-cuối dùng chung Codex/Antigravity (chỉ kích hoạt khi được yêu cầu rõ). Ba entrypoint `testtap-implement`, `testtap-test`, `testtap-pr` dùng lại nội dung workflow để hỗ trợ slash command trên App/CLI/IDE. Các skill chuyên môn trong bảng giữ nguồn hiện có; luồng chạy của Antigravity bắt buộc tuân thủ `.agent/` và `.antigravity/` (xem [.antigravity/README.md](.antigravity/README.md)).
+Skill [testtap-workflow](.agent/skills/testtap-workflow/SKILL.md) điều phối đầu-cuối dùng chung cho **Claude Code**, **Codex** và **Antigravity** (chỉ kích hoạt khi được yêu cầu rõ). Ba entrypoint `testtap-implement`, `testtap-test`, `testtap-pr` dùng lại nội dung workflow để hỗ trợ slash command trên App/CLI/IDE. Các skill chuyên môn trong bảng giữ nguồn hiện có; luồng chạy của cả 3 agent đồng bộ theo `AGENTS.md`, `RULES.md`, `.antigravity/testing.md` và cấu hình từng môi trường ([.antigravity/README.md](.antigravity/README.md), [.codex/README.md](.codex/README.md), [.claude/README.md](.claude/README.md)).
 
 Sau mỗi lượt tạo/cập nhật PR, cập nhật DOCX bàn giao và checklist mô tả theo `docs/engineering/pr-handoff.md`; giữ PR mở/non-draft và ghi rõ việc chưa xong.
 

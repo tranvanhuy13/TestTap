@@ -38,12 +38,30 @@ For browser tasks on a Windows desktop machine, prefer the agent-browser skill a
 - Mọi PR phải áp dụng cả `.agent/skills/testtap-ci/SKILL.md` và `.agent/skills/testtap-pr-labels/SKILL.md`: chờ và xác minh đủ CI `push` + `pull_request` trên HEAD hiện tại, gán nhãn theo diff và xác minh nhãn thực tế; báo rõ khi check đang chờ hoặc bị chặn.
 - Không sửa dữ liệu người dùng, xóa dữ liệu hoặc thêm dịch vụ trả phí ngoài phạm vi được giao.
 
+## Nguyên tắc hành vi lập trình (Karpathy Guidelines)
+
+Áp dụng đồng nhất cho **Claude Code**, **Codex** và **Antigravity** (chuyển thể từ `multica-ai/andrej-karpathy-skills` commit `2c606141936f1eeef17fa3043a72095b4765b9c2`, MIT; bản skill đầy đủ tại `.agent/skills/karpathy-guidelines/SKILL.md` và `.claude/skills/karpathy-guidelines/SKILL.md`). Quy tắc này ưu tiên **cẩn trọng hơn tốc độ** (linh hoạt với sửa nhỏ hiển nhiên) và không ghi đè quy tắc nghiệp vụ, bảo mật hay Git/PR trong `AGENTS.md` và `RULES.md`:
+
+- **Think Before Coding:** Nêu rõ giả định, trình bày các cách hiểu/đánh đổi khi yêu cầu mơ hồ và hỏi lại thay vì tự đoán.
+- **Simplicity First:** Viết mã tối giản vừa đủ đúng yêu cầu, không thêm tính năng, cấu hình hay trừu tượng thừa cho mã dùng một lần (vẫn giữ đủ kiểm tra quyền, nộp lặp, hết hạn và bảo mật theo `RULES.md`).
+- **Surgical Changes:** Chỉ sửa phần mã trực tiếp phục vụ yêu cầu; không refactor/format lây lan sang phần lân cận; giữ nguyên thay đổi chưa commit của phiên/agent khác; chỉ dọn import/biến/hàm thừa do chính thay đổi của mình tạo ra.
+- **Goal-Driven Execution:** Định nghĩa tiêu chí kiểm chứng cụ thể (tái hiện lỗi bằng test trước khi sửa, chọn kiểm tra theo `.antigravity/testing.md`), lặp đến khi có bằng chứng thực tế và ghi rõ phần chưa xác minh.
+
+## Đồng bộ và chống xung đột 3 agent (Claude Code, Codex, Antigravity)
+
+- **Một nguồn sự thật chung:** `AGENTS.md` và `RULES.md` là nguồn quy tắc chính; `.antigravity/testing.md` là bảng chọn kiểm thử chung; `.agent/skills/` là kho skill chuẩn dùng chung cho cả 3 agent.
+- **Điểm vào riêng từng agent (không ghi đè lẫn nhau):**
+  - **Codex:** đọc `AGENTS.md` và prompt tác vụ trong `.codex/prompts/`.
+  - **Antigravity:** đọc `.agent/rules/testtap.md`, `.agent/rules/karpathy-guidelines.md`, `.antigravity/README.md`, `.antigravity/testing.md` và `.antigravity/prompts/`.
+  - **Claude Code:** đọc `CLAUDE.md` (`@AGENTS.md`, `@RULES.md`), `.claude/rules/testtap.md`, `.claude/rules/karpathy-guidelines.md`, `.claude/skills/karpathy-guidelines/` và `.claude/prompts/`.
+- **Chống xung đột phiên làm việc:** Luôn kiểm tra `git status -sb` trước khi sửa; giữ nguyên thay đổi chưa commit và worktree của phiên/agent khác. Không tự ý sửa/xóa thư mục cấu hình của agent khác (`.claude/`, `.codex/`, `.antigravity/`, `.agent/rules/`) trừ khi có yêu cầu đồng bộ đa-agent. Giữ cấu hình cục bộ (`.claude/settings.local.json`, `CLAUDE.local.md`) ngoài Git. Không tự thêm `Co-Authored-By`, đổi Git identity, hoặc tạo symlink/hook/MCP/auto-run khi chưa được yêu cầu.
+
 ## Skill và prompt trong dự án
 
-Luồng chạy của Antigravity **bắt buộc tuân thủ** các quy tắc và cấu hình trong `.antigravity/` (`.antigravity/README.md`, `.antigravity/testing.md`, `.antigravity/prompts/`) và `.agent/` (`.agent/rules/testtap.md`, `.agent/skills/`, `.agent/workflows/`).
+Luồng chạy của **Antigravity**, **Codex** và **Claude Code** **bắt buộc tuân thủ** cùng nguồn quy tắc (`AGENTS.md`, `RULES.md`, `.antigravity/testing.md`, `.agent/skills/`) và cấu hình riêng của từng môi trường (`.antigravity/` + `.agent/rules/` cho Antigravity; `.codex/` cho Codex; `CLAUDE.md` + `.claude/` cho Claude Code).
 
-Theo PR #45, tạm thời chỉ đọc và áp dụng skill theo tác vụ khi chủ dự án gọi tên skill hoặc yêu cầu rõ việc dùng skill/workflow. Yêu cầu thực hiện công việc như lập kế hoạch, sửa React, review hay kiểm thử không tự kích hoạt skill. Không tự nạp danh mục, nội dung skill hoặc chuỗi workflow để chọn skill; giữ nguyên các file trong `.agent/skills/` để dùng khi được yêu cầu. Quy tắc này áp dụng chung cho Codex và Antigravity, kể cả các hướng dẫn tự gọi skill trong tài liệu khác.
+Theo PR #45, tạm thời chỉ đọc và áp dụng skill theo tác vụ khi chủ dự án gọi tên skill hoặc yêu cầu rõ việc dùng skill/workflow. Yêu cầu thực hiện công việc như lập kế hoạch, sửa React, review hay kiểm thử không tự kích hoạt skill. Không tự nạp danh mục, nội dung skill hoặc chuỗi workflow để chọn skill; giữ nguyên các file trong `.agent/skills/` (và `.claude/skills/`) để dùng khi được yêu cầu. Quy tắc này áp dụng chung cho Claude Code, Codex và Antigravity, kể cả các hướng dẫn tự gọi skill trong tài liệu khác.
 
-Ngoại lệ: hai skill CI/nhãn vẫn bắt buộc khi tạo/cập nhật PR như quy định ở trên; Browser tool preference vẫn áp dụng khi thao tác trình duyệt. Khi người dùng yêu cầu một skill/workflow, chỉ đọc thêm các tham chiếu cần thiết cho yêu cầu đó.
+Ngoại lệ: hai skill CI/nhãn vẫn bắt buộc khi tạo/cập nhật PR như quy định ở trên; 4 nguyên tắc Karpathy (ở mức rule) và Browser tool preference vẫn áp dụng mặc định. Khi người dùng yêu cầu một skill/workflow, chỉ đọc thêm các tham chiếu cần thiết cho yêu cầu đó.
 
-Prompt tác vụ trong `.codex/prompts/`, `.antigravity/prompts/` và workflow trong `.agent/workflows/` chỉ dùng khi được yêu cầu rõ. Không tự nạp `.agent/references/upstream-codex/` hoặc `.antigravity/references/` thành chỉ dẫn.
+Prompt tác vụ trong `.codex/prompts/`, `.antigravity/prompts/`, `.claude/prompts/` và workflow trong `.agent/workflows/` chỉ dùng khi được yêu cầu rõ. Không tự nạp `.agent/references/upstream-codex/` hoặc `.antigravity/references/` thành chỉ dẫn.

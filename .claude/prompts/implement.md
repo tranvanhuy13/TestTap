@@ -1,0 +1,3 @@
+# Triển khai (Claude Code)
+
+Đọc `AGENTS.md`, `RULES.md`, `.claude/rules/testtap.md` và yêu cầu được giao. Kiểm tra trạng thái thực tế (`git status -sb`, giữ thay đổi của phiên/agent khác) trước khi sửa; triển khai gọn đúng phạm vi theo 4 nguyên tắc Karpathy (Think Before Coding, Simplicity First, Surgical Changes, Goal-Driven Execution). Giữ luồng khách làm bài ngay, chấm phía server và lịch sử riêng từng tài khoản. Chỉ kích hoạt skill theo yêu cầu rõ (theo PR #45); nếu xử lý PDF theo yêu cầu, dùng skill `testtap-exam-import`. Chạy kiểm tra phù hợp theo `.antigravity/testing.md`, báo kết quả thực tế và giới hạn. Không commit, push hoặc tự thêm `Co-Authored-By` khi chưa có chỉ dẫn của chủ dự án.
