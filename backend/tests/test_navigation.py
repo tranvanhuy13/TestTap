@@ -1,6 +1,6 @@
 import unittest
 
-from app.navigation import login_return_to
+from app.core.navigation import login_return_to
 
 
 class LoginNavigationTests(unittest.TestCase):

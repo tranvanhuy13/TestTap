@@ -4,8 +4,8 @@ from uuid import uuid4
 
 from sqlalchemy import delete, select
 
-from app.auth import digest
-from app.database import AdminAudit, Attempt, AuthSession, User, UserControl
+from app.core.auth import digest
+from app.db.database import AdminAudit, Attempt, AuthSession, User, UserControl
 import test_api
 
 

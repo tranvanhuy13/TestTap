@@ -8,10 +8,10 @@ from uuid import uuid4
 from sqlalchemy import delete, event
 from sqlalchemy.orm import Session, sessionmaker, with_loader_criteria
 
-from app.database import Attempt, Base, ExamVersion, User, database
-from app.importer import content_hash, publish
-from app.retention import GUEST_RETENTION_SECONDS, cleanup_guests
-from app.service import grade, iso
+from app.db.database import Attempt, Base, ExamVersion, User, database
+from app.exams.importer import content_hash, publish
+from app.db.retention import GUEST_RETENTION_SECONDS, cleanup_guests
+from app.exams.service import grade, iso
 from test_api import fixture
 
 

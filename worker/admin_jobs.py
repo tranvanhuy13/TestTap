@@ -110,7 +110,7 @@ class JobQueue:
             raise ValueError("Hàng đợi đang bận; thử lại sau.") from None
         try:
             active = [job for job in self.list() if job["status"] in {"queued", "running"}]
-            from backend.app.database import OcrJob, database
+            from backend.app.db.database import OcrJob, database
             from sqlalchemy import select
             factory = self.factory
             if factory is None:
@@ -140,7 +140,7 @@ class JobQueue:
             raise ValueError("Worker khác đang chạy hoặc cần khôi phục lock sau sự cố.") from None
         try:
             pending = [job for job in reversed(self.list()) if job["status"] == "queued"]
-            from backend.app.database import OcrJob, database
+            from backend.app.db.database import OcrJob, database
             from sqlalchemy import select
             from .ocr import process
             factory = self.factory

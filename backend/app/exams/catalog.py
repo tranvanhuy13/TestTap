@@ -1,7 +1,7 @@
 """Publication visibility independent of historical attempt versions."""
 from sqlalchemy import select
 
-from .database import ExamVersion, WithdrawnExam
+from ..db.database import ExamVersion, WithdrawnExam
 
 
 def listed_exam():

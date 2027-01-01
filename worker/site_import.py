@@ -4,7 +4,7 @@ import hashlib
 import time
 from pathlib import Path
 
-from backend.app.database import OcrJob
+from backend.app.db.database import OcrJob
 from .crawler import Crawler
 from .ocr import MAX_BYTES, MAX_TOTAL, process, signature
 from .site_adapters import SITES, extract_article

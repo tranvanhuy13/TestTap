@@ -5,7 +5,7 @@ import math
 from sqlalchemy import select
 
 from .database import Attempt, ExamVersion
-from .exam_discovery import archive_attempt_start
+from ..exams.discovery import archive_attempt_start
 
 GUEST_RETENTION_SECONDS = 7 * 86400
 

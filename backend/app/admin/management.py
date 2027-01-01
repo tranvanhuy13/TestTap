@@ -8,9 +8,9 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import case, delete, func, or_, select
 
-from .auth import require_admin, role
-from .database import AdminAudit, Attempt, AuthSession, ExamVersion, User, UserControl
-from .service import iso
+from ..core.auth import require_admin, role
+from ..db.database import AdminAudit, Attempt, AuthSession, ExamVersion, User, UserControl
+from ..exams.service import iso
 
 
 class StatusBody(BaseModel):

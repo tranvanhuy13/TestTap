@@ -9,11 +9,11 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from app.database import Base, ExamAsset, ExamVersion, database
-from app.importer import content_hash, publish
+from app.db.database import Base, ExamAsset, ExamVersion, database
+from app.exams.importer import content_hash, publish
 from app.main import create_app
-from app.migrations import migrate
-from app.sqlite_transfer import copy_snapshot
+from app.db.migrations import migrate
+from app.db.sqlite_transfer import copy_snapshot
 
 
 SAFE_SVG = (
@@ -132,7 +132,7 @@ class MultiSubjectTests(unittest.TestCase):
 
     def tearDown(self):
         from sqlalchemy import delete
-        from app.database import Attempt
+        from app.db.database import Attempt
         with self.factory.begin() as session:
             if self.created_exam_ids:
                 versions = list(session.scalars(

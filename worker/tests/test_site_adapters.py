@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from backend.app.database import Base, OcrJob
+from backend.app.db.database import Base, OcrJob
 from worker.ocr import engine
 from worker.site_adapters import GOV_URL, ZIM_URL, extract_article, validate_site
 from worker.site_draft import normalize_draft

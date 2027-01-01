@@ -18,7 +18,7 @@ from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'backend')]
-from app.admin import crawl_html
+from app.admin.crawl import crawl_html
 
 
 def synthetic_preview_result(title='QA English 2025', code='MH-2025'):

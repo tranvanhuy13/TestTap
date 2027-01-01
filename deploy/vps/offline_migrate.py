@@ -36,7 +36,7 @@ BACKUP_SCRIPT = (
 VERIFY_SCRIPT = (
     'import sqlite3, sys; '
     'from sqlalchemy import select, text; '
-    'from backend.app.database import Base, database; '
+    'from backend.app.db.database import Base, database; '
     'e, f = database(); '
     's = f(); '
     's.execute(text("SELECT 1")); '
