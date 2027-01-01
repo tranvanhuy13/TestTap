@@ -47,21 +47,36 @@ button.secondary:hover:not(:disabled){background:#eef5f1}
 .progress-wrap{margin-top:12px}
 .progress-track{height:8px;background:#e5ece8;border-radius:999px;overflow:hidden;margin-top:6px}
 .progress-fill{height:100%;background:#0b6b50;width:0%;transition:width .25s ease}
-.preview-card{border:1px solid #e1e8e4;border-radius:12px;padding:14px 16px;margin:10px 0;background:#fcfdfc}
-.preview-q-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px}
-.preview-q-head strong{font-size:14px;line-height:1.45}
-.preview-q-head select{width:auto;min-width:110px;padding:6px 10px;font-size:13px;font-weight:700;color:#0b6b50}
-.preview-opts{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));font-size:13.5px}
-.preview-opt{padding:7px 10px;border-radius:8px;border:1px solid #e2e8e4;background:#fff;overflow-wrap:anywhere}
-.preview-opt.correct{border-color:#0b6b50;background:#ebf7f0;font-weight:600;color:#0b563f}
+.preview-card{border:1px solid #e1e8e4;border-radius:10px;padding:18px 20px;margin:14px 0;background:#fff}
+.preview-q-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+.preview-q-badges{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.preview-q-num{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0b6b50}
+.preview-passage-tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:#eef2f6;color:#334e68;font-size:11.5px;font-weight:600}
+.preview-ocr-badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;background:#fff4d6;border:1px solid #ecc66d;color:#7c4a03;font-size:11.5px;font-weight:600}
+.preview-q-bar select{width:auto;min-width:124px;padding:6px 10px;font-size:13px;font-weight:700;color:#0b6b50}
+.preview-stem{display:block;font-size:16px;font-weight:600;line-height:1.6;color:#1d2621;margin:0 0 14px;white-space:pre-line;overflow-wrap:anywhere}
+.preview-ocr-warn{background:#fff8e6;border:1px solid #f0cf80;color:#7c4a03;border-radius:8px;padding:8px 12px;font-size:12.5px;line-height:1.5;margin:0 0 12px}
+.preview-opts{display:grid;gap:10px;grid-template-columns:1fr;font-size:14px}
+.preview-opt{display:flex;align-items:center;gap:12px;min-height:48px;padding:12px 14px;border-radius:6px;border:1px solid #dce3dd;background:#fff;min-width:0;line-height:1.55;color:#3a473e}
+.preview-opt-letter{flex-shrink:0;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;border:1px solid #d5ddd6;background:#fff;font-size:11.5px;font-weight:600;color:#818b83}
+.preview-opt-body{flex:1;min-width:0;overflow-wrap:anywhere;overflow-x:auto}
+.preview-opt-tag{flex-shrink:0;margin-left:auto;font-size:11px;font-weight:650;color:#0b6b50;white-space:nowrap}
+.preview-opt.correct{border-color:#97bba5;background:#edf7f1;color:#0b6b50;font-weight:600}
+.preview-opt.correct .preview-opt-letter{background:#0b6b50;border-color:#0b6b50;color:#fff}
 .preview-opt.needs-check{border-color:#e8c474;background:#fffaf0;color:#7c4a03}
-.math-token{font-family:"Cambria Math","Times New Roman",Georgia,serif;font-size:1.05em;background:#f0f6f3;color:#0f3d2e;padding:0 4px;border-radius:4px}
-.preview-figures{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 10px}
-.preview-figure-item{border:1px solid #d9e3dd;border-radius:10px;padding:8px;background:#fff;max-width:100%}
-.preview-figure-item img{display:block;max-width:100%;max-height:260px;height:auto;border-radius:6px}
-.preview-figure-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;font-size:12px;color:#526158}
-.preview-figure-warn{display:inline-flex;align-items:center;gap:6px;background:#fff8e6;border:1px solid #f2d493;color:#7c4a03;border-radius:8px;padding:6px 10px;font-size:12.5px;margin:6px 0 8px}
-.preview-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.preview-opt.needs-check .preview-opt-letter{border-color:#e8c474;background:#fff2d1;color:#7c4a03}
+.math-inline{display:inline-block;vertical-align:baseline;line-height:1.4}
+.math-display{display:block;overflow-x:auto;overflow-y:hidden;padding:8px 4px;margin:6px 0;max-width:100%}
+.math-fallback{font-family:"Cambria Math","STIX Two Math","Times New Roman",Georgia,serif;font-size:1.06em;color:#102a1f;letter-spacing:.01em}
+.math-frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 2px;line-height:1.1;font-size:.9em}
+.math-frac-num{border-bottom:1px solid currentColor;padding:0 3px 1px}
+.math-frac-den{padding:1px 3px 0}
+.preview-figures{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0 12px}
+.preview-figure-item{border:1px solid #d5e0da;border-radius:10px;padding:10px;background:#fff;max-width:100%;box-shadow:0 1px 2px rgba(16,40,28,.04)}
+.preview-figure-item img{display:block;max-width:100%;max-height:300px;width:auto;height:auto;margin:0 auto;border-radius:6px;background:#fff;cursor:zoom-in}
+.preview-figure-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:12px;color:#526158}
+.preview-figure-warn{display:inline-flex;align-items:center;gap:6px;background:#fff8e6;border:1px solid #f2d493;color:#7c4a03;border-radius:8px;padding:7px 11px;font-size:12.5px;margin:0 0 10px}
+.preview-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .preview-tools button{min-height:34px;padding:5px 11px;font-size:12.5px}
 .preview-editor{margin-top:10px;padding:12px;border:1px solid #d7e3dc;border-radius:10px;background:#f7faf8}
 .preview-editor textarea{min-height:68px;font-size:13.5px}
@@ -74,13 +89,14 @@ details summary{cursor:pointer;font-weight:600;color:#0b6b50;font-size:14px}
 .notice{background:#eef6f1;border:1px solid #cde2d6;border-radius:10px;padding:12px 14px;font-size:14px;color:#1b4332;margin:12px 0}
 #message{color:#9d231b;font-weight:600;margin:8px 0}
 dialog{border:1px solid #d5ded9;border-radius:14px;padding:24px;max-width:360px}
+dialog#figure-dialog{max-width:min(92vw,760px);padding:18px}
+dialog#figure-dialog img{display:block;max-width:100%;max-height:70vh;width:auto;height:auto;margin:0 auto 12px;background:#fff;border-radius:8px}
 dialog::backdrop{background:rgba(16,32,24,.35)}
 @media(max-width:720px){
   header{flex-wrap:wrap;padding:12px 16px}
   main{padding:0 14px 48px}
   .split-upload,.meta-grid,.url-action-grid{grid-template-columns:1fr}
-  .preview-opts,.preview-editor-grid{grid-template-columns:1fr}
-  .preview-q-head{flex-direction:column}
+  .preview-editor-grid{grid-template-columns:1fr}
 }
 </style>
 
@@ -99,6 +115,12 @@ dialog::backdrop{background:rgba(16,32,24,.35)}
   <h2>Tài khoản quản trị</h2>
   <p class="muted">Đã xác thực bằng phiên quản trị Google. Mọi thao tác xuất bản đều được ghi nhật ký kiểm duyệt.</p>
   <form method="dialog"><button type="submit">Đóng</button></form>
+</dialog>
+
+<dialog id="figure-dialog">
+  <h2 id="figure-dialog-title" style="margin:0 0 12px;font-size:16px">Hình minh họa</h2>
+  <img id="figure-dialog-img" alt="">
+  <form method="dialog" style="text-align:right"><button type="submit" class="secondary">Đóng</button></form>
 </dialog>
 
 <main id="main">
@@ -506,41 +528,105 @@ async function pollAnalyzeTask(taskId) {
   throw new Error('Quá thời gian chờ phân tích đề (180 giây). Vui lòng thử lại.');
 }
 
-// --- Safe inline math renderer & figure helper for Bước 2 ---
+// --- Safe KaTeX + offline math renderer & figure helper for Bước 2 ---
 const FIGURE_CUE_RE = /(?:hình\s*(?:vẽ|bên|dưới|trên|minh\s*họa|\d+)|đồ\s*thị|bảng\s*biến\s*thiên|bảng\s*số\s*liệu|biểu\s*đồ|sơ\s*đồ|mạch\s*điện|phả\s*hệ|như\s*hình|như\s*sau\s*:)/i;
 
-function prettyLatex(expr) {
-  let out = String(expr || '')
+function getParentKatexRenderer() {
+  try {
+    if (window.parent && window.parent !== window && typeof window.parent.__testtapRenderKatex === 'function') {
+      return window.parent.__testtapRenderKatex;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function normalizeLatexSymbols(expr) {
+  return String(expr || '')
     .replace(/\\mathbb\{R\}/g, 'ℝ').replace(/\\mathbb\{Z\}/g, 'ℤ').replace(/\\mathbb\{N\}/g, 'ℕ')
     .replace(/\\mathbb\{Q\}/g, 'ℚ').replace(/\\mathbb\{C\}/g, 'ℂ')
     .replace(/\\forall\b/g, '∀').replace(/\\exists\b/g, '∃').replace(/\\in\b/g, '∈').replace(/\\notin\b/g, '∉')
-    .replace(/\\infty\b/g, '∞').replace(/\\le\b/g, '≤').replace(/\\ge\b/g, '≥').replace(/\\ne\b/g, '≠')
-    .replace(/\\approx\b/g, '≈').replace(/\\pm\b/g, '±').replace(/\\times\b/g, '×').replace(/\\cdot\b/g, '·')
-    .replace(/\\pi\b/g, 'π').replace(/\\alpha\b/g, 'α').replace(/\\beta\b/g, 'β').replace(/\\omega\b/g, 'ω')
-    .replace(/\\Delta\b/g, 'Δ').replace(/\\varphi\b/g, 'φ').replace(/\\lambda\b/g, 'λ').replace(/\\mu\b/g, 'μ')
+    .replace(/\\infty\b/g, '∞').replace(/\\le\b|\\leq\b/g, '≤').replace(/\\ge\b|\\geq\b/g, '≥').replace(/\\ne\b|\\neq\b/g, '≠')
+    .replace(/\\approx\b/g, '≈').replace(/\\pm\b/g, '±').replace(/\\mp\b/g, '∓').replace(/\\times\b/g, '×').replace(/\\cdot\b/g, '·')
+    .replace(/\\pi\b/g, 'π').replace(/\\alpha\b/g, 'α').replace(/\\beta\b/g, 'β').replace(/\\gamma\b/g, 'γ').replace(/\\omega\b/g, 'ω')
+    .replace(/\\Delta\b/g, 'Δ').replace(/\\varphi\b|\\phi\b/g, 'φ').replace(/\\lambda\b/g, 'λ').replace(/\\mu\b/g, 'μ').replace(/\\theta\b/g, 'θ')
     .replace(/\\to\b|\\rightarrow\b/g, '→').replace(/\\Leftrightarrow\b/g, '⇔').replace(/\\Rightarrow\b/g, '⇒')
     .replace(/\\int(?![A-Za-z])/g, '∫').replace(/\\sum(?![A-Za-z])/g, '∑').replace(/\\lim(?![A-Za-z])/g, 'lim')
     .replace(/\\ln(?![A-Za-z])/g, 'ln').replace(/\\log(?![A-Za-z])/g, 'log')
-    .replace(/\^\{([^{}]+)\}/g, '^($1)')
-    .replace(/_\{([^{}]+)\}/g, '_($1)')
-    .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '($1)/($2)')
-    .replace(/\\sqrt\{([^{}]+)\}/g, '√($1)')
+    .replace(/\\sin(?![A-Za-z])/g, 'sin').replace(/\\cos(?![A-Za-z])/g, 'cos').replace(/\\tan(?![A-Za-z])/g, 'tan')
+    .replace(/\\left|\\right/g, '')
     .replace(/\\ce\{([^{}]+)\}/g, '$1')
-    .replace(/\\,|\\;|\\!/g, ' ');
-  return out.replace(/\s{2,}/g, ' ').trim();
+    .replace(/\\text\{([^{}]+)\}/g, '$1')
+    .replace(/\\,|\\;|\\!/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function appendFallbackMathNode(parent, expr) {
+  const clean = normalizeLatexSymbols(expr);
+  const tokenRe = /\\frac\{([^{}]+)\}\{([^{}]+)\}|\\sqrt(?:\[([^\]]+)\])?\{([^{}]+)\}|\^\{([^{}]+)\}|\^([A-Za-z0-9+\-∞])|_\{([^{}]+)\}|_([A-Za-z0-9+\-∞])/g;
+  let last = 0, m;
+  while ((m = tokenRe.exec(clean)) !== null) {
+    if (m.index > last) parent.append(document.createTextNode(clean.slice(last, m.index)));
+    if (m[1] !== undefined && m[2] !== undefined) {
+      const frac = document.createElement('span');
+      frac.className = 'math-frac';
+      const num = document.createElement('span');
+      num.className = 'math-frac-num';
+      appendFallbackMathNode(num, m[1]);
+      const den = document.createElement('span');
+      den.className = 'math-frac-den';
+      appendFallbackMathNode(den, m[2]);
+      frac.append(num, den);
+      parent.append(frac);
+    } else if (m[4] !== undefined) {
+      if (m[3]) {
+        const idx = document.createElement('sup');
+        idx.textContent = m[3];
+        parent.append(idx);
+      }
+      parent.append(document.createTextNode('√('));
+      appendFallbackMathNode(parent, m[4]);
+      parent.append(document.createTextNode(')'));
+    } else if (m[5] !== undefined || m[6] !== undefined) {
+      const sup = document.createElement('sup');
+      appendFallbackMathNode(sup, m[5] ?? m[6]);
+      parent.append(sup);
+    } else if (m[7] !== undefined || m[8] !== undefined) {
+      const sub = document.createElement('sub');
+      appendFallbackMathNode(sub, m[7] ?? m[8]);
+      parent.append(sub);
+    }
+    last = tokenRe.lastIndex;
+  }
+  if (last < clean.length) parent.append(document.createTextNode(clean.slice(last)));
 }
 
 function appendRichText(container, text) {
   const raw = String(text || '');
-  const re = /\\\((.+?)\\\)|\\\[(.+?)\\\]/g;
+  const re = /\\\((.+?)\\\)|\\\[(.+?)\\\]|\$\$(.+?)\$\$/gs;
+  const katexRender = getParentKatexRenderer();
   let last = 0, match;
   while ((match = re.exec(raw)) !== null) {
     if (match.index > last) {
       container.append(document.createTextNode(raw.slice(last, match.index)));
     }
+    const isDisplay = match[2] !== undefined || match[3] !== undefined;
+    const expr = (match[1] ?? match[2] ?? match[3] ?? '').trim();
     const span = document.createElement('span');
-    span.className = 'math-token';
-    span.textContent = prettyLatex(match[1] ?? match[2] ?? '');
+    span.className = isDisplay ? 'math-display' : 'math-inline';
+    if (katexRender && expr) {
+      try {
+        span.innerHTML = katexRender(expr, isDisplay);
+      } catch {
+        span.classList.add('math-fallback');
+        appendFallbackMathNode(span, expr);
+      }
+    } else {
+      span.classList.add('math-fallback');
+      appendFallbackMathNode(span, expr);
+    }
     container.append(span);
     last = re.lastIndex;
   }
@@ -552,8 +638,21 @@ function appendRichText(container, text) {
 function assetSrc(asset) {
   if (!asset) return '';
   if (asset.url) return asset.url;
+  if (asset.svg && typeof asset.svg === 'string') {
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(asset.svg)}`;
+  }
   if (asset.data_base64 && asset.mime) return `data:${asset.mime};base64,${asset.data_base64}`;
   return '';
+}
+
+function openFigureLightbox(src, caption) {
+  const dlg = el('figure-dialog');
+  if (!dlg) return;
+  el('figure-dialog-title').textContent = caption || 'Hình minh họa';
+  const img = el('figure-dialog-img');
+  img.src = src;
+  img.alt = caption || 'Hình minh họa';
+  dlg.showModal();
 }
 
 function questionNumber(q, idx) {
@@ -592,6 +691,9 @@ function updateSummaryPills(result) {
   }
   if (Array.isArray(s.missing_numbers) && s.missing_numbers.length) {
     pills.push({ text: `Thiếu ${s.missing_numbers.length} số câu`, warn: true });
+  }
+  if (Array.isArray(s.ocr_suspect_questions) && s.ocr_suspect_questions.length) {
+    pills.push({ text: `Nghi lỗi OCR: ${s.ocr_suspect_questions.length} câu`, warn: true });
   }
   if (previewPkg.exam.content_format === 'rich_v1') {
     pills.push({ text: 'Công thức Toán/Lý/Hóa (KaTeX)', warn: false });
@@ -653,23 +755,60 @@ function renderPreview(result, preferredSubject) {
   qh.textContent = `Xem trước câu hỏi (${previewPkg.questions.length} câu — sửa trực tiếp công thức, phương án hoặc hình minh họa trước khi xuất bản)`;
   qWrap.append(qh);
 
+  const ocrSuspectMap = new Map(
+    (((result && result.summary && result.summary.ocr_suspect_questions) || [])).map(item => [
+      String(item.number),
+      Array.isArray(item.reasons) ? item.reasons : [],
+    ])
+  );
+
   previewPkg.questions.forEach((q, idx) => {
     const qNum = questionNumber(q, idx);
+    const ocrReasons = ocrSuspectMap.get(qNum) || [];
     const card = document.createElement('div');
     card.className = 'preview-card';
-    const head = document.createElement('div');
-    head.className = 'preview-q-head';
-    const title = document.createElement('strong');
-    const renderTitle = () => {
-      title.replaceChildren();
-      title.append(document.createTextNode(`Câu ${qNum}${q.passage_id ? ` (${q.passage_id.toUpperCase()})` : ''}: `));
-      appendRichText(title, q.stem);
-    };
+
+    const bar = document.createElement('div');
+    bar.className = 'preview-q-head preview-q-bar';
+    const badges = document.createElement('div');
+    badges.className = 'preview-q-badges';
+    const numBadge = document.createElement('span');
+    numBadge.className = 'preview-q-num';
+    numBadge.textContent = `Câu ${qNum}`;
+    badges.append(numBadge);
+    if (q.passage_id) {
+      const pTag = document.createElement('span');
+      pTag.className = 'preview-passage-tag';
+      pTag.textContent = q.passage_id.toUpperCase();
+      badges.append(pTag);
+    }
+    if (ocrReasons.length) {
+      const ocrBadge = document.createElement('span');
+      ocrBadge.className = 'preview-ocr-badge';
+      ocrBadge.textContent = '⚠ Nghi lỗi OCR';
+      badges.append(ocrBadge);
+    }
+
     const sel = document.createElement('select');
     sel.setAttribute('aria-label', `Đáp án câu ${qNum}`);
     for (const c of ['A', 'B', 'C', 'D']) {
       sel.append(new Option(`Đáp án: ${c}`, c, false, q.answer === c));
     }
+    bar.append(badges, sel);
+
+    let ocrNotice = null;
+    if (ocrReasons.length) {
+      ocrNotice = document.createElement('div');
+      ocrNotice.className = 'preview-ocr-warn';
+      ocrNotice.textContent = `⚠ Nghi lỗi nhận dạng OCR (${ocrReasons.join('; ')}) — đây là lỗi đọc ảnh của OCR, không phải lỗi trình bày. Hãy sửa trực tiếp bên dưới, tải file .docx/PDF có sẵn chữ, hoặc bật Gemini Vision AI.`;
+    }
+
+    const stemBlock = document.createElement('div');
+    stemBlock.className = 'preview-stem';
+    const renderTitle = () => {
+      stemBlock.replaceChildren();
+      appendRichText(stemBlock, q.stem);
+    };
 
     const figWrap = document.createElement('div');
     const renderFigures = () => {
@@ -688,7 +827,9 @@ function renderPreview(result, preferredSubject) {
             const img = document.createElement('img');
             img.src = src;
             img.alt = asset.alt || `Hình minh họa Câu ${qNum}`;
+            img.title = 'Bấm để phóng to hình minh họa';
             img.loading = 'lazy';
+            img.onclick = () => openFigureLightbox(src, asset.caption || asset.alt || `Hình minh họa Câu ${qNum}`);
             item.append(img);
           }
           const foot = document.createElement('div');
@@ -735,8 +876,19 @@ function renderPreview(result, preferredSubject) {
           const d = document.createElement('div');
           const needsCheck = String(o.text || '').startsWith('[Kiểm tra');
           d.className = 'preview-opt' + (o.id === q.answer ? ' correct' : '') + (needsCheck ? ' needs-check' : '');
-          d.append(document.createTextNode(`${o.id}. `));
-          appendRichText(d, o.text);
+          const letter = document.createElement('span');
+          letter.className = 'preview-opt-letter';
+          letter.textContent = o.id;
+          const body = document.createElement('span');
+          body.className = 'preview-opt-body';
+          appendRichText(body, o.text);
+          d.append(letter, body);
+          if (o.id === q.answer) {
+            const tag = document.createElement('span');
+            tag.className = 'preview-opt-tag';
+            tag.textContent = 'Đáp án';
+            d.append(tag);
+          }
           return d;
         })
       );
@@ -834,8 +986,9 @@ function renderPreview(result, preferredSubject) {
     renderFigures();
     renderOpts();
     tools.append(editBtn, figBtn, figInput);
-    head.append(title, sel);
-    card.append(head, figWrap, optsGrid, tools, editor);
+    card.append(bar);
+    if (ocrNotice) card.append(ocrNotice);
+    card.append(stemBlock, figWrap, optsGrid, tools, editor);
     qWrap.append(card);
   });
 

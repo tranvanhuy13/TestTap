@@ -71,7 +71,23 @@ def profile_subjects(profile: dict) -> list[str]:
 PASSAGE_HEADER_RE = re.compile(
     r"(?im)^[^\n]*?Read\s+the\s+following\b(?:[^\n]*\n){0,3}?[^\n]*?(?:from|questions?\s+from)\s+([0-9A-Za-zÀ-ỹ]{1,4})\s*(?:to|–|-)\s*(\d{1,3})[^\n]*$"
 )
-QUESTION_RE = re.compile(r"(?im)(?:^|\n)\s*[.•·\-*]?\s*(?:Question|Câu)\s+(\d+)\s*[.:]\s*")
+# Tolerates OCR border/column rule '|' before markers and common OCR misreads of 'Câu'
+# ('Cầu 7:', 'âu 6:'). Bare 'âu' is strictly word-bounded so words like 'hậu'/'bầu' never match.
+QUESTION_LINE_RE = re.compile(
+    r"(?im)(?:^|\n)\s*(?:[|!\[\]{}]\s*)*[.•·\-*]?\s*(?:Question|C[âầấẩẫậ]u|(?<![A-Za-zÀ-ỹ])âu)\s+(\d{1,3})\s*[.:]\s*"
+)
+QUESTION_INLINE_RE = re.compile(
+    r"(?i)(?<=[.?!|)])\s+(?:[|!\[\]{}]\s*)*[.•·\-*]?\s*(?:Question|C[âầấẩẫậ]u|(?<![A-Za-zÀ-ỹ])âu)\s+(\d{1,3})\s*[.:]\s*"
+)
+QUESTION_RE = QUESTION_LINE_RE
+PIPE_BEFORE_QUESTION_RE = re.compile(
+    r"(?i)[ \t]*\|[ \t]*(?=(?:Question|C[âầấẩẫậ]u|(?<![A-Za-zÀ-ỹ])âu)\s+\d{1,3}\s*[.:])"
+)
+VERTICAL_RULE_LINE_START_RE = re.compile(r"(?m)^[ \t]*(?:\|[ \t]*)+")
+VERTICAL_RULE_INLINE_RE = re.compile(r"[ \t]+\|[ \t]+")
+OCR_NOISE_RE = re.compile(r"==|[@©®§¢¥¤¡]|['‘’`]\s*—|[“\"']\s*=|\b[xyz]\?(?=\s*[+\-=\d)])")
+OCR_GIBBERISH_TOKEN_RE = re.compile(r"(?<![\w\\])(?:[a-z][A-Z][A-Za-z0-9]*|[A-Z][a-z]+[A-Z][A-Za-z0-9]*|[A-Z]{1,2}\d)(?![\w])")
+OPTION_MARKER_IN_STEM_RE = re.compile(r"(?:^|\s)[ABCD]\s*[.)]\s*\S")
 OPTION_RE = re.compile(r"(?:^|\s)([ABCD])\s*[.)]\s*")
 PAIR_INLINE_RE = re.compile(r"(?<!\d)(\d{1,3})\s*[.:-]?\s*([ABCD])(?![A-Za-z0-9])")
 RICH_MATH_SUBJECTS = {"math", "physics", "chemistry", "biology"}
@@ -399,8 +415,12 @@ def _clean_trailing_option_noise(text: str) -> str:
 
 
 def _normalize_option_markers(body: str) -> str:
-    """Fix common Tesseract misreads of option marker 'C.' (like '€,' or 'Œ.') when flanked by B. and D."""
-    return re.sub(r"(?<=\s)[€Œ]\s*[.,]\s*", "C. ", body)
+    """Fix common Tesseract misreads of option markers ('€,'/'Œ.' -> 'C. ', and leading 'A, ' before 'B.')."""
+    out = re.sub(r"(?<=\s)[€Œ]\s*[.,]\s*", "C. ", body)
+    if re.search(r"(?:^|\s)B\s*[.)]\s*", out) and not re.search(r"(?:^|\s)A\s*[.)]\s*", out):
+        out = re.sub(r"(?m)(^|\s|[:?]|bằng|là|đây)([ \t]+)A,\s+(?=\S)", r"\1\2A. ", out, count=1)
+        out = re.sub(r"(?m)^A,\s+(?=\S)", "A. ", out, count=1)
+    return out
 
 
 def _find_best_partial_options(matches: list[re.Match]) -> list[re.Match]:
@@ -493,6 +513,64 @@ def _find_missing_numbers(ordered_nums: list[int]) -> list[int]:
     return [n for n in range(1, max_num + 1) if n not in present]
 
 
+def _strip_vertical_rules(text: str) -> str:
+    """Drop OCR '|' artifacts from scanned borders/column rules while keeping |x| absolute values."""
+    text = PIPE_BEFORE_QUESTION_RE.sub("\n", text)
+    text = VERTICAL_RULE_LINE_START_RE.sub("", text)
+    return re.sub(r"[ \t]{2,}", " ", VERTICAL_RULE_INLINE_RE.sub(" ", text))
+
+
+def _find_question_matches(full_text: str) -> list[re.Match]:
+    """Find question markers at line starts and monotonic inline boundaries after OCR line merges."""
+    line_matches = list(QUESTION_LINE_RE.finditer(full_text))
+    inline_matches = list(QUESTION_INLINE_RE.finditer(full_text))
+    if not inline_matches:
+        return line_matches
+
+    by_span = {(m.start(), m.end()): m for m in line_matches}
+    combined = sorted(
+        [(m.start(), 0, m) for m in line_matches]
+        + [(m.start(), 1, m) for m in inline_matches if (m.start(), m.end()) not in by_span],
+        key=lambda item: (item[0], item[1]),
+    )
+
+    accepted: list[re.Match] = []
+    seen_nums: set[int] = set()
+    last_num = 0
+    for _pos, kind, match in combined:
+        num = int(match.group(1))
+        if not (1 <= num <= 200) or num in seen_nums:
+            continue
+        if kind == 1:
+            # Accept an inline marker only when it advances monotonically after a prior question.
+            if last_num == 0 or not (last_num < num <= last_num + 5):
+                continue
+        if accepted and match.start() < accepted[-1].end():
+            continue
+        accepted.append(match)
+        seen_nums.add(num)
+        if num > last_num:
+            last_num = num
+    return accepted
+
+
+def _ocr_suspect_reasons(stem: str, options: list[dict]) -> list[str]:
+    """Explain why an OCR-extracted question likely contains OCR recognition errors."""
+    reasons: list[str] = []
+    missing = [o["id"] for o in options if o["text"].startswith("[Kiểm tra")]
+    if missing:
+        reasons.append(f"không tách trọn vẹn phương án {', '.join(missing)}")
+    plain_stem = re.sub(r"\\\(.*?\\\)|\\\[.*?\\\]", " ", stem)
+    if len(OPTION_MARKER_IN_STEM_RE.findall(plain_stem)) >= 2:
+        reasons.append("phương án A–D bị lẫn vào đề bài")
+    combined = " ".join([plain_stem, *(o["text"] for o in options)])
+    if OCR_NOISE_RE.search(combined):
+        reasons.append("ký tự nhiễu hoặc công thức bị OCR đọc sai")
+    if len(OCR_GIBBERISH_TOKEN_RE.findall(combined)) >= 2:
+        reasons.append("cụm ký tự vô nghĩa (OCR có thể đọc nhầm hình vẽ/đồ thị hoặc công thức)")
+    return reasons
+
+
 def _strip_exam_footers(text: str) -> str:
     """Remove trailing 'THE END', 'HẾT', page numbers ('Trang 4/4'), and exam-paper footer lines."""
     lines = []
@@ -533,7 +611,7 @@ def build_exam_package(
     cleaned_pages = [
         {
             "page": p.get("page", idx + 1),
-            "text": _strip_exam_footers(p.get("text") or ""),
+            "text": _strip_vertical_rules(_strip_exam_footers(p.get("text") or "")),
             "image": p.get("image"),
             "lines": p.get("lines") or [],
         }
@@ -562,9 +640,10 @@ def build_exam_package(
         offsets.append((cursor, cursor + len(txt), page.get("page", 1)))
         cursor += len(txt) + 1
 
-    q_matches = list(QUESTION_RE.finditer(full_text))
+    q_matches = _find_question_matches(full_text)
     by_number: dict[int, dict] = {}
     invalid_options: list[int] = []
+    ocr_suspects: list[dict] = []
     missing_answers: list[int] = []
     page_to_qnums: dict[int, list[int]] = {}
     ref_map = reference_answers or {}
@@ -583,6 +662,10 @@ def build_exam_package(
         stem, options = _parse_options(body, subject=resolved_subject)
         if any(o["text"].startswith("[Kiểm tra") for o in options):
             invalid_options.append(num)
+        if extractor == "tesseract_ocr":
+            reasons = _ocr_suspect_reasons(stem, options)
+            if reasons:
+                ocr_suspects.append({"number": num, "reasons": reasons})
         if not stem:
             stem = f"Câu {num}" if resolved_subject != "english" else f"Question {num}"
         src_pages = [pg for s, e, pg in offsets if s < end and e > match.start()] or [1]
@@ -674,6 +757,13 @@ def build_exam_package(
         warnings.append(f"Thiếu đáp án tự động ở {len(missing_answers)} câu ({missing_answers[:10]}); đang đặt tạm A để bạn chỉnh nhanh trước khi xuất bản.")
     if invalid_options:
         warnings.append(f"Có {len(invalid_options)} câu tách phương án A–D chưa trọn vẹn ({invalid_options[:10]}); nên kiểm tra lại trong bản xem trước.")
+    if ocr_suspects:
+        suspect_nums = [item["number"] for item in ocr_suspects]
+        warnings.append(
+            f"Nghi lỗi nhận dạng OCR ở {len(suspect_nums)} câu ({suspect_nums[:10]}): "
+            "chữ, công thức toán học hoặc hình vẽ bị OCR đọc sai từ ảnh (không phải lỗi trình bày giao diện). "
+            "Hãy đối chiếu đề gốc để sửa tay, tải file .docx/PDF có sẵn chữ, hoặc bật Gemini Vision AI."
+        )
 
     clean_title = (title or "").strip() or f"Đề thi {subject_meta['label']} — Mã đề {detected_code}"
     slug = re.sub(r"[^a-z0-9]+", "-", f"{source_id}-{resolved_subject}-{detected_code}".lower()).strip("-")[:96] or "exam-import"
@@ -723,6 +813,7 @@ def build_exam_package(
             "missing_answers": missing_answers,
             "missing_numbers": missing_numbers,
             "invalid_options": invalid_options,
+            "ocr_suspect_questions": ocr_suspects,
             "figures_count": len(assets),
             "questions_needing_figures": questions_needing_figures,
             "passages_count": len(passages),
@@ -910,6 +1001,7 @@ def build_exam_package_from_structured(
             "missing_answers": missing_answers,
             "missing_numbers": missing_numbers,
             "invalid_options": invalid_options,
+            "ocr_suspect_questions": [],
             "figures_count": len(assets),
             "questions_needing_figures": questions_needing_figures,
             "passages_count": len(passages),

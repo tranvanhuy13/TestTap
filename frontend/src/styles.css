@@ -221,21 +221,29 @@
 .exam-workspace.exam-workspace-compact{grid-template-columns:minmax(0,1fr) 280px;gap:36px}
 .exam-controls .question-grid{max-height:290px;overflow-y:auto;padding-right:4px}
 
+/* Structured question layout matching English exam form: 1 stem block + 1-column A-D options */
+.question-pane h2,.review-question h2{display:block;width:100%;line-height:1.58;margin-bottom:12px;overflow-wrap:anywhere}
+.answer-options{display:grid;grid-template-columns:1fr;gap:12px}
+.answer-option{min-width:0;align-items:center}
+.option-text{display:block;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;line-height:1.58;overflow-wrap:anywhere}
+.answer-option .katex{font-size:1.06em}
+.option-check,.answer-tag{flex-shrink:0}
+
 /* Math/chemistry typography and academic figure rendering */
-.math-inline{display:inline-block;vertical-align:baseline}
-.math-display{display:block;overflow-x:auto;overflow-y:hidden;padding:10px 4px;margin:8px 0;max-width:100%}
-.question-pane h2 .katex,.review-question h2 .katex{font-size:1.03em}
+.math-inline{display:inline-block;vertical-align:baseline;line-height:1.45;max-width:100%}
+.math-display{display:block;overflow-x:auto;overflow-y:hidden;padding:10px 6px;margin:10px 0;max-width:100%}
+.question-pane h2 .katex,.review-question h2 .katex{font-size:1.05em;line-height:1.4}
 .option-body{display:flex;flex-direction:column;gap:8px;min-width:0;flex:1}
 .figure-gallery{display:grid;gap:14px;margin:16px 0 20px}
-.figure-card{margin:0;border:1px solid var(--line);border-radius:8px;background:#fff;padding:12px;display:flex;flex-direction:column;gap:8px}
-.figure-zoom-button{position:relative;display:block;width:100%;padding:0;background:transparent;border-radius:6px;overflow:hidden;text-align:center}
-.figure-zoom-button img{display:block;max-width:100%;max-height:320px;width:auto;height:auto;margin:0 auto}
+.figure-card{margin:0;border:1px solid #d5e0da;border-radius:10px;background:#fff;padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 2px rgba(16,40,28,.04)}
+.figure-zoom-button{position:relative;display:block;width:100%;padding:0;background:#fff;border-radius:6px;overflow:hidden;text-align:center}
+.figure-zoom-button img{display:block;max-width:100%;max-height:360px;width:auto;height:auto;margin:0 auto;object-fit:contain;background:#fff}
 .figure-zoom-hint{position:absolute;right:8px;bottom:8px;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:rgba(20,36,28,.78);color:#fff;font-size:11px;font-weight:500}
 .figure-card figcaption{font-size:12px;color:var(--muted);text-align:center}
 .figure-lightbox{display:flex;flex-direction:column;gap:12px;align-items:center}
-.figure-lightbox img{max-width:100%;max-height:72vh;width:auto;height:auto;border-radius:6px;background:#fff}
+.figure-lightbox img{max-width:100%;max-height:72vh;width:auto;height:auto;min-width:min(280px,78vw);object-fit:contain;border-radius:6px;background:#fff}
 .option-figure{display:block;margin-top:4px}
-.option-figure img{display:block;max-width:220px;max-height:140px;width:auto;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff;padding:4px}
+.option-figure img{display:block;max-width:220px;max-height:140px;width:auto;height:auto;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:#fff;padding:4px}
 .history-table small .subject-tag{margin-right:4px;padding:2px 7px;font-size:10px}
 
 @media(max-width:1050px){

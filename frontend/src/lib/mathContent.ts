@@ -6,7 +6,7 @@ export type RichSegment =
   | { kind: 'display_math'; value: string }
 
 /**
- * Split rich academic text using explicit LaTeX delimiters \(...\) and \[...\].
+ * Split rich academic text using explicit LaTeX delimiters \(...\), \[...\], and $$...$$.
  * Plain English content (contentFormat !== 'rich_v1') is never parsed as math,
  * and single dollar signs ($50, $20) are intentionally ignored so currency text
  * never collides with math rendering.
@@ -35,6 +35,18 @@ export function parseRichSegments(text: string, contentFormat: ContentFormat = '
         if (expr) {
           flushText(cursor)
           segments.push({ kind: isDisplay ? 'display_math' : 'inline_math', value: expr })
+          cursor = closeIndex + 2
+          plainStart = cursor
+          continue
+        }
+      }
+    } else if (text[cursor] === '$' && text[cursor + 1] === '$') {
+      const closeIndex = text.indexOf('$$', cursor + 2)
+      if (closeIndex !== -1) {
+        const expr = text.slice(cursor + 2, closeIndex).trim()
+        if (expr) {
+          flushText(cursor)
+          segments.push({ kind: 'display_math', value: expr })
           cursor = closeIndex + 2
           plainStart = cursor
           continue
