@@ -20,6 +20,8 @@ class CrawlBody(BaseModel):
     rights_evidence: str = Field(default="", max_length=4000)
     page_url: str = Field(min_length=1, max_length=2000)
     max_pages: int = Field(default=1, ge=1, le=1)
+    ingest_mode: Literal["pdf_pair", "pdf_bundled", "pdf_plus_xlsx"] = "pdf_pair"
+    subject_filter: Literal["english", "math", "physics", "chemistry", "biology", "history", "geography"] | None = None
     exam_pdf: str | None = Field(default=None, max_length=2000)
     answer_pdf: str | None = Field(default=None, max_length=2000)
     expected_count: int | None = Field(default=None, ge=1, le=200)

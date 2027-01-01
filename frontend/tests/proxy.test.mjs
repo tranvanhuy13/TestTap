@@ -101,3 +101,37 @@ test('streamlined crawl async routes are allowlisted and timeout returns 504', a
     else process.env.TESTTAP_API_ORIGIN = oldOrigin
   }
 })
+
+test('multi-subject metadata and content-addressed asset routes are allowlisted with SVG security headers', async () => {
+  const validSha = 'a'.repeat(64)
+  assert.equal(backendUrl('https://api.example.com', 'meta/subjects').pathname, '/api/meta/subjects')
+  assert.equal(backendUrl('https://api.example.com', `assets/${validSha}`).pathname, `/api/assets/${validSha}`)
+  for (const bad of ['meta/other', 'assets/short', `assets/${'A'.repeat(64)}`, `assets/${validSha}/extra`, 'assets/../admin']) {
+    assert.throws(() => backendUrl('https://api.example.com', bad))
+  }
+  const oldOrigin = process.env.TESTTAP_API_ORIGIN
+  const oldFetch = globalThis.fetch
+  process.env.TESTTAP_API_ORIGIN = 'https://api.example.com'
+  const res = { headers: {}, setHeader(k, v) { this.headers[k] = v }, status(s) { this.code = s; return this }, send(v) { this.body = v } }
+  globalThis.fetch = async () => new Response('<svg/>', {
+    status: 200,
+    headers: {
+      'content-type': 'image/svg+xml',
+      'content-security-policy': "default-src 'none'; sandbox",
+      'x-content-type-options': 'nosniff',
+      'cache-control': 'public, max-age=31536000, immutable',
+    },
+  })
+  try {
+    await handler({ method: 'GET', query: { path: `assets/${validSha}` }, headers: {} }, res)
+    assert.equal(res.code, 200)
+    assert.equal(res.headers['content-type'], 'image/svg+xml')
+    assert.equal(res.headers['content-security-policy'], "default-src 'none'; sandbox")
+    assert.equal(res.headers['x-content-type-options'], 'nosniff')
+    assert.equal(res.headers['Cache-Control'], 'public, max-age=31536000, immutable')
+  } finally {
+    globalThis.fetch = oldFetch
+    if (oldOrigin === undefined) delete process.env.TESTTAP_API_ORIGIN
+    else process.env.TESTTAP_API_ORIGIN = oldOrigin
+  }
+})

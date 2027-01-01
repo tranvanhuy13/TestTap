@@ -28,7 +28,9 @@ button.secondary:hover:not(:disabled){background:#eef5f1}
 .mode-tabs{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}
 .mode-tab{background:#fff;color:#233129;border:1px solid #cfd9d3;padding:10px 16px;border-radius:10px;font-weight:600}
 .mode-tab[aria-selected="true"]{background:#0b6b50;color:#fff;border-color:#0b6b50}
-.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));align-items:end}
+.meta-grid{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+.meta-grid label,.grid label{margin:0 0 6px}
 .split-upload{display:grid;gap:14px;grid-template-columns:1fr 1fr}
 .drop-box{border:1.5px dashed #b9ccc2;border-radius:12px;padding:16px;background:#fafcfb}
 .drop-box h3{margin:0 0 4px;font-size:15px;color:#0b6b50}
@@ -58,7 +60,7 @@ dialog::backdrop{background:rgba(16,32,24,.35)}
 @media(max-width:720px){
   header{flex-wrap:wrap;padding:12px 16px}
   main{padding:0 14px 48px}
-  .split-upload{grid-template-columns:1fr}
+  .split-upload,.meta-grid{grid-template-columns:1fr}
   .preview-opts{grid-template-columns:1fr}
   .preview-q-head{flex-direction:column}
 }
@@ -85,19 +87,19 @@ dialog::backdrop{background:rgba(16,32,24,.35)}
   <p class="eyebrow">Quản trị / Nhập đề nhanh</p>
   <a href="/">Về thư viện đề</a>
   <h1>Nhập &amp; xuất bản đề thi</h1>
-  <p class="muted">Chỉ 2 bước: chọn đường dẫn trang chính thống (hoặc tải riêng ảnh đề + ảnh đáp án) → xem trước → bấm xuất bản ngay.</p>
+  <p class="muted">Chỉ 2 bước: chọn đường dẫn trang chính thống (hoặc tải riêng ảnh/PDF đề + bảng đáp án đa môn) → xem trước → bấm xuất bản ngay.</p>
   <p class="notice" id="admin-session">Quản trị viên · Đã đăng nhập bằng Google</p>
   <p id="message" role="alert" aria-live="polite"></p>
   <p id="auth-action" hidden><a href="/login?next=/admin/crawl">Đăng nhập lại bằng Google</a> · <a href="/">Về thư viện đề</a></p>
   <button id="reload" type="button" hidden class="secondary">Thử tải lại dữ liệu</button>
 
   <div id="workspace" hidden>
-    <!-- BƯỚC 1: CHỌN NGUỒN (URL CHÍNH THỐNG HOẶC ẢNH ĐỀ + ẢNH ĐÁP ÁN) -->
+    <!-- BƯỚC 1: CHỌN NGUỒN (URL CHÍNH THỐNG HOẶC ẢNH/PDF ĐỀ + ĐÁP ÁN) -->
     <section class="card" id="quick-import-panel">
       <h2>Bước 1 · Chọn nguồn đề thi</h2>
       <div class="mode-tabs" role="tablist" aria-label="Cách nhập đề">
         <button type="button" role="tab" id="tab-url" class="mode-tab" aria-selected="true">Từ đường dẫn chính thống</button>
-        <button type="button" role="tab" id="tab-images" class="mode-tab" aria-selected="false">Tải ảnh đề &amp; ảnh đáp án</button>
+        <button type="button" role="tab" id="tab-images" class="mode-tab" aria-selected="false">Tải ảnh / PDF đề &amp; đáp án</button>
       </div>
 
       <!-- TAB 1: URL CHÍNH THỐNG -->
@@ -122,34 +124,43 @@ dialog::backdrop{background:rgba(16,32,24,.35)}
         <p id="quick-url-error" class="hint-error" hidden role="alert"></p>
       </div>
 
-      <!-- TAB 2: TẢI ẢNH ĐỀ & ẢNH ĐÁP ÁN TÁCH RIÊNG -->
+      <!-- TAB 2: TẢI ẢNH / PDF ĐỀ & ĐÁP ÁN TÁCH RIÊNG (HỖ TRỢ ĐA MÔN TRƯỚC 2025) -->
       <div id="quick-images-panel" hidden>
         <div class="split-upload">
           <div class="drop-box">
-            <h3>1. Ảnh chụp trang đề thi (bắt buộc)</h3>
-            <p>Chọn 1 hoặc nhiều ảnh (PNG/JPEG/WebP) theo đúng thứ tự trang 1 → 4, hoặc file PDF đề.</p>
+            <h3>1. Ảnh chụp hoặc PDF đề thi (bắt buộc)</h3>
+            <p>Chọn 1 hoặc nhiều ảnh (PNG/JPEG/WebP) theo đúng thứ tự trang, hoặc file PDF đề (kể cả PDF gộp đề–đáp án).</p>
             <label for="quick-exam-files">Chọn ảnh / PDF đề thi</label>
             <input id="quick-exam-files" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple>
           </div>
           <div class="drop-box">
-            <h3>2. Ảnh / PDF bảng đáp án (tách riêng)</h3>
-            <p>Chọn ảnh chụp bảng đáp án hoặc file PDF đáp án chính thức để hệ thống tự ghép đáp án.</p>
-            <label for="quick-answer-files">Chọn ảnh / PDF đáp án</label>
-            <input id="quick-answer-files" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple>
+            <h3>2. Ảnh / PDF / XLSX bảng đáp án (tách riêng)</h3>
+            <p>Chọn ảnh chụp bảng đáp án, file PDF hoặc bảng tính XLSX đáp án nhiều mã đề để hệ thống tự ghép.</p>
+            <label for="quick-answer-files">Chọn ảnh / PDF / XLSX đáp án</label>
+            <input id="quick-answer-files" type="file" accept="image/png,image/jpeg,image/webp,application/pdf,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple>
           </div>
         </div>
-        <div class="grid" style="margin-top:12px">
+        <div class="meta-grid" style="margin-top:14px">
+          <div>
+            <label for="subject-select">Môn học (trắc nghiệm trước 2025)</label>
+            <select id="subject-select">
+              <option value="english">Tiếng Anh (50 câu · 60 phút)</option>
+              <option value="math">Toán (50 câu · 90 phút)</option>
+              <option value="physics">Vật lý (40 câu · 50 phút)</option>
+              <option value="chemistry">Hóa học (40 câu · 50 phút)</option>
+            </select>
+          </div>
           <div>
             <label for="quick-img-title">Tiêu đề đề (tuỳ chọn)</label>
-            <input id="quick-img-title" type="text" maxlength="200" placeholder="vd: Đề tham khảo THPT 2025 — Tiếng Anh">
+            <input id="quick-img-title" type="text" maxlength="200" placeholder="vd: Đề trắc nghiệm Toán 2024 — Mã 101">
           </div>
           <div>
             <label for="quick-img-code">Mã đề (tuỳ chọn)</label>
-            <input id="quick-img-code" type="text" maxlength="32" placeholder="Tự nhận diện (vd: MH-2025)">
+            <input id="quick-img-code" type="text" maxlength="32" placeholder="Tự nhận diện (vd: 101)">
           </div>
           <div>
             <label for="quick-img-minutes">Thời gian (phút, tự động nếu trống)</label>
-            <input id="quick-img-minutes" type="number" min="1" max="240" placeholder="50 hoặc 60">
+            <input id="quick-img-minutes" type="number" min="1" max="240" placeholder="50, 60 hoặc 90">
           </div>
         </div>
         <div style="margin-top:14px">
@@ -169,10 +180,19 @@ dialog::backdrop{background:rgba(16,32,24,.35)}
       <div class="summary-bar" id="preview-pills"></div>
       <div id="preview-warnings" class="warn-banner" hidden></div>
 
-      <div class="grid">
+      <div class="meta-grid">
         <div>
           <label for="preview-title">Tiêu đề hiển thị trên thư viện</label>
           <input id="preview-title" type="text">
+        </div>
+        <div>
+          <label for="preview-subject">Môn học</label>
+          <select id="preview-subject">
+            <option value="english">Tiếng Anh</option>
+            <option value="math">Toán</option>
+            <option value="physics">Vật lý</option>
+            <option value="chemistry">Hóa học</option>
+          </select>
         </div>
         <div>
           <label for="preview-code">Mã đề</label>
@@ -203,6 +223,12 @@ dialog::backdrop{background:rgba(16,32,24,.35)}
 <script>
 const el = id => document.getElementById(id);
 const CHUNK_BYTES = 500 * 1024;
+const SUBJECT_DEFAULTS = {
+  english: { label: 'Tiếng Anh', minutes: 60 },
+  math: { label: 'Toán', minutes: 90 },
+  physics: { label: 'Vật lý', minutes: 50 },
+  chemistry: { label: 'Hóa học', minutes: 50 },
+};
 let supportedSources = [], authorized = false, busy = false, previewPkg = null;
 
 el('account-open').onclick = () => el('account-dialog').showModal();
@@ -259,6 +285,7 @@ function setBusy(state, btn) {
   if (btn) btn.disabled = state;
   el('quick-url-submit').disabled = state || !validateQuickUrl();
   el('quick-img-submit').disabled = state || !authorized || !(el('quick-exam-files').files || []).length;
+  el('quick-publish-btn').disabled = state;
 }
 
 async function act(btn, fn) {
@@ -290,6 +317,13 @@ function switchMode(mode) {
 }
 el('tab-url').onclick = () => switchMode('url');
 el('tab-images').onclick = () => switchMode('images');
+
+el('subject-select').onchange = () => {
+  const preset = SUBJECT_DEFAULTS[el('subject-select').value];
+  if (preset && !el('quick-img-minutes').value) {
+    el('quick-img-minutes').placeholder = String(preset.minutes);
+  }
+};
 
 // --- Supported URL validation ---
 function allowedUrlHosts() {
@@ -389,17 +423,23 @@ async function pollAnalyzeTask(taskId) {
 }
 
 // --- Render Visual Preview (Bước 2) ---
-function renderPreview(result) {
+function renderPreview(result, preferredSubject) {
   previewPkg = result.package;
+  if (preferredSubject && SUBJECT_DEFAULTS[preferredSubject]) {
+    previewPkg.exam.subject = preferredSubject;
+  }
   el('quick-preview').hidden = false;
   el('quick-publish-feedback').textContent = '';
   el('quick-publish-feedback').className = '';
   el('preview-title').value = previewPkg.exam.title || '';
+  el('preview-subject').value = previewPkg.exam.subject || 'english';
   el('preview-code').value = previewPkg.exam.exam_code || '';
   el('preview-minutes').value = Math.round((previewPkg.exam.duration_seconds || 3000) / 60);
 
   const s = result.summary || {};
+  const subjLabel = SUBJECT_DEFAULTS[previewPkg.exam.subject]?.label || previewPkg.exam.subject || 'Tiếng Anh';
   const pills = [
+    subjLabel,
     `${s.question_count || previewPkg.questions.length} câu hỏi`,
     `Đã ghép ${s.answered_count ?? previewPkg.questions.length}/${s.question_count || previewPkg.questions.length} đáp án`,
     `${(previewPkg.passages || []).length} đoạn đọc`,
@@ -480,18 +520,20 @@ function renderPreview(result) {
   });
 
   syncPreviewJson();
-  el('quick-preview').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  el('quick-preview').scrollIntoView({ block: 'start' });
 }
 
 function syncPreviewJson() {
   if (!previewPkg) return;
   previewPkg.exam.title = el('preview-title').value.trim() || previewPkg.exam.title;
+  previewPkg.exam.subject = el('preview-subject').value || previewPkg.exam.subject || 'english';
   previewPkg.exam.exam_code = el('preview-code').value.trim() || previewPkg.exam.exam_code;
   const mins = Math.max(1, Number(el('preview-minutes').value) || 50);
   previewPkg.exam.duration_seconds = mins * 60;
   el('preview-raw-json').value = JSON.stringify(previewPkg, null, 2);
 }
 el('preview-title').oninput = syncPreviewJson;
+el('preview-subject').onchange = syncPreviewJson;
 el('preview-code').oninput = syncPreviewJson;
 el('preview-minutes').oninput = syncPreviewJson;
 
@@ -514,13 +556,15 @@ el('quick-img-submit').onclick = () => act(el('quick-img-submit'), async () => {
   const answerFiles = el('quick-answer-files').files;
   if (!examFiles || !examFiles.length) throw new Error('Cần chọn ít nhất 1 ảnh hoặc PDF trang đề thi.');
 
+  const selectedSubject = el('subject-select').value || 'english';
   setProgress('Đang khởi tạo phiên tải ảnh…', 3);
   const session = await api('analyze-sessions', {});
   await uploadGroupChunked(session.session_id, 'exam', examFiles, 'ảnh đề', 5, 25);
   if (answerFiles && answerFiles.length) {
     await uploadGroupChunked(session.session_id, 'answer', answerFiles, 'ảnh đáp án', 25, 35);
   }
-  const mins = el('quick-img-minutes').value ? Number(el('quick-img-minutes').value) * 60 : null;
+  const presetMinutes = SUBJECT_DEFAULTS[selectedSubject]?.minutes;
+  const mins = el('quick-img-minutes').value ? Number(el('quick-img-minutes').value) * 60 : (presetMinutes ? presetMinutes * 60 : null);
   setProgress('Đang chạy OCR & phân tích sang JSON…', 38);
   const started = await api(`analyze-sessions/${session.session_id}/start`, {
     title: el('quick-img-title').value.trim(),
@@ -529,7 +573,7 @@ el('quick-img-submit').onclick = () => act(el('quick-img-submit'), async () => {
   });
   const res = await pollAnalyzeTask(started.task_id);
   setProgress(`Phân tích xong (${res.summary.question_count} câu · ${res.summary.answered_count} đáp án). Kiểm tra bản xem trước bên dưới rồi bấm Xuất bản đề ngay.`, 100);
-  renderPreview(res);
+  renderPreview(res, selectedSubject);
 });
 
 // --- Step 2 Action: 1-Click Publish ---

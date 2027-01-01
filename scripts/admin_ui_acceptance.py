@@ -287,6 +287,7 @@ def main():
         assert evaluate("document.querySelectorAll('.preview-card').length === 1")
         # Edit inline answer from B -> C and publish in 1 click.
         call('select', '.preview-q-head select', 'C')
+        call('wait', '--fn', "!document.getElementById('quick-publish-btn').disabled")
         call('click', '#quick-publish-btn')
         call('wait', '--fn', "document.getElementById('quick-publish-feedback').textContent.includes('Đã xuất bản')")
         assert state['published']['questions'][0]['answer'] == 'C'
