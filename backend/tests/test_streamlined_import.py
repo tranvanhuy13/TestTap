@@ -759,7 +759,7 @@ class StreamlinedAdminApiTests(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         html = res.text
         self.assertIn(".preview-stem{display:block;", html)
-        self.assertIn(".preview-opts{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));", html)
+        self.assertIn(".preview-opts{display:grid;gap:10px;grid-template-columns:1fr;", html)
         self.assertIn("__testtapRenderKatex", html)
         self.assertIn("data:image/svg+xml;charset=utf-8,", html)
         self.assertIn("preview-ocr-warn", html)

@@ -221,14 +221,13 @@
 .exam-workspace.exam-workspace-compact{grid-template-columns:minmax(0,1fr) 280px;gap:36px}
 .exam-controls .question-grid{max-height:290px;overflow-y:auto;padding-right:4px}
 
-/* Structured question layout: dedicated stem block + 2x2 options grid */
-.question-pane h2,.review-question h2{display:block;width:100%;line-height:1.62;margin-bottom:14px;overflow-wrap:anywhere}
-.answer-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
-.answer-option{min-width:0;align-items:center;padding:13px 14px;border-radius:8px;height:100%}
+/* Structured question layout matching English exam form: 1 stem block + 1-column A-D options */
+.question-pane h2,.review-question h2{display:block;width:100%;line-height:1.58;margin-bottom:12px;overflow-wrap:anywhere}
+.answer-options{display:grid;grid-template-columns:1fr;gap:12px}
+.answer-option{min-width:0;align-items:center}
 .option-text{display:block;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;line-height:1.58;overflow-wrap:anywhere}
 .answer-option .katex{font-size:1.06em}
 .option-check,.answer-tag{flex-shrink:0}
-.review-workspace{grid-template-columns:200px minmax(0,1.08fr) minmax(0,.92fr)}
 
 /* Math/chemistry typography and academic figure rendering */
 .math-inline{display:inline-block;vertical-align:baseline;line-height:1.45;max-width:100%}
@@ -254,7 +253,4 @@
   .exam-workspace.exam-workspace-compact{display:flex;flex-direction:column;gap:22px}
   .exam-page-heading{flex-direction:column;align-items:flex-start}
   .exam-controls .question-grid{max-height:240px}
-}
-@media(max-width:560px){
-  .answer-options{grid-template-columns:1fr}
 }
