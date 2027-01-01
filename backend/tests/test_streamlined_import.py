@@ -117,6 +117,74 @@ class ExamBuilderUnitTests(unittest.TestCase):
         self.assertEqual(built["package"]["questions"][1]["passage_id"], "p1")
         self.assertIsNone(built["package"]["questions"][2]["passage_id"])
 
+    def test_supported_url_profiles_include_all_seven_subjects_and_bundled_math_aggregator(self):
+        profiles = supported_url_profiles()
+        by_id = {p["id"]: p for p in profiles}
+        for expected_id in (
+            "government-english-2024",
+            "government-math-2024",
+            "government-physics-2024",
+            "government-chemistry-2024",
+            "government-biology-2024",
+            "government-history-2024",
+            "government-geography-2024",
+            "toanmath-long-an-2025",
+        ):
+            self.assertIn(expected_id, by_id)
+
+        matched_math = match_url_to_profile(
+            "https://xaydungchinhsach.chinhphu.vn/thi-tot-nghiep-thpt-2024-de-thi-mon-toan-119240627171214608.htm"
+        )
+        self.assertEqual(matched_math["id"], "government-math-2024")
+        matched_toanmath = match_url_to_profile(
+            "https://toanmath.com/2025/05/de-thi-thu-tot-nghiep-thpt-nam-2025-mon-toan-so-gddt-long-an.html"
+        )
+        self.assertEqual(matched_toanmath["id"], "toanmath-long-an-2025")
+
+    def test_select_assets_keeps_math_physics_chemistry_and_embedded_pdf_while_dropping_unrelated_subjects(self):
+        math_bundle = {
+            "detected_metadata": {"exam_codes": ["102", "104"], "subjects": ["math", "literature"]},
+            "assets": [
+                {"role": "exam_page", "format_hint": "image", "section": "Đề thi tốt nghiệp THPT môn Toán năm 2024 (mã đề 102)", "label": "Trang 1", "url": "https://xdcs.cdnchinhphu.vn/m1.jpg", "order": 1},
+                {"role": "exam_page", "format_hint": "image", "section": "Đề thi tốt nghiệp THPT môn Toán năm 2024 (mã đề 104)", "label": "Trang 1", "url": "https://xdcs.cdnchinhphu.vn/m104.jpg", "order": 2},
+                {"role": "exam_page", "format_hint": "image", "section": "Đề thi môn Ngữ văn THPT 2024", "label": "Ngữ văn", "url": "https://xdcs.cdnchinhphu.vn/van.jpg", "order": 3},
+                {"role": "answer_table", "format_hint": "image", "section": "Đáp án môn Toán", "label": "Đáp án", "url": "https://xdcs.cdnchinhphu.vn/da-toan.jpg", "order": 4},
+            ],
+        }
+        exam_a, ans_a, code = select_exam_and_answer_assets(math_bundle, exam_code="102", target_subject="math")
+        self.assertEqual(code, "102")
+        self.assertEqual([a["url"] for a in exam_a], ["https://xdcs.cdnchinhphu.vn/m1.jpg"])
+        self.assertEqual([a["url"] for a in ans_a], ["https://xdcs.cdnchinhphu.vn/da-toan.jpg"])
+
+        bundled = {
+            "detected_metadata": {"exam_codes": ["0101"], "subjects": ["math"]},
+            "assets": [
+                {"role": "embedded_pdf", "format_hint": "pdf", "section": "", "label": "PDF.js embed", "url": "https://toanmath.com/wp-content/uploads/2025/05/de-toan.pdf", "order": 0},
+            ],
+        }
+        b_exam, b_ans, b_code = select_exam_and_answer_assets(bundled, target_subject="math")
+        self.assertEqual(b_code, "0101")
+        self.assertEqual(len(b_exam), 1)
+        self.assertEqual(b_ans, [])
+
+    def test_build_exam_package_preserves_subject_category_and_math_safe_options(self):
+        pages = [{
+            "page": 1,
+            "text": (
+                "Mã đề: 102\n"
+                "Câu 1. Cho điểm A. và chất B. trong không gian Oxyz. Giá trị đúng là:\n"
+                "A. 1 B. 2 C. 3 D. 4\n"
+            ),
+        }]
+        ans_pages = [{"page": 1, "text": "Mã đề: 102\n1: C"}]
+        built = build_exam_package(pages, ans_pages, subject="math", exam_code="102")
+        self.assertEqual(built["package"]["exam"]["subject"], "math")
+        self.assertEqual(built["package"]["exam"]["category"], "calculus")
+        self.assertIn("Toán", built["package"]["exam"]["title"])
+        self.assertIn("điểm A.", built["package"]["questions"][0]["stem"])
+        self.assertEqual(built["package"]["questions"][0]["answer"], "C")
+        self.assertEqual(built["summary"]["subject"], "math")
+
 
 class StreamlinedAdminApiTests(unittest.TestCase):
     def setUp(self):
@@ -269,6 +337,86 @@ class StreamlinedAdminApiTests(unittest.TestCase):
         self.assertEqual(pub.status_code, 201)
         exams = self.client.get("/api/exams").json()
         self.assertTrue(any(e["id"] == preview["package"]["exam"]["id"] for e in exams))
+
+    def test_supported_urls_exposes_multi_subject_metadata_and_chunked_math_bundled_xlsx_upload(self):
+        import io
+        import time
+        import zipfile
+
+        urls_res = self.client.get("/api/admin/crawl/supported-urls")
+        self.assertEqual(urls_res.status_code, 200)
+        items = urls_res.json()
+        subjects_present = {s for item in items for s in (item.get("subjects") or [])}
+        self.assertTrue({"english", "math", "physics", "chemistry", "biology", "history", "geography"}.issubset(subjects_present))
+        self.assertIn("toanmath-long-an-2025", {item["id"] for item in items})
+
+        # Upload a bundled Math PDF + XLSX answer key via chunked session with subject="math".
+        exam_pdf = make_pdf_bytes([
+            "Exam code: 305",
+            "Question 1. Given point A. Find 2 + 2.",
+            "A. 3 B. 4 C. 5 D. 6",
+        ])
+        xlsx_buf = io.BytesIO()
+        with zipfile.ZipFile(xlsx_buf, "w") as zf:
+            zf.writestr(
+                "xl/worksheets/sheet1.xml",
+                '<?xml version="1.0" encoding="UTF-8"?>'
+                '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'
+                '<row r="1"><c r="A1" t="inlineStr"><is><t>Câu</t></is></c><c r="B1" t="inlineStr"><is><t>Mã đề 305</t></is></c></row>'
+                '<row r="2"><c r="A2" t="inlineStr"><is><t>1</t></is></c><c r="B2" t="inlineStr"><is><t>B</t></is></c></row>'
+                "</sheetData></worksheet>",
+            )
+        xlsx_bytes = xlsx_buf.getvalue()
+
+        sess = self.client.post("/api/admin/crawl/analyze-sessions", json={}, headers=self.headers)
+        self.assertEqual(sess.status_code, 201)
+        sid = sess.json()["session_id"]
+        self.assertEqual(
+            self.client.post(
+                f"/api/admin/crawl/analyze-sessions/{sid}/chunks",
+                json={"role": "exam", "file_index": 0, "chunk_index": 0, "data": base64.b64encode(exam_pdf).decode()},
+                headers=self.headers,
+            ).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.post(
+                f"/api/admin/crawl/analyze-sessions/{sid}/chunks",
+                json={"role": "answer", "file_index": 0, "chunk_index": 0, "data": base64.b64encode(xlsx_bytes).decode()},
+                headers=self.headers,
+            ).status_code,
+            200,
+        )
+        started = self.client.post(
+            f"/api/admin/crawl/analyze-sessions/{sid}/start",
+            json={"title": "Đề Toán 305", "subject": "math", "exam_code": "305"},
+            headers=self.headers,
+        )
+        self.assertEqual(started.status_code, 202)
+        task_id = started.json()["task_id"]
+        state = None
+        for _ in range(60):
+            poll = self.client.get(f"/api/admin/crawl/analyze-tasks/{task_id}")
+            self.assertEqual(poll.status_code, 200)
+            state = poll.json()
+            if state["status"] in {"done", "failed"}:
+                break
+            time.sleep(0.05)
+        self.assertEqual(state["status"], "done", state)
+        pkg = state["result"]["package"]
+        self.assertEqual(pkg["exam"]["subject"], "math")
+        self.assertEqual(pkg["exam"]["category"], "calculus")
+        self.assertEqual(pkg["questions"][0]["answer"], "B")
+        self.assertIn("point A.", pkg["questions"][0]["stem"])
+
+        pub = self.client.post(
+            "/api/admin/crawl/publish",
+            json={"text": json.dumps(pkg), "confirmed_review": True},
+            headers=self.headers,
+        )
+        self.assertEqual(pub.status_code, 201)
+        math_exams = self.client.get("/api/exams", params={"subject": "math"}).json()
+        self.assertTrue(any(e["id"] == pkg["exam"]["id"] and e["subject"] == "math" for e in math_exams))
 
 
 if __name__ == "__main__":

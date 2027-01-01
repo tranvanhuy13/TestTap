@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, Link, useLocation } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, Search } from 'lucide-react'
 import { api, categoryLabel } from '../lib/api'
-import { examFormatLabel, subjectLabel, subjectTheme, subjectTopics } from '../lib/subjects'
+import { countExamsBySubject, examFormatLabel, resolveLibrarySubjects, subjectLabel, subjectTheme, subjectTopics } from '../lib/subjects'
 import { useResource } from '../lib/useResource'
 import { extractExamYear, filterAndSortLibraryExams, getCardDescription, selectPublicExams } from '../lib/library'
 import { DemoNote, EmptyState, ErrorState, ExamCard, Loading, PageHeading } from '../components/UI'
@@ -10,22 +10,27 @@ import { ExamDiscovery } from '../features/exam-discovery/ExamDiscovery'
 import { QuickPracticePanel } from '../components/QuickPracticePanel'
 import { recordRecent } from '../features/exam-discovery/api'
 import { useAuth } from '../lib/auth'
-import type { Exam } from '../types'
+import type { Exam, SubjectMeta } from '../types'
 
 const loadExams = (signal: AbortSignal) => api.exams(signal)
+const loadSubjects = (signal: AbortSignal): Promise<SubjectMeta[] | null> =>
+  api.subjects(signal).catch(() => null)
 
 export function Library() {
   const { data: exams, error, retry } = useResource(loadExams)
+  const { data: subjectMeta } = useResource(loadSubjects)
   const [search, setSearch] = useState(''), [subject, setSubject] = useState(''), [category, setCategory] = useState(''), [duration, setDuration] = useState('all'), [year, setYear] = useState(''), [sort, setSort] = useState('default')
   const [starting, setStarting] = useState(''), [startError, setStartError] = useState('')
   const navigate = useNavigate()
   const publicExams = selectPublicExams(exams ?? [])
-  const subjects = [...new Set(publicExams.map(exam => exam.subject ?? 'english'))]
+  const subjects = resolveLibrarySubjects(publicExams, subjectMeta)
+  const subjectCounts = countExamsBySubject(publicExams)
   const years = [...new Set(publicExams.map(extractExamYear).filter((value): value is string => Boolean(value)))].sort((a, b) => Number(b) - Number(a))
   const topicOptions = subject
     ? subjectTopics(subject)
     : [...new Set(publicExams.map(exam => exam.category))].map(id => ({ id, label: categoryLabel(id) }))
   const visible = filterAndSortLibraryExams(exams ?? [], { search, subject, category, duration, year, sort })
+  const subjectHasNoExams = Boolean(subject) && (subjectCounts[subject] ?? 0) === 0
 
   function chooseSubject(next: string) {
     setSubject(next)
@@ -43,20 +48,24 @@ export function Library() {
     <section id="all-exams" className="discovery-catalog" aria-labelledby="catalog-title"><div className="catalog-heading"><div><p className="eyebrow">CHỌN MỘT BÀI PHÙ HỢP</p><h2 id="catalog-title">Khám phá tất cả đề</h2></div><span className="muted">Đáp án và lời giải sau khi nộp</span></div>
       <div className="library-toolbar"><div className="search-field"><label className="sr-only" htmlFor="exam-search">Tìm bài luyện tập</label><Search size={19} aria-hidden="true" /><input id="exam-search" placeholder="Tìm tên đề, môn học hoặc chuyên đề…" value={search} onChange={event => setSearch(event.target.value)} />{search ? <button onClick={() => setSearch('')} aria-label="Xóa từ khóa tìm kiếm">×</button> : null}</div><label className="sort-field"><span className="sr-only">Sắp xếp</span><select value={sort} onChange={event => setSort(event.target.value)}><option value="default">Thứ tự thư viện</option><option value="shortest">Thời lượng ngắn nhất</option></select></label></div>
       <div className="subject-chips" role="group" aria-label="Chọn môn học">
-        <button type="button" className={`subject-chip${subject === '' ? ' is-active' : ''}`} aria-pressed={subject === ''} onClick={() => chooseSubject('')}>Tất cả môn</button>
-        {subjects.map(value => (
-          <button
-            type="button"
-            key={value}
-            data-subject={subjectTheme(value)}
-            className={`subject-chip${subject === value ? ' is-active' : ''}`}
-            aria-pressed={subject === value}
-            onClick={() => chooseSubject(value)}
-          >
-            <span className="subject-chip-dot" aria-hidden="true" />
-            {subjectLabel(value)}
-          </button>
-        ))}
+        <button type="button" className={`subject-chip${subject === '' ? ' is-active' : ''}`} aria-pressed={subject === ''} onClick={() => chooseSubject('')}>Tất cả môn{exams ? <span className="subject-chip-count">{publicExams.length}</span> : null}</button>
+        {subjects.map(value => {
+          const count = subjectCounts[value] ?? 0
+          return (
+            <button
+              type="button"
+              key={value}
+              data-subject={subjectTheme(value)}
+              className={`subject-chip${subject === value ? ' is-active' : ''}${exams && count === 0 ? ' is-empty' : ''}`}
+              aria-pressed={subject === value}
+              onClick={() => chooseSubject(value)}
+            >
+              <span className="subject-chip-dot" aria-hidden="true" />
+              {subjectLabel(value)}
+              {exams ? <span className="subject-chip-count">{count}</span> : null}
+            </button>
+          )
+        })}
       </div>
       {topicOptions.length ? (
         <div className="catalog-categories" role="group" aria-label="Chuyên đề và dạng bài">
@@ -72,7 +81,7 @@ export function Library() {
       </div>
       <div className="list-caption" aria-live="polite"><p>{exams ? <><strong>{visible.length}</strong> bài luyện tập{subject ? ` · ${subjectLabel(subject)}` : ''}{category ? ` · ${categoryLabel(category)}` : ''}{year ? ` · Năm ${year}` : ''}</> : error ? 'Chưa tải được danh sách đề' : 'Đang tải danh sách đề…'}</p></div>
       {startError ? <p className="inline-error" role="alert">{startError}</p> : null}
-      {error ? <ErrorState message={error} retry={retry} /> : !exams ? <Loading /> : !visible.length ? <EmptyState title="Chưa tìm thấy bài phù hợp" description="Thử từ khóa khác hoặc xóa bộ lọc để xem tất cả bài." action={<button className="button button-primary" onClick={reset}>Xóa bộ lọc</button>} /> : <div className="exam-grid">{visible.map(exam => <ExamCard key={exam.id} exam={exam} onStart={start} busy={Boolean(starting)} />)}</div>}
+      {error ? <ErrorState message={error} retry={retry} /> : !exams ? <Loading /> : !visible.length ? <EmptyState title={subjectHasNoExams ? `Chưa có đề ${subjectLabel(subject)} được xuất bản` : 'Chưa tìm thấy bài phù hợp'} description={subjectHasNoExams ? `Thư viện đã sẵn sàng hỗ trợ môn ${subjectLabel(subject)} (công thức Toán/Lý/Hóa và chấm điểm chuẩn). Quản trị viên có thể nhập & xuất bản đề mới từ mục Crawl dữ liệu.` : 'Thử từ khóa khác hoặc xóa bộ lọc để xem tất cả bài.'} action={<button className="button button-primary" onClick={reset}>{subjectHasNoExams ? 'Xem tất cả môn' : 'Xóa bộ lọc'}</button>} /> : <div className="exam-grid">{visible.map(exam => <ExamCard key={exam.id} exam={exam} onStart={start} busy={Boolean(starting)} />)}</div>}
       <DemoNote /></section></div></main>
 }
 export function ExamDetail({ id }: { id: string }) {

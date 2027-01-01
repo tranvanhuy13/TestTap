@@ -5,6 +5,7 @@
   "source_role": "official_news",
   "trust_tier": "official_news",
   "adapter": "chinhphu_article_v2",
+  "subjects": ["english"],
   "allowed_hosts": ["xaydungchinhsach.chinhphu.vn", "xdcs.cdnchinhphu.vn"],
   "seed_urls": ["https://xaydungchinhsach.chinhphu.vn/thi-tot-nghiep-thpt-2026-de-thi-tieng-anh-va-goi-y-dap-an-119260612132828853.htm"],
   "url_patterns": ["\\.htm$"],

@@ -30,7 +30,8 @@ button.secondary:hover:not(:disabled){background:#eef5f1}
 .mode-tab[aria-selected="true"]{background:#0b6b50;color:#fff;border-color:#0b6b50}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));align-items:end}
 .meta-grid{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
-.meta-grid label,.grid label{margin:0 0 6px}
+.url-action-grid{display:grid;gap:14px;grid-template-columns:2fr 1fr auto;align-items:end}
+.meta-grid label,.grid label,.url-action-grid label{margin:0 0 6px}
 .split-upload{display:grid;gap:14px;grid-template-columns:1fr 1fr}
 .drop-box{border:1.5px dashed #b9ccc2;border-radius:12px;padding:16px;background:#fafcfb}
 .drop-box h3{margin:0 0 4px;font-size:15px;color:#0b6b50}
@@ -60,7 +61,7 @@ dialog::backdrop{background:rgba(16,32,24,.35)}
 @media(max-width:720px){
   header{flex-wrap:wrap;padding:12px 16px}
   main{padding:0 14px 48px}
-  .split-upload,.meta-grid{grid-template-columns:1fr}
+  .split-upload,.meta-grid,.url-action-grid{grid-template-columns:1fr}
   .preview-opts{grid-template-columns:1fr}
   .preview-q-head{flex-direction:column}
 }
@@ -104,18 +105,36 @@ dialog::backdrop{background:rgba(16,32,24,.35)}
 
       <!-- TAB 1: URL CHÍNH THỐNG -->
       <div id="quick-url-panel">
-        <label for="quick-url-preset">Trang web chính thống hỗ trợ crawl tự động</label>
-        <select id="quick-url-preset"></select>
+        <div class="meta-grid">
+          <div>
+            <label for="quick-url-subject">Lọc nguồn theo môn học</label>
+            <select id="quick-url-subject">
+              <option value="">Tất cả môn học</option>
+              <option value="english">Tiếng Anh</option>
+              <option value="math">Toán</option>
+              <option value="physics">Vật lý</option>
+              <option value="chemistry">Hóa học</option>
+              <option value="biology">Sinh học</option>
+              <option value="history">Lịch sử</option>
+              <option value="geography">Địa lý</option>
+            </select>
+          </div>
+          <div>
+            <label for="quick-url-preset">Trang web hỗ trợ crawl tự động</label>
+            <select id="quick-url-preset"></select>
+          </div>
+        </div>
         <p class="muted" id="quick-url-hosts" style="margin:6px 0 10px;font-size:12.5px"></p>
+        <p class="muted" id="quick-url-notes" hidden style="margin:0 0 10px;font-size:12.5px"></p>
 
-        <div class="grid" style="grid-template-columns:2fr 1fr auto;align-items:end">
+        <div class="url-action-grid">
           <div>
             <label for="quick-url">Đường dẫn bài viết đề thi</label>
             <input id="quick-url" type="url" placeholder="Chọn ở danh sách trên hoặc dán URL trang hỗ trợ...">
           </div>
           <div>
             <label for="quick-url-code">Mã đề (tuỳ chọn)</label>
-            <input id="quick-url-code" type="text" maxlength="32" placeholder="Tự nhận diện (vd: MH-2025)">
+            <input id="quick-url-code" type="text" maxlength="32" placeholder="Tự nhận diện (vd: 102, 213, 401)">
           </div>
           <div>
             <button type="button" id="quick-url-submit" disabled>Phân tích &amp; Xem trước</button>
@@ -148,6 +167,9 @@ dialog::backdrop{background:rgba(16,32,24,.35)}
               <option value="math">Toán (50 câu · 90 phút)</option>
               <option value="physics">Vật lý (40 câu · 50 phút)</option>
               <option value="chemistry">Hóa học (40 câu · 50 phút)</option>
+              <option value="biology">Sinh học (40 câu · 50 phút)</option>
+              <option value="history">Lịch sử (40 câu · 50 phút)</option>
+              <option value="geography">Địa lý (40 câu · 50 phút)</option>
             </select>
           </div>
           <div>
@@ -192,6 +214,9 @@ dialog::backdrop{background:rgba(16,32,24,.35)}
             <option value="math">Toán</option>
             <option value="physics">Vật lý</option>
             <option value="chemistry">Hóa học</option>
+            <option value="biology">Sinh học</option>
+            <option value="history">Lịch sử</option>
+            <option value="geography">Địa lý</option>
           </select>
         </div>
         <div>
@@ -224,12 +249,42 @@ dialog::backdrop{background:rgba(16,32,24,.35)}
 const el = id => document.getElementById(id);
 const CHUNK_BYTES = 500 * 1024;
 const SUBJECT_DEFAULTS = {
-  english: { label: 'Tiếng Anh', minutes: 60 },
-  math: { label: 'Toán', minutes: 90 },
-  physics: { label: 'Vật lý', minutes: 50 },
-  chemistry: { label: 'Hóa học', minutes: 50 },
+  english: { label: 'Tiếng Anh', minutes: 60, defaultCategory: 'reading' },
+  math: { label: 'Toán', minutes: 90, defaultCategory: 'calculus' },
+  physics: { label: 'Vật lý', minutes: 50, defaultCategory: 'mechanics' },
+  chemistry: { label: 'Hóa học', minutes: 50, defaultCategory: 'organic' },
+  biology: { label: 'Sinh học', minutes: 50, defaultCategory: 'general' },
+  history: { label: 'Lịch sử', minutes: 50, defaultCategory: 'general' },
+  geography: { label: 'Địa lý', minutes: 50, defaultCategory: 'general' },
 };
 let supportedSources = [], authorized = false, busy = false, previewPkg = null;
+
+function sourceSubjects(item) {
+  if (Array.isArray(item.subjects) && item.subjects.length) return item.subjects;
+  if (item.exam_spec && item.exam_spec.subject) return [item.exam_spec.subject];
+  return ['english'];
+}
+
+function renderUrlPresets() {
+  const filterSubj = el('quick-url-subject').value;
+  const filtered = filterSubj
+    ? supportedSources.filter(s => sourceSubjects(s).includes(filterSubj))
+    : supportedSources;
+  const current = el('quick-url-preset').value;
+  el('quick-url-preset').replaceChildren(
+    new Option(filtered.length ? '-- Chọn đề/trang hỗ trợ --' : '-- Chưa có nguồn cho môn này --', ''),
+    ...filtered.map(s => {
+      const subjs = sourceSubjects(s).map(code => SUBJECT_DEFAULTS[code]?.label || code).join(', ');
+      return new Option(`[${subjs}] ${s.name}`, s.id);
+    })
+  );
+  if (filtered.some(s => s.id === current)) {
+    el('quick-url-preset').value = current;
+  } else {
+    el('quick-url-notes').hidden = true;
+    el('quick-url-notes').textContent = '';
+  }
+}
 
 el('account-open').onclick = () => el('account-dialog').showModal();
 
@@ -362,11 +417,22 @@ function validateQuickUrl() {
   }
 }
 el('quick-url').oninput = validateQuickUrl;
+el('quick-url-subject').onchange = () => {
+  renderUrlPresets();
+};
 el('quick-url-preset').onchange = () => {
   const item = supportedSources.find(s => s.id === el('quick-url-preset').value);
   if (item && item.seed_urls && item.seed_urls[0]) {
     el('quick-url').value = item.seed_urls[0];
     validateQuickUrl();
+  }
+  const notesEl = el('quick-url-notes');
+  if (item && item.notes) {
+    notesEl.textContent = item.notes;
+    notesEl.hidden = false;
+  } else {
+    notesEl.hidden = true;
+    notesEl.textContent = '';
   }
 };
 
@@ -525,8 +591,15 @@ function renderPreview(result, preferredSubject) {
 
 function syncPreviewJson() {
   if (!previewPkg) return;
+  const prevSubject = previewPkg.exam.subject || 'english';
+  const nextSubject = el('preview-subject').value || prevSubject;
   previewPkg.exam.title = el('preview-title').value.trim() || previewPkg.exam.title;
-  previewPkg.exam.subject = el('preview-subject').value || previewPkg.exam.subject || 'english';
+  previewPkg.exam.subject = nextSubject;
+  if (nextSubject !== prevSubject && SUBJECT_DEFAULTS[nextSubject]) {
+    previewPkg.exam.category = SUBJECT_DEFAULTS[nextSubject].defaultCategory;
+    const firstPill = el('preview-pills').firstElementChild;
+    if (firstPill) firstPill.textContent = SUBJECT_DEFAULTS[nextSubject].label;
+  }
   previewPkg.exam.exam_code = el('preview-code').value.trim() || previewPkg.exam.exam_code;
   const mins = Math.max(1, Number(el('preview-minutes').value) || 50);
   previewPkg.exam.duration_seconds = mins * 60;
@@ -540,15 +613,19 @@ el('preview-minutes').oninput = syncPreviewJson;
 // --- Step 1 Actions (Async + Chunked to bypass Vercel/Caddy timeout & 1MB limits) ---
 el('quick-url-submit').onclick = () => act(el('quick-url-submit'), async () => {
   if (!validateQuickUrl()) return;
+  const preset = supportedSources.find(s => s.id === el('quick-url-preset').value);
+  const presetSubjs = preset ? sourceSubjects(preset) : [];
+  const chosenSubject = el('quick-url-subject').value || (presetSubjs.length === 1 ? presetSubjs[0] : '');
   setProgress('Đang khởi tạo tác vụ crawl trang chính thống…', 5);
   const started = await api('analyze-url', {
     url: el('quick-url').value.trim(),
+    subject: chosenSubject,
     exam_code: el('quick-url-code').value.trim(),
     async_mode: true,
   });
   const res = started.task_id ? await pollAnalyzeTask(started.task_id) : started;
   setProgress(`Phân tích xong (${res.summary.question_count} câu · ${res.summary.answered_count} đáp án). Kiểm tra bản xem trước bên dưới rồi bấm Xuất bản đề ngay.`, 100);
-  renderPreview(res);
+  renderPreview(res, chosenSubject);
 });
 
 el('quick-img-submit').onclick = () => act(el('quick-img-submit'), async () => {
@@ -568,6 +645,7 @@ el('quick-img-submit').onclick = () => act(el('quick-img-submit'), async () => {
   setProgress('Đang chạy OCR & phân tích sang JSON…', 38);
   const started = await api(`analyze-sessions/${session.session_id}/start`, {
     title: el('quick-img-title').value.trim(),
+    subject: selectedSubject,
     exam_code: el('quick-img-code').value.trim(),
     duration_seconds: mins,
   });
@@ -598,13 +676,11 @@ async function loadWorkspace() {
   el('admin-session').hidden = false;
   el('auth-action').hidden = true;
   el('reload').hidden = true;
-  el('quick-url-preset').replaceChildren(
-    new Option('-- Chọn đề/trang chính thống --', ''),
-    ...supportedSources.map(s => new Option(s.name, s.id))
-  );
+  el('quick-url-subject').value = '';
+  renderUrlPresets();
   const hosts = [...allowedUrlHosts()];
   el('quick-url-hosts').textContent = hosts.length
-    ? `Chỉ nhận đường dẫn HTTPS thuộc: ${hosts.join(', ')}`
+    ? `Hỗ trợ crawl URL HTTPS thuộc: ${hosts.join(', ')}`
     : 'Chưa có trang web chính thống nào hỗ trợ crawl trực tiếp.';
   validateQuickUrl();
   validateQuickImages();

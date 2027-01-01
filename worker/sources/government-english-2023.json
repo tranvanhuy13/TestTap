@@ -6,6 +6,7 @@
   "trust_tier": "official_news",
   "adapter": "article-401-v1",
   "domain_adapter": "chinhphu_article_v2",
+  "subjects": ["english"],
   "allowed_hosts": ["xaydungchinhsach.chinhphu.vn", "xdcs.cdnchinhphu.vn"],
   "seed_urls": ["https://xaydungchinhsach.chinhphu.vn/thi-tot-nghiep-thpt-nam-2023-de-thi-mon-tieng-anh-va-goi-y-loi-giai-119230629185515019.htm"],
   "url_patterns": ["\\.htm$"],
