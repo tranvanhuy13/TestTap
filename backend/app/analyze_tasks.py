@@ -91,12 +91,18 @@ class AnalyzeStore:
             path = self._task_path(task_id)
         except ValueError:
             return None
-        if not path.exists():
-            return None
-        try:
-            return json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return None
+        for attempt in range(5):
+            if not path.exists():
+                return None
+            try:
+                return json.loads(path.read_text(encoding="utf-8"))
+            except PermissionError:
+                if attempt == 4:
+                    return None
+                time.sleep(0.01)
+            except (OSError, ValueError):
+                return None
+        return None
 
     def _spawn(self, task_id: str, initial_stage: str, runner: Callable[[Callable[[str, int], None]], dict]) -> dict:
         self._prune_expired()

@@ -41,6 +41,9 @@ button.secondary:hover:not(:disabled){background:#eef5f1}
 .warn-banner{color:#7c4a03;background:#fff8e6;border:1px solid #f2d493;border-radius:10px;padding:10px 14px;font-size:13px;margin:10px 0}
 .summary-bar{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 14px}
 .pill{background:#edf6f1;color:#0b5d45;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
+.pill.warn{background:#fff8e6;color:#7c4a03;border:1px solid #f2d493}
+.cap-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:10px;font-size:12.5px;font-weight:600;margin:0 0 14px;background:#eef6f1;color:#0b5d45;border:1px solid #cde2d6}
+.cap-badge.local{background:#f4f6f5;color:#415249;border-color:#d7e0db}
 .progress-wrap{margin-top:12px}
 .progress-track{height:8px;background:#e5ece8;border-radius:999px;overflow:hidden;margin-top:6px}
 .progress-fill{height:100%;background:#0b6b50;width:0%;transition:width .25s ease}
@@ -114,8 +117,9 @@ dialog::backdrop{background:rgba(16,32,24,.35)}
       <h2>Bước 1 · Chọn nguồn đề thi</h2>
       <div class="mode-tabs" role="tablist" aria-label="Cách nhập đề">
         <button type="button" role="tab" id="tab-url" class="mode-tab" aria-selected="true">Từ đường dẫn chính thống</button>
-        <button type="button" role="tab" id="tab-images" class="mode-tab" aria-selected="false">Tải ảnh / PDF đề &amp; đáp án</button>
+        <button type="button" role="tab" id="tab-images" class="mode-tab" aria-selected="false">Tải DOCX / PDF / ảnh đề &amp; đáp án</button>
       </div>
+      <div id="crawl-capability-badge" class="cap-badge local" hidden></div>
 
       <!-- TAB 1: URL CHÍNH THỐNG -->
       <div id="quick-url-panel">
@@ -157,20 +161,20 @@ dialog::backdrop{background:rgba(16,32,24,.35)}
         <p id="quick-url-error" class="hint-error" hidden role="alert"></p>
       </div>
 
-      <!-- TAB 2: TẢI ẢNH / PDF ĐỀ & ĐÁP ÁN TÁCH RIÊNG (HỖ TRỢ ĐA MÔN TRƯỚC 2025) -->
+      <!-- TAB 2: TẢI DOCX / PDF / ẢNH ĐỀ & ĐÁP ÁN TÁCH RIÊNG (HỖ TRỢ ĐA MÔN TRƯỚC 2025) -->
       <div id="quick-images-panel" hidden>
         <div class="split-upload">
           <div class="drop-box">
-            <h3>1. Ảnh chụp hoặc PDF đề thi (bắt buộc)</h3>
-            <p>Chọn 1 hoặc nhiều ảnh (PNG/JPEG/WebP) theo đúng thứ tự trang, hoặc file PDF đề (kể cả PDF gộp đề–đáp án).</p>
-            <label for="quick-exam-files">Chọn ảnh / PDF đề thi</label>
-            <input id="quick-exam-files" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple>
+            <h3>1. File Word (.docx), PDF hoặc ảnh đề thi (bắt buộc)</h3>
+            <p>Ưu tiên file <strong>.docx</strong> (0 RPD, giữ nguyên công thức Toán/Lý/Hóa &amp; hình nhúng) hoặc PDF rõ chữ; hỗ trợ ảnh chụp PNG/JPEG/WebP theo thứ tự trang.</p>
+            <label for="quick-exam-files">Chọn DOCX / PDF / ảnh đề thi</label>
+            <input id="quick-exam-files" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf,image/png,image/jpeg,image/webp" multiple>
           </div>
           <div class="drop-box">
-            <h3>2. Ảnh / PDF / XLSX bảng đáp án (tách riêng)</h3>
-            <p>Chọn ảnh chụp bảng đáp án, file PDF hoặc bảng tính XLSX đáp án nhiều mã đề để hệ thống tự ghép.</p>
-            <label for="quick-answer-files">Chọn ảnh / PDF / XLSX đáp án</label>
-            <input id="quick-answer-files" type="file" accept="image/png,image/jpeg,image/webp,application/pdf,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple>
+            <h3>2. File DOCX / XLSX / PDF / ảnh bảng đáp án (tách riêng)</h3>
+            <p>Chọn file Word (.docx), bảng tính XLSX nhiều mã đề, PDF hoặc ảnh chụp bảng đáp án để hệ thống tự ghép.</p>
+            <label for="quick-answer-files">Chọn DOCX / XLSX / PDF / ảnh đáp án</label>
+            <input id="quick-answer-files" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf,image/png,image/jpeg,image/webp" multiple>
           </div>
         </div>
         <div class="meta-grid" style="margin-top:14px">
@@ -515,8 +519,10 @@ function prettyLatex(expr) {
     .replace(/\\pi\b/g, 'π').replace(/\\alpha\b/g, 'α').replace(/\\beta\b/g, 'β').replace(/\\omega\b/g, 'ω')
     .replace(/\\Delta\b/g, 'Δ').replace(/\\varphi\b/g, 'φ').replace(/\\lambda\b/g, 'λ').replace(/\\mu\b/g, 'μ')
     .replace(/\\to\b|\\rightarrow\b/g, '→').replace(/\\Leftrightarrow\b/g, '⇔').replace(/\\Rightarrow\b/g, '⇒')
-    .replace(/\\int\b/g, '∫').replace(/\\sum\b/g, '∑').replace(/\\lim\b/g, 'lim')
+    .replace(/\\int(?![A-Za-z])/g, '∫').replace(/\\sum(?![A-Za-z])/g, '∑').replace(/\\lim(?![A-Za-z])/g, 'lim')
     .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '($1)/($2)')
+    .replace(/\^\{([^{}]+)\}/g, '^($1)')
+    .replace(/_\{([^{}]+)\}/g, '_($1)')
     .replace(/\\sqrt\{([^{}]+)\}/g, '√($1)')
     .replace(/\\ce\{([^{}]+)\}/g, '$1')
     .replace(/\\,|\\;|\\!/g, ' ');
@@ -549,29 +555,54 @@ function assetSrc(asset) {
   return '';
 }
 
+function questionNumber(q, idx) {
+  const m = String((q && q.id) || '').match(/^q(\d+)$/i);
+  return m ? m[1] : String(idx + 1);
+}
+
+function extractorLabel(summary) {
+  const ext = (summary && summary.extractor) || '';
+  const calls = Number((summary && summary.vision_api_calls) || 0);
+  if (ext === 'gemini_vision') {
+    const model = summary.vision_model ? ` (${summary.vision_model})` : '';
+    return `Gemini Vision${model} · ${calls} RPD`;
+  }
+  if (ext === 'docx_direct') return 'DOCX trực tiếp · 0 RPD';
+  if (ext === 'pdf_text_direct') return 'PDF text · 0 RPD';
+  if (ext === 'tesseract_ocr') return 'Tesseract OCR · 0 RPD';
+  return '';
+}
+
 function updateSummaryPills(result) {
   if (!previewPkg) return;
   const s = (result && result.summary) || {};
   const subjLabel = SUBJECT_DEFAULTS[previewPkg.exam.subject]?.label || previewPkg.exam.subject || 'Tiếng Anh';
   const figCount = (previewPkg.assets || []).length;
   const pills = [
-    subjLabel,
-    `${previewPkg.questions.length} câu hỏi`,
-    `Đã ghép ${s.answered_count ?? previewPkg.questions.length}/${previewPkg.questions.length} đáp án`,
-    `${figCount} hình minh họa`,
-    `${Math.round((previewPkg.exam.duration_seconds || 3000) / 60)} phút`,
+    { text: subjLabel, warn: false },
+    { text: `${previewPkg.questions.length} câu hỏi`, warn: false },
+    { text: `Đã ghép ${s.answered_count ?? previewPkg.questions.length}/${previewPkg.questions.length} đáp án`, warn: false },
+    { text: `${figCount} hình minh họa`, warn: false },
+    { text: `${Math.round((previewPkg.exam.duration_seconds || 3000) / 60)} phút`, warn: false },
   ];
+  const extText = extractorLabel(s);
+  if (extText) {
+    pills.push({ text: extText, warn: false });
+  }
+  if (Array.isArray(s.missing_numbers) && s.missing_numbers.length) {
+    pills.push({ text: `Thiếu ${s.missing_numbers.length} số câu`, warn: true });
+  }
   if (previewPkg.exam.content_format === 'rich_v1') {
-    pills.push('Công thức Toán/Lý/Hóa (KaTeX)');
+    pills.push({ text: 'Công thức Toán/Lý/Hóa (KaTeX)', warn: false });
   }
   if ((previewPkg.passages || []).length) {
-    pills.push(`${previewPkg.passages.length} đoạn đọc`);
+    pills.push({ text: `${previewPkg.passages.length} đoạn đọc`, warn: false });
   }
   el('preview-pills').replaceChildren(
-    ...pills.map(text => {
+    ...pills.map(item => {
       const span = document.createElement('span');
-      span.className = 'pill';
-      span.textContent = text;
+      span.className = item.warn ? 'pill warn' : 'pill';
+      span.textContent = item.text;
       return span;
     })
   );
@@ -622,6 +653,7 @@ function renderPreview(result, preferredSubject) {
   qWrap.append(qh);
 
   previewPkg.questions.forEach((q, idx) => {
+    const qNum = questionNumber(q, idx);
     const card = document.createElement('div');
     card.className = 'preview-card';
     const head = document.createElement('div');
@@ -629,11 +661,11 @@ function renderPreview(result, preferredSubject) {
     const title = document.createElement('strong');
     const renderTitle = () => {
       title.replaceChildren();
-      title.append(document.createTextNode(`Câu ${idx + 1}${q.passage_id ? ` (${q.passage_id.toUpperCase()})` : ''}: `));
+      title.append(document.createTextNode(`Câu ${qNum}${q.passage_id ? ` (${q.passage_id.toUpperCase()})` : ''}: `));
       appendRichText(title, q.stem);
     };
     const sel = document.createElement('select');
-    sel.setAttribute('aria-label', `Đáp án câu ${idx + 1}`);
+    sel.setAttribute('aria-label', `Đáp án câu ${qNum}`);
     for (const c of ['A', 'B', 'C', 'D']) {
       sel.append(new Option(`Đáp án: ${c}`, c, false, q.answer === c));
     }
@@ -654,7 +686,7 @@ function renderPreview(result, preferredSubject) {
           if (src) {
             const img = document.createElement('img');
             img.src = src;
-            img.alt = asset.alt || `Hình minh họa Câu ${idx + 1}`;
+            img.alt = asset.alt || `Hình minh họa Câu ${qNum}`;
             img.loading = 'lazy';
             item.append(img);
           }
@@ -737,12 +769,12 @@ function renderPreview(result, preferredSubject) {
         const buf = new Uint8Array(await file.arrayBuffer());
         const mime = file.type || (file.name.toLowerCase().endsWith('.svg') ? 'image/svg+xml' : 'image/png');
         const uploaded = await api('assets', {
-          id: `fig_q${idx + 1}_${Date.now().toString(36)}`,
+          id: `fig_q${qNum}_${Date.now().toString(36)}`,
           kind: 'figure',
           mime,
           data_base64: bytesToBase64(buf),
-          alt: `Hình minh họa Câu ${idx + 1}`,
-          caption: `Hình minh họa Câu ${idx + 1}`,
+          alt: `Hình minh họa Câu ${qNum}`,
+          caption: `Hình minh họa Câu ${qNum}`,
         });
         previewPkg.schema_version = '0.2.0';
         if (!Array.isArray(previewPkg.assets)) previewPkg.assets = [];
@@ -896,6 +928,20 @@ async function loadWorkspace() {
   el('reload').hidden = true;
   supportedSources = await api('supported-urls');
   if (!Array.isArray(supportedSources)) supportedSources = [];
+  const caps = await api('capabilities').catch(() => null);
+  const capEl = el('crawl-capability-badge');
+  if (caps && typeof caps === 'object' && !Array.isArray(caps) && typeof caps.vision_ai_enabled === 'boolean') {
+    capEl.hidden = false;
+    if (caps.vision_ai_enabled) {
+      capEl.className = 'cap-badge';
+      capEl.textContent = `Gemini Vision AI đang bật (${caps.vision_model || 'gemini-2.5-flash'}) · DOCX/PDF text dùng 0 RPD, ảnh chụp & đề Toán/Lý/Hóa dùng ~1–2 RPD/đề.`;
+    } else {
+      capEl.className = 'cap-badge local';
+      capEl.textContent = 'Chế độ nội bộ (0 RPD): DOCX trực tiếp · PDF text · Tesseract OCR (chưa bật GEMINI_API_KEY).';
+    }
+  } else {
+    capEl.hidden = true;
+  }
   authorized = true;
   el('workspace').hidden = false;
   el('admin-session').hidden = false;

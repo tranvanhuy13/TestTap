@@ -557,6 +557,93 @@ class StreamlinedAdminApiTests(unittest.TestCase):
         self.assertTrue(found["hasFigures"])
         self.assertEqual(found["contentFormat"], "rich_v1")
 
+    def test_capabilities_endpoint_requires_admin_and_never_leaks_api_key(self):
+        unauth = TestClient(self.app)
+        self.addCleanup(unauth.close)
+        self.assertEqual(unauth.get("/api/admin/crawl/capabilities").status_code, 401)
+
+        with patch.dict(os.environ, {"GEMINI_API_KEY": ""}, clear=False):
+            res_off = self.client.get("/api/admin/crawl/capabilities")
+            self.assertEqual(res_off.status_code, 200)
+            body_off = res_off.json()
+            self.assertFalse(body_off["vision_ai_enabled"])
+            self.assertTrue(body_off["docx_supported"])
+            self.assertTrue(body_off["xlsx_supported"])
+
+        secret = "synthetic-do-not-leak-gemini-key-999"
+        with patch.dict(os.environ, {"GEMINI_API_KEY": secret, "GEMINI_OCR_MODEL": "gemini-2.5-flash"}, clear=False):
+            res_on = self.client.get("/api/admin/crawl/capabilities")
+            self.assertEqual(res_on.status_code, 200)
+            self.assertNotIn(secret, res_on.text)
+            body_on = res_on.json()
+            self.assertTrue(body_on["vision_ai_enabled"])
+            self.assertEqual(body_on["vision_model"], "gemini-2.5-flash")
+
+    def test_chunked_docx_upload_materializes_embedded_figure_and_publishes_with_real_question_numbers(self):
+        import time
+        from worker.tests.test_layered_import import make_synthetic_docx
+
+        docx_exam = make_synthetic_docx(include_image=True)
+        docx_ans = make_synthetic_docx(answers_only=True)
+
+        sess = self.client.post("/api/admin/crawl/analyze-sessions", json={}, headers=self.headers)
+        self.assertEqual(sess.status_code, 201)
+        sid = sess.json()["session_id"]
+        self.assertEqual(
+            self.client.post(
+                f"/api/admin/crawl/analyze-sessions/{sid}/chunks",
+                json={"role": "exam", "file_index": 0, "chunk_index": 0, "data": base64.b64encode(docx_exam).decode()},
+                headers=self.headers,
+            ).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.post(
+                f"/api/admin/crawl/analyze-sessions/{sid}/chunks",
+                json={"role": "answer", "file_index": 0, "chunk_index": 0, "data": base64.b64encode(docx_ans).decode()},
+                headers=self.headers,
+            ).status_code,
+            200,
+        )
+        started = self.client.post(
+            f"/api/admin/crawl/analyze-sessions/{sid}/start",
+            json={"title": "Đề Toán DOCX 102", "subject": "math", "exam_code": "102"},
+            headers=self.headers,
+        )
+        self.assertEqual(started.status_code, 202)
+        task_id = started.json()["task_id"]
+        state = None
+        for _ in range(60):
+            poll = self.client.get(f"/api/admin/crawl/analyze-tasks/{task_id}")
+            self.assertEqual(poll.status_code, 200)
+            state = poll.json()
+            if state["status"] in {"done", "failed"}:
+                break
+            time.sleep(0.05)
+        self.assertEqual(state["status"], "done", state)
+        preview = state["result"]
+        self.assertEqual(preview["summary"]["extractor"], "docx_direct")
+        self.assertEqual(preview["summary"]["vision_api_calls"], 0)
+        self.assertEqual(preview["summary"]["missing_numbers"], list(range(1, 11)))
+        pkg = preview["package"]
+        self.assertEqual([q["id"] for q in pkg["questions"]], ["q11", "q12"])
+        self.assertEqual([q["answer"] for q in pkg["questions"]], ["B", "C"])
+        # Embedded DOCX figure must be materialized to /api/assets/{sha256} (no inline base64).
+        self.assertEqual(len(pkg.get("assets") or []), 1)
+        self.assertTrue(pkg["assets"][0]["url"].startswith("/api/assets/"))
+        self.assertNotIn("data_base64", pkg["assets"][0])
+
+        pub = self.client.post(
+            "/api/admin/crawl/publish",
+            json={"text": json.dumps(pkg), "confirmed_review": True},
+            headers=self.headers,
+        )
+        self.assertEqual(pub.status_code, 201)
+        math_exams = self.client.get("/api/exams", params={"subject": "math"}).json()
+        found = next(e for e in math_exams if e["id"] == pkg["exam"]["id"])
+        self.assertTrue(found["hasFigures"])
+        self.assertEqual(found["contentFormat"], "rich_v1")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -16,6 +16,14 @@ from pypdf import PdfReader
 
 from .adapters import load_profiles, probe_source, resolve_adapter_name, validate_source_url
 from .crawler import Crawler
+from .docx_parser import is_docx_bytes, parse_docx_bytes
+from .gemini_vision import (
+    GeminiQuotaError,
+    GeminiVisionError,
+    extract_answers_with_gemini,
+    extract_exam_with_gemini,
+    is_gemini_configured,
+)
 from .ocr import MAX_BYTES, MAX_FILES, MAX_PAGES, MAX_TOTAL, engine, images, recognize, recognize_with_layout, signature
 from .parser import CODE, extract_answers_for_code, split_bundled_pages
 from .xlsx_answers import parse_xlsx_answers
@@ -74,6 +82,7 @@ FIGURE_CUE_RE = re.compile(
     r"như\s*hình|như\s*bảng|như\s*đồ\s*thị|như\s*sơ\s*đồ|như\s*sau\s*:)"
 )
 SET_SYMBOL_MAP = {"R": r"\mathbb{R}", "Z": r"\mathbb{Z}", "N": r"\mathbb{N}", "Q": r"\mathbb{Q}", "C": r"\mathbb{C}"}
+BROKEN_MATH_FONT_RE = re.compile(r"[\uf000-\uf8ff\ufffd]")
 
 ProgressCallback = Callable[[str, int], None]
 
@@ -491,52 +500,7 @@ def _trim_whitespace(img: Image.Image, pad: int = 12) -> Image.Image:
     return rgb.crop((x0, y0, x1, y1))
 
 
-def _crop_question_figure(page_info: dict, q_num: int, page_q_nums: list[int]) -> dict | None:
-    """Crop the visual region for question q_num from its source page image using TSV line boxes or proportional slicing."""
-    img = page_info.get("image")
-    if img is None:
-        return None
-    w, h = img.size
-    if w < 80 or h < 80:
-        return None
-
-    lines = page_info.get("lines") or []
-    q_line_re = re.compile(r"(?i)^\s*[.•·\-*]?\s*(?:Câu|Question)\s+(\d+)\s*[.:]?")
-    footer_re = re.compile(r"(?i)^(?:Trang\s+\d+\s*/\s*\d+|[-=_*]{4,}|HẾT\b|THE\s+END\b)")
-
-    y_top: int | None = None
-    y_bottom: int | None = None
-    for line in lines:
-        m = q_line_re.match(line.get("text") or "")
-        if m and int(m.group(1)) == q_num:
-            y_top = max(0, int(line["top"]) - 14)
-            break
-
-    if y_top is not None:
-        for line in lines:
-            top = int(line["top"])
-            if top <= y_top + 28:
-                continue
-            txt = line.get("text") or ""
-            m = q_line_re.match(txt)
-            if (m and int(m.group(1)) != q_num) or footer_re.match(txt):
-                y_bottom = min(h, top - 6)
-                break
-        if y_bottom is None:
-            y_bottom = min(h, y_top + max(260, int(h * 0.42)))
-    elif page_q_nums and q_num in page_q_nums:
-        idx = page_q_nums.index(q_num)
-        count = max(1, len(page_q_nums))
-        band = h / count
-        y_top = max(0, int(idx * band) - 20)
-        y_bottom = min(h, int((idx + 1) * band) + 20)
-    else:
-        return None
-
-    if y_bottom - y_top < 32:
-        return None
-
-    cropped = _trim_whitespace(img.crop((0, y_top, w, y_bottom)), pad=12)
+def _encode_cropped_image(cropped: Image.Image) -> dict | None:
     if cropped.width < 40 or cropped.height < 24:
         return None
     if cropped.width > 1200:
@@ -559,6 +523,91 @@ def _crop_question_figure(page_info: dict, q_num: int, page_q_nums: list[int]) -
         "width": cropped.width,
         "height": cropped.height,
     }
+
+
+def _crop_box_1000(img: Image.Image | None, box_1000: list[int] | None) -> dict | None:
+    """Crop an exact normalized [ymin, xmin, ymax, xmax] (0..1000) figure box returned by Vision AI."""
+    if img is None or not box_1000 or len(box_1000) != 4:
+        return None
+    w, h = img.size
+    if w < 80 or h < 80:
+        return None
+    ymin, xmin, ymax, xmax = box_1000
+    x0 = max(0, int(round(xmin * w / 1000.0)) - 8)
+    y0 = max(0, int(round(ymin * h / 1000.0)) - 8)
+    x1 = min(w, int(round(xmax * w / 1000.0)) + 8)
+    y1 = min(h, int(round(ymax * h / 1000.0)) + 8)
+    if x1 - x0 < 40 or y1 - y0 < 24:
+        return None
+    cropped = _trim_whitespace(img.crop((x0, y0, x1, y1)), pad=10)
+    return _encode_cropped_image(cropped)
+
+
+def _crop_question_figure(page_info: dict, q_num: int, page_q_nums: list[int]) -> dict | None:
+    """Crop the visual region for question q_num from its source page image using TSV line boxes or proportional slicing."""
+    img = page_info.get("image")
+    if img is None:
+        return None
+    w, h = img.size
+    if w < 80 or h < 80:
+        return None
+
+    lines = page_info.get("lines") or []
+    q_line_re = re.compile(r"(?i)^\s*[.•·\-*]?\s*(?:Câu|Question)\s+(\d+)\s*[.:]?")
+    footer_re = re.compile(r"(?i)^(?:Trang\s+\d+\s*/\s*\d+|[-=_*]{4,}|HẾT\b|THE\s+END\b)")
+
+    y_top: int | None = None
+    y_bottom: int | None = None
+    last_content_bottom: int | None = None
+    for line in lines:
+        m = q_line_re.match(line.get("text") or "")
+        if m and int(m.group(1)) == q_num:
+            # Keep tight top padding (-4px) so the previous question's option row does not bleed in.
+            y_top = max(0, int(line["top"]) - 4)
+            last_content_bottom = int(line.get("bottom") or (int(line["top"]) + 28))
+            break
+
+    if y_top is not None:
+        for line in lines:
+            top = int(line["top"])
+            if top <= y_top + 20:
+                continue
+            txt = line.get("text") or ""
+            m = q_line_re.match(txt)
+            if (m and int(m.group(1)) != q_num) or footer_re.match(txt):
+                y_bottom = min(h, max(top - 4, (last_content_bottom or top) + 2))
+                if y_bottom > top - 2:
+                    y_bottom = max(y_top + 32, top - 2)
+                break
+            line_bot = int(line.get("bottom") or (top + 28))
+            if last_content_bottom is None or line_bot > last_content_bottom:
+                last_content_bottom = line_bot
+        if y_bottom is None:
+            y_bottom = min(h, max((last_content_bottom or y_top) + 12, y_top + min(340, int(h * 0.36))))
+    elif page_q_nums and q_num in page_q_nums:
+        idx = page_q_nums.index(q_num)
+        count = max(1, len(page_q_nums))
+        band = h / count
+        y_top = max(0, int(idx * band) - 8)
+        y_bottom = min(h, int((idx + 1) * band) + 8)
+    else:
+        return None
+
+    if y_bottom - y_top < 32:
+        return None
+
+    cropped = _trim_whitespace(img.crop((0, y_top, w, y_bottom)), pad=10)
+    return _encode_cropped_image(cropped)
+
+
+def _find_missing_numbers(ordered_nums: list[int]) -> list[int]:
+    if not ordered_nums:
+        return []
+    present = set(ordered_nums)
+    max_num = ordered_nums[-1]
+    if max_num <= 1 or max_num > 200:
+        return []
+    return [n for n in range(1, max_num + 1) if n not in present]
 
 
 def _strip_exam_footers(text: str) -> str:
@@ -590,8 +639,11 @@ def build_exam_package(
     duration_seconds: int | None = None,
     reference_answers: dict[str, str] | None = None,
     pre_parsed_answers: dict[int, str] | None = None,
+    embedded_question_images: dict[int, list[dict]] | None = None,
+    extractor: str = "tesseract_ocr",
+    vision_api_calls: int = 0,
 ) -> dict:
-    """Parse OCR/PDF text from exam pages and answer pages into a preview-ready exam package."""
+    """Parse OCR/PDF/DOCX text from exam pages and answer pages into a preview-ready exam package."""
     resolved_subject = normalize_subject_key(subject)
     subject_meta = SUBJECT_INFO[resolved_subject]
     warnings: list[str] = []
@@ -681,13 +733,32 @@ def build_exam_package(
     if not questions:
         raise ValueError("Không nhận diện được câu hỏi nào (dạng 'Question 1.' hoặc 'Câu 1.') từ ảnh/tài liệu.")
 
-    # Auto-crop figures/diagrams/tables from source page images for questions that reference visuals
-    # or for STEM questions whose dense math/options need visual verification.
+    # Attach embedded DOCX images first, then fall back to auto-cropping page images.
     assets: list[dict] = []
     questions_needing_figures: list[int] = []
+    embedded_map = embedded_question_images or {}
     for num in ordered_nums:
         q = by_number[num]
         explicit_figure = bool(FIGURE_CUE_RE.search(q["stem"]))
+        docx_imgs = embedded_map.get(num) or []
+        if docx_imgs:
+            q_asset_ids: list[str] = []
+            for img_idx, item in enumerate(docx_imgs):
+                asset_id = f"fig_q{num}" if img_idx == 0 else f"fig_q{num}_{img_idx + 1}"
+                assets.append({
+                    "id": asset_id,
+                    "kind": _infer_asset_kind(q["stem"]),
+                    "mime": item["mime"],
+                    "data_base64": item["data_base64"],
+                    "width": item["width"],
+                    "height": item["height"],
+                    "alt": f"Hình minh họa Câu {num}",
+                    "caption": f"Hình nhúng từ DOCX — Câu {num}",
+                })
+                q_asset_ids.append(asset_id)
+            q["asset_ids"] = q_asset_ids
+            continue
+
         stem_visual_fallback = resolved_subject in {"math", "physics", "chemistry"} and num in invalid_options
         if not explicit_figure and not stem_visual_fallback:
             continue
@@ -710,6 +781,7 @@ def build_exam_package(
         elif explicit_figure:
             questions_needing_figures.append(num)
 
+    missing_numbers = _find_missing_numbers(ordered_nums)
     q_count = len(questions)
     if duration_seconds is None:
         if resolved_subject == "math" and q_count >= 45:
@@ -724,6 +796,11 @@ def build_exam_package(
     if resolved_subject in {"math", "physics", "chemistry"}:
         warnings.append(
             f"Môn {subject_meta['label']}: cần đối chiếu kỹ công thức LaTeX, chỉ số hóa học và hình vẽ/đồ thị trước khi xuất bản."
+        )
+    if missing_numbers:
+        preview_gaps = missing_numbers[:10]
+        warnings.append(
+            f"Thiếu {len(missing_numbers)} số câu ({preview_gaps}) so với Câu {ordered_nums[-1]}; hệ thống giữ nguyên số thứ tự câu gốc để tránh lệch câu."
         )
     if questions_needing_figures:
         warnings.append(
@@ -767,7 +844,7 @@ def build_exam_package(
             "status": "needs_review",
             "reviewer": None,
             "reviewed_content_sha256": None,
-            "notes": "Tự động phân tích từ ảnh/URL; quản trị viên xem trước trước khi xuất bản.",
+            "notes": "Tự động phân tích từ tài liệu/URL; quản trị viên xem trước trước khi xuất bản.",
         },
     }
     if assets:
@@ -780,12 +857,208 @@ def build_exam_package(
             "question_count": q_count,
             "answered_count": q_count - len(missing_answers),
             "missing_answers": missing_answers,
+            "missing_numbers": missing_numbers,
             "invalid_options": invalid_options,
             "figures_count": len(assets),
             "questions_needing_figures": questions_needing_figures,
             "passages_count": len(passages),
             "duration_seconds": duration_seconds,
             "exam_code": detected_code,
+            "extractor": extractor,
+            "vision_api_calls": int(vision_api_calls),
+        },
+        "warnings": warnings,
+    }
+
+
+def build_exam_package_from_structured(
+    structured: dict,
+    page_images: list[Image.Image],
+    answers: dict[int, str],
+    *,
+    title: str = "",
+    subject: str = "math",
+    exam_code: str = "",
+    source_id: str = "admin-image-upload",
+    source_url: str = "https://testtap.io.vn/admin/crawl",
+    original_sha256: str = "",
+    duration_seconds: int | None = None,
+    reference_answers: dict[str, str] | None = None,
+    vision_api_calls: int = 1,
+    extra_warnings: list[str] | None = None,
+) -> dict:
+    """Assemble a schema 0.2.0 exam package from structured Gemini Vision output + exact figure crops."""
+    resolved_subject = normalize_subject_key(subject)
+    subject_meta = SUBJECT_INFO[resolved_subject]
+    warnings: list[str] = list(extra_warnings or [])
+
+    detected_code = (exam_code or "").strip() or str(structured.get("exam_code") or "").strip() or "AUTO"
+
+    passages: list[dict] = []
+    q_to_passage: dict[int, str] = {}
+    if resolved_subject == "english":
+        for idx, p in enumerate(structured.get("passages") or [], 1):
+            pid = f"p{idx}"
+            passages.append({"id": pid, "text": p["text"], "source_pages": [p.get("page", 1)]})
+            for qnum in range(p["start_question"], p["end_question"] + 1):
+                q_to_passage[qnum] = pid
+
+    ref_map = reference_answers or {}
+    questions: list[dict] = []
+    assets: list[dict] = []
+    ordered_nums: list[int] = []
+    missing_answers: list[int] = []
+    invalid_options: list[int] = []
+    questions_needing_figures: list[int] = []
+
+    for item in structured.get("questions") or []:
+        num = int(item["number"])
+        ordered_nums.append(num)
+        page_num = int(item.get("page") or 1)
+        stem = str(item.get("stem") or "").strip() or f"Câu {num}"
+        options = item.get("options") or [{"id": c, "text": f"[Kiểm tra phương án {c}]"} for c in "ABCD"]
+        if any(str(o.get("text") or "").startswith("[Kiểm tra") for o in options):
+            invalid_options.append(num)
+        ans = answers.get(num)
+        if ans is None and str(num) in ref_map:
+            ans = ref_map[str(num)]
+            warnings.append(f"Câu {num}: dùng đáp án tham khảo ({ans}) do chưa đọc được từ bảng đáp án.")
+        if ans is None:
+            missing_answers.append(num)
+            ans = "A"
+
+        q_obj: dict = {
+            "id": f"q{num}",
+            "type": "single_choice",
+            "stem": stem,
+            "passage_id": q_to_passage.get(num),
+            "source_pages": [page_num],
+            "answer_pages": [1],
+            "options": options,
+            "answer": ans,
+            "explanation": {
+                "status": "approved",
+                "why_correct": f"Đáp án chính thức: {ans}.",
+                "alternatives": {},
+                "evidence": f"Trích xuất bằng Gemini Vision từ trang {page_num} và đối chiếu bảng đáp án.",
+            },
+        }
+
+        explicit_figure = bool(item.get("has_figure")) or bool(FIGURE_CUE_RE.search(stem))
+        box = item.get("figure_box_1000")
+        page_img = page_images[page_num - 1] if 1 <= page_num <= len(page_images) else None
+        if box is not None and page_img is not None:
+            cropped = _crop_box_1000(page_img, box)
+            if cropped is not None:
+                asset_id = f"fig_q{num}"
+                assets.append({
+                    "id": asset_id,
+                    "kind": item.get("figure_kind") or _infer_asset_kind(stem),
+                    "mime": cropped["mime"],
+                    "data_base64": cropped["data_base64"],
+                    "width": cropped["width"],
+                    "height": cropped["height"],
+                    "alt": f"Hình minh họa Câu {num}",
+                    "caption": f"Tách hình tự động (trang {page_num}) — Câu {num}",
+                })
+                q_obj["asset_ids"] = [asset_id]
+            elif explicit_figure:
+                questions_needing_figures.append(num)
+        elif explicit_figure:
+            questions_needing_figures.append(num)
+
+        questions.append(q_obj)
+
+    if not questions:
+        raise ValueError("Không trích xuất được câu hỏi nào từ ảnh/tài liệu.")
+
+    missing_numbers = _find_missing_numbers(ordered_nums)
+    q_count = len(questions)
+    if duration_seconds is None:
+        if resolved_subject == "math" and q_count >= 45:
+            duration_seconds = 5400
+        elif q_count == 40:
+            duration_seconds = 3000
+        elif q_count == 50:
+            duration_seconds = 3600
+        else:
+            duration_seconds = max(300, q_count * 75)
+
+    if resolved_subject in {"math", "physics", "chemistry"}:
+        warnings.append(
+            f"Môn {subject_meta['label']}: đã trích xuất công thức LaTeX bằng Gemini Vision — hãy rà soát nhanh trước khi xuất bản."
+        )
+    if missing_numbers:
+        warnings.append(
+            f"Thiếu {len(missing_numbers)} số câu ({missing_numbers[:10]}) so với Câu {ordered_nums[-1]}; hệ thống giữ nguyên số thứ tự câu gốc để tránh lệch câu."
+        )
+    if questions_needing_figures:
+        warnings.append(
+            f"Các câu {questions_needing_figures[:10]} có nhắc tới hình vẽ/đồ thị nhưng chưa xác định được khung cắt; hãy tải ảnh minh họa trực tiếp ở từng câu."
+        )
+    if missing_answers:
+        warnings.append(f"Thiếu đáp án tự động ở {len(missing_answers)} câu ({missing_answers[:10]}); đang đặt tạm A để bạn chỉnh nhanh trước khi xuất bản.")
+    if invalid_options:
+        warnings.append(f"Có {len(invalid_options)} câu tách phương án A–D chưa trọn vẹn ({invalid_options[:10]}); nên kiểm tra lại trong bản xem trước.")
+
+    clean_title = (title or "").strip() or f"Đề thi {subject_meta['label']} — Mã đề {detected_code}"
+    slug = re.sub(r"[^a-z0-9]+", "-", f"{source_id}-{resolved_subject}-{detected_code}".lower()).strip("-")[:96] or "exam-import"
+    sha = original_sha256 if re.fullmatch(r"[a-f0-9]{64}", original_sha256 or "") else hashlib.sha256(
+        "\n".join(q["stem"] for q in questions).encode()
+    ).hexdigest()
+    content_format = "rich_v1" if resolved_subject in RICH_MATH_SUBJECTS else "plain"
+    schema_version = "0.2.0" if (assets or content_format == "rich_v1") else "0.1.0"
+
+    package = {
+        "schema_version": schema_version,
+        "exam": {
+            "id": slug,
+            "version": 1,
+            "title": clean_title,
+            "subject": resolved_subject,
+            "category": subject_meta["default_category"],
+            "content_format": content_format,
+            "exam_code": detected_code,
+            "duration_seconds": int(duration_seconds),
+            "scoring_policy": "single-choice-equal-10-v1",
+        },
+        "source": {
+            "id": source_id,
+            "kind": "permission_granted",
+            "reference": source_url,
+            "rights_status": "pending",
+            "rights_evidence": "Quản trị viên xác nhận trực tiếp trên /admin/crawl.",
+            "original_sha256": sha,
+        },
+        "passages": passages,
+        "questions": questions,
+        "review": {
+            "status": "needs_review",
+            "reviewer": None,
+            "reviewed_content_sha256": None,
+            "notes": "Tự động phân tích bằng Gemini Vision; quản trị viên xem trước trước khi xuất bản.",
+        },
+    }
+    if assets:
+        package["assets"] = assets
+    return {
+        "package": package,
+        "summary": {
+            "subject": resolved_subject,
+            "content_format": content_format,
+            "question_count": q_count,
+            "answered_count": q_count - len(missing_answers),
+            "missing_answers": missing_answers,
+            "missing_numbers": missing_numbers,
+            "invalid_options": invalid_options,
+            "figures_count": len(assets),
+            "questions_needing_figures": questions_needing_figures,
+            "passages_count": len(passages),
+            "duration_seconds": duration_seconds,
+            "exam_code": detected_code,
+            "extractor": "gemini_vision",
+            "vision_model": str(structured.get("model") or ""),
+            "vision_api_calls": int(vision_api_calls),
         },
         "warnings": warnings,
     }
@@ -892,7 +1165,7 @@ def _extract_pages_from_bytes(
                             except Exception:
                                 pass
                         for page_idx, txt in enumerate(pdf_texts):
-                            entry = {"page": len(pages) + 1, "text": txt}
+                            entry = {"page": len(pages) + 1, "text": txt, "used_ocr": False}
                             if rendered_imgs[page_idx] is not None:
                                 entry["image"] = rendered_imgs[page_idx]
                             pages.append(entry)
@@ -912,17 +1185,378 @@ def _extract_pages_from_bytes(
                         txt = _ocr_answer_image(img, tesseract_exe)
                     finally:
                         img.close()
-                    pages.append({"page": len(pages) + 1, "text": txt})
+                    pages.append({"page": len(pages) + 1, "text": txt, "used_ocr": True})
                 else:
                     try:
                         txt, page_lines = recognize_with_layout(img, tesseract_exe, psm=6)
-                        entry = {"page": len(pages) + 1, "text": txt, "lines": page_lines}
+                        entry = {"page": len(pages) + 1, "text": txt, "lines": page_lines, "used_ocr": True}
                         if keep_images:
                             entry["image"] = img.copy()
                         pages.append(entry)
                     finally:
                         img.close()
     return pages
+
+
+def _is_clean_text_pdf_group(blobs: list[bytes]) -> bool:
+    """Return True if all blobs are unencrypted PDFs with clean embedded text and no broken math fonts."""
+    if not blobs:
+        return False
+    for data in blobs:
+        if not data or not data.startswith(b"%PDF-"):
+            return False
+        try:
+            reader = PdfReader(io.BytesIO(data))
+            if reader.is_encrypted or len(reader.pages) > MAX_PAGES:
+                return False
+            texts = [(p.extract_text() or "").strip() for p in reader.pages]
+        except Exception:
+            return False
+        if not any(len(t) >= 20 for t in texts):
+            return False
+        if any(BROKEN_MATH_FONT_RE.search(t) for t in texts):
+            return False
+    return True
+
+
+def _render_blobs_to_images(blobs: list[bytes], *, max_pages: int = MAX_PAGES) -> list[Image.Image]:
+    """Render image/PDF blobs into PIL Image objects (caller MUST close all returned images)."""
+    if len(blobs) > MAX_FILES:
+        raise ValueError(f"Tối đa {MAX_FILES} file mỗi nhóm.")
+    total = sum(len(b) for b in blobs)
+    if any(not b or len(b) > MAX_BYTES for b in blobs) or total > MAX_TOTAL:
+        raise ValueError("Mỗi file tối đa 10 MiB và tổng tối đa 50 MiB.")
+    rendered: list[Image.Image] = []
+    try:
+        with tempfile.TemporaryDirectory(prefix="testtap-vision-") as tmpdir:
+            tmp = Path(tmpdir)
+            for idx, data in enumerate(blobs):
+                kind = signature(data)
+                path = tmp / f"vision-{idx}.{kind}"
+                path.write_bytes(data)
+                for img, err in images(path):
+                    if len(rendered) >= max_pages:
+                        if img is not None:
+                            img.close()
+                        raise ValueError(f"Tổng số trang vượt giới hạn {max_pages} trang.")
+                    if img is None:
+                        raise ValueError(err or "Không đọc được ảnh/trang PDF.")
+                    rendered.append(img)
+    except Exception:
+        for img in rendered:
+            try:
+                img.close()
+            except Exception:
+                pass
+        raise
+    return rendered
+
+
+def _parse_answer_blobs(
+    answer_blobs: list[bytes],
+    *,
+    detected_code: str = "",
+    use_gemini: bool = False,
+    on_progress: ProgressCallback | None = None,
+    progress_start: int = 75,
+    progress_end: int = 92,
+) -> tuple[list[dict], dict[int, str] | None, list[str], int]:
+    """Parse DOCX / XLSX / clean-PDF / image answer blobs, spending 0 RPD wherever local parsing suffices."""
+    if not answer_blobs:
+        return [], None, [], 0
+
+    docx_ans = [b for b in answer_blobs if is_docx_bytes(b)]
+    xlsx_ans = [b for b in answer_blobs if b.startswith(b"PK\x03\x04") and not is_docx_bytes(b)]
+    media_ans = [b for b in answer_blobs if not b.startswith(b"PK\x03\x04")]
+
+    answer_pages: list[dict] = []
+    pre_parsed: dict[int, str] = {}
+    extra_warnings: list[str] = []
+    vision_calls = 0
+
+    for blob in docx_ans:
+        parsed_docx = parse_docx_bytes(blob)
+        if parsed_docx.get("text"):
+            answer_pages.append({"page": len(answer_pages) + 1, "text": parsed_docx["text"], "used_ocr": False})
+
+    if xlsx_ans:
+        if not detected_code:
+            extra_warnings.append("File đáp án XLSX cần nhập Mã đề để ghép đúng cột đáp án.")
+        else:
+            for blob in xlsx_ans:
+                rows, issues = parse_xlsx_answers(blob, detected_code)
+                for q_num, (ans, _sheet) in rows.items():
+                    pre_parsed[q_num] = ans
+                if issues:
+                    extra_warnings.append(f"XLSX đáp án ({detected_code}): {', '.join(issues)}")
+
+    if media_ans:
+        if use_gemini and not _is_clean_text_pdf_group(media_ans):
+            ans_imgs: list[Image.Image] = []
+            try:
+                _notify(on_progress, "Đang đọc bảng đáp án bằng Gemini Vision…", progress_start)
+                ans_imgs = _render_blobs_to_images(media_ans, max_pages=4)
+                gem_ans, _gem_code, calls = extract_answers_with_gemini(ans_imgs, exam_code=detected_code)
+                vision_calls += calls
+                if gem_ans:
+                    pre_parsed.update(gem_ans)
+                else:
+                    answer_pages.extend(
+                        _extract_pages_from_bytes(
+                            media_ans,
+                            is_answer=True,
+                            on_progress=on_progress,
+                            progress_start=progress_start,
+                            progress_end=progress_end,
+                            label="bảng đáp án",
+                        )
+                    )
+            except GeminiQuotaError:
+                extra_warnings.append("Gemini API chạm hạn mức (HTTP 429) khi đọc bảng đáp án; đã chuyển sang OCR nội bộ.")
+                answer_pages.extend(
+                    _extract_pages_from_bytes(
+                        media_ans,
+                        is_answer=True,
+                        on_progress=on_progress,
+                        progress_start=progress_start,
+                        progress_end=progress_end,
+                        label="bảng đáp án",
+                    )
+                )
+            except GeminiVisionError as err:
+                extra_warnings.append(f"Gemini Vision không đọc được bảng đáp án ({err}); đã chuyển sang OCR nội bộ.")
+                answer_pages.extend(
+                    _extract_pages_from_bytes(
+                        media_ans,
+                        is_answer=True,
+                        on_progress=on_progress,
+                        progress_start=progress_start,
+                        progress_end=progress_end,
+                        label="bảng đáp án",
+                    )
+                )
+            finally:
+                for img in ans_imgs:
+                    try:
+                        img.close()
+                    except Exception:
+                        pass
+        else:
+            answer_pages.extend(
+                _extract_pages_from_bytes(
+                    media_ans,
+                    is_answer=True,
+                    on_progress=on_progress,
+                    progress_start=progress_start,
+                    progress_end=progress_end,
+                    label="bảng đáp án",
+                )
+            )
+
+    return answer_pages, (pre_parsed or None), extra_warnings, vision_calls
+
+
+def _analyze_blobs_layered(
+    exam_blobs: list[bytes],
+    answer_blobs: list[bytes],
+    *,
+    title: str = "",
+    subject: str = "english",
+    exam_code: str = "",
+    source_id: str = "admin-image-upload",
+    source_url: str = "https://testtap.io.vn/admin/crawl",
+    original_sha256: str = "",
+    duration_seconds: int | None = None,
+    reference_answers: dict[str, str] | None = None,
+    on_progress: ProgressCallback | None = None,
+    exam_progress_start: int = 15,
+    exam_progress_end: int = 75,
+    ans_progress_start: int = 75,
+    ans_progress_end: int = 92,
+) -> dict:
+    """Layered exam import pipeline:
+    Layer 1a: Direct DOCX (OMML -> LaTeX + embedded images, 0 RPD).
+    Layer 1b: Clean non-STEM text PDF (pypdf direct, 0 RPD).
+    Layer 2:  Optional batched Gemini Vision (1-2 RPD/exam) for photographed / 2D-math / scanned exams.
+    Layer 3:  Local pypdf / Tesseract fallback (0 RPD; automatic fallback on 429 with zero retries).
+    """
+    resolved_subject = normalize_subject_key(subject)
+    extra_warnings: list[str] = []
+
+    # Layer 1a: DOCX direct parser (0 RPD even when GEMINI_API_KEY is configured).
+    if any(is_docx_bytes(b) for b in exam_blobs):
+        _notify(on_progress, "Đang đọc trực tiếp file Word (.docx) — 0 RPD…", exam_progress_start)
+        exam_pages: list[dict] = []
+        embedded_images: dict[int, list[dict]] = {}
+        try:
+            for blob in exam_blobs:
+                if is_docx_bytes(blob):
+                    parsed = parse_docx_bytes(blob)
+                    exam_pages.append({"page": len(exam_pages) + 1, "text": parsed["text"], "used_ocr": False})
+                    for q_num, imgs in (parsed.get("question_images") or {}).items():
+                        embedded_images.setdefault(q_num, []).extend(imgs)
+                    extra_warnings.extend(parsed.get("warnings") or [])
+                else:
+                    exam_pages.extend(
+                        _extract_pages_from_bytes([blob], is_answer=False, keep_images=True)
+                    )
+            detected_code = exam_code.strip()
+            if not detected_code:
+                found = CODE.findall("\n".join(p.get("text") or "" for p in exam_pages))
+                detected_code = found[0] if found else ""
+            answer_pages, pre_parsed, ans_warns, _ = _parse_answer_blobs(
+                answer_blobs,
+                detected_code=detected_code,
+                use_gemini=False,
+                on_progress=on_progress,
+                progress_start=ans_progress_start,
+                progress_end=ans_progress_end,
+            )
+            extra_warnings.extend(ans_warns)
+            if not answer_pages and not pre_parsed:
+                split_exam, split_ans = split_bundled_pages(exam_pages)
+                if split_exam and split_ans:
+                    exam_pages, answer_pages = split_exam, split_ans
+            _notify(on_progress, "Đang dựng câu hỏi, công thức và hình nhúng từ DOCX…", 95)
+            result = build_exam_package(
+                exam_pages,
+                answer_pages,
+                title=title,
+                subject=resolved_subject,
+                exam_code=exam_code,
+                source_id=source_id,
+                source_url=source_url,
+                original_sha256=original_sha256,
+                duration_seconds=duration_seconds,
+                reference_answers=reference_answers,
+                pre_parsed_answers=pre_parsed,
+                embedded_question_images=embedded_images,
+                extractor="docx_direct",
+                vision_api_calls=0,
+            )
+            if extra_warnings:
+                result["warnings"] = extra_warnings + result["warnings"]
+            return result
+        finally:
+            _close_page_images(exam_pages)
+
+    clean_text_pdf = _is_clean_text_pdf_group(exam_blobs)
+    use_gemini_layer = is_gemini_configured() and not (clean_text_pdf and resolved_subject not in RICH_MATH_SUBJECTS)
+
+    # Layer 2: Optional batched Gemini Vision (1-2 RPD/exam, zero retries on HTTP 429).
+    if use_gemini_layer:
+        page_images: list[Image.Image] = []
+        try:
+            _notify(on_progress, "Đang chuẩn bị ảnh cho Gemini Vision…", exam_progress_start)
+            page_images = _render_blobs_to_images(exam_blobs)
+            structured = extract_exam_with_gemini(
+                page_images,
+                subject=resolved_subject,
+                on_progress=on_progress,
+                progress_start=exam_progress_start + 5,
+                progress_end=exam_progress_end,
+            )
+            detected_code = exam_code.strip() or structured.get("exam_code") or ""
+            answer_pages, pre_parsed, ans_warns, ans_calls = _parse_answer_blobs(
+                answer_blobs,
+                detected_code=detected_code,
+                use_gemini=True,
+                on_progress=on_progress,
+                progress_start=ans_progress_start,
+                progress_end=ans_progress_end,
+            )
+            extra_warnings.extend(ans_warns)
+            answers: dict[int, str] = dict(pre_parsed or {})
+            if answer_pages:
+                parsed_text_ans, text_warns = parse_answer_text(
+                    answer_pages,
+                    exam_code=detected_code if detected_code and detected_code != "AUTO" else None,
+                )
+                for qn, ch in parsed_text_ans.items():
+                    answers.setdefault(qn, ch)
+                if not answers:
+                    extra_warnings.extend(text_warns)
+            _notify(on_progress, "Đang tách hình minh họa và hoàn thiện bản xem trước…", 95)
+            return build_exam_package_from_structured(
+                structured,
+                page_images,
+                answers,
+                title=title,
+                subject=resolved_subject,
+                exam_code=detected_code,
+                source_id=source_id,
+                source_url=source_url,
+                original_sha256=original_sha256,
+                duration_seconds=duration_seconds,
+                reference_answers=reference_answers,
+                vision_api_calls=int(structured.get("api_calls") or 1) + ans_calls,
+                extra_warnings=extra_warnings,
+            )
+        except GeminiQuotaError:
+            extra_warnings.append(
+                "Gemini API chạm giới hạn hạn mức (HTTP 429); đã dừng gọi AI (không retry) và chuyển sang bộ đọc nội bộ (0 RPD)."
+            )
+        except GeminiVisionError as err:
+            extra_warnings.append(f"Gemini Vision tạm thời không khả dụng ({err}); đã tự động chuyển sang bộ đọc nội bộ (0 RPD).")
+        finally:
+            for img in page_images:
+                try:
+                    img.close()
+                except Exception:
+                    pass
+
+    # Layer 1b (clean text PDF) & Layer 3 (local pypdf / Tesseract fallback) — 0 RPD.
+    exam_pages = _extract_pages_from_bytes(
+        exam_blobs,
+        is_answer=False,
+        keep_images=True,
+        on_progress=on_progress,
+        progress_start=exam_progress_start,
+        progress_end=exam_progress_end if answer_blobs else max(exam_progress_end, 90),
+        label="trang đề",
+    )
+    try:
+        detected_code = exam_code.strip()
+        if not detected_code:
+            found = CODE.findall("\n".join(p.get("text") or "" for p in exam_pages))
+            detected_code = found[0] if found else ""
+        answer_pages, pre_parsed, ans_warns, _ = _parse_answer_blobs(
+            answer_blobs,
+            detected_code=detected_code,
+            use_gemini=False,
+            on_progress=on_progress,
+            progress_start=ans_progress_start,
+            progress_end=ans_progress_end,
+        )
+        extra_warnings.extend(ans_warns)
+
+        if not answer_pages and not pre_parsed:
+            split_exam, split_ans = split_bundled_pages(exam_pages)
+            if split_exam and split_ans:
+                exam_pages, answer_pages = split_exam, split_ans
+
+        _notify(on_progress, "Đang tách câu hỏi, hình minh họa và ghép đáp án…", 95)
+        extractor_name = "tesseract_ocr" if any(p.get("used_ocr") for p in exam_pages) else "pdf_text_direct"
+        result = build_exam_package(
+            exam_pages,
+            answer_pages,
+            title=title,
+            subject=resolved_subject,
+            exam_code=exam_code,
+            source_id=source_id,
+            source_url=source_url,
+            original_sha256=original_sha256,
+            duration_seconds=duration_seconds,
+            reference_answers=reference_answers,
+            pre_parsed_answers=pre_parsed,
+            extractor=extractor_name,
+            vision_api_calls=0,
+        )
+        if extra_warnings:
+            result["warnings"] = extra_warnings + result["warnings"]
+        return result
+    finally:
+        _close_page_images(exam_pages)
 
 
 def analyze_from_uploads(
@@ -935,84 +1569,34 @@ def analyze_from_uploads(
     duration_seconds: int | None = None,
     on_progress: ProgressCallback | None = None,
 ) -> dict:
-    """Analyze separately uploaded exam images/PDFs and answer-key images/PDFs/XLSX into a preview package."""
+    """Analyze separately uploaded exam DOCX/PDF/images and answer-key DOCX/XLSX/PDF/images into a preview package."""
     if not exam_blobs:
-        raise ValueError("Cần tải lên ít nhất 1 ảnh hoặc PDF trang đề thi.")
+        raise ValueError("Cần tải lên ít nhất 1 file DOCX, PDF hoặc ảnh trang đề thi.")
     resolved_subject = normalize_subject_key(subject)
-    _notify(on_progress, "Đang chuẩn bị OCR ảnh đề thi…", 10)
+    _notify(on_progress, "Đang chuẩn bị phân tích tài liệu đề thi…", 10)
     digest = hashlib.sha256(b"".join(hashlib.sha256(b).digest() for b in exam_blobs + answer_blobs)).hexdigest()
-    exam_pages = _extract_pages_from_bytes(
+    result = _analyze_blobs_layered(
         exam_blobs,
-        is_answer=False,
-        keep_images=True,
+        answer_blobs,
+        title=title,
+        subject=resolved_subject,
+        exam_code=exam_code,
+        source_id="admin-image-upload",
+        source_url="https://testtap.io.vn/admin/crawl",
+        original_sha256=digest,
+        duration_seconds=duration_seconds,
         on_progress=on_progress,
-        progress_start=15,
-        progress_end=75 if answer_blobs else 90,
-        label="trang đề",
+        exam_progress_start=15,
+        exam_progress_end=75 if answer_blobs else 90,
+        ans_progress_start=75,
+        ans_progress_end=92,
     )
-    try:
-        xlsx_blobs = [b for b in answer_blobs if b.startswith(b"PK\x03\x04")]
-        media_answer_blobs = [b for b in answer_blobs if not b.startswith(b"PK\x03\x04")]
-        answer_pages = (
-            _extract_pages_from_bytes(
-                media_answer_blobs,
-                is_answer=True,
-                on_progress=on_progress,
-                progress_start=75,
-                progress_end=92,
-                label="bảng đáp án",
-            )
-            if media_answer_blobs
-            else []
-        )
-        pre_parsed_answers: dict[int, str] | None = None
-        extra_warnings: list[str] = []
-        if xlsx_blobs:
-            detected_code = exam_code.strip()
-            if not detected_code:
-                found = CODE.findall("\n".join(p.get("text") or "" for p in exam_pages))
-                detected_code = found[0] if found else ""
-            if not detected_code:
-                extra_warnings.append("File đáp án XLSX cần nhập Mã đề để ghép đúng cột đáp án.")
-            else:
-                parsed_xlsx: dict[int, str] = {}
-                for blob in xlsx_blobs:
-                    rows, issues = parse_xlsx_answers(blob, detected_code)
-                    for q_num, (ans, _sheet) in rows.items():
-                        parsed_xlsx[q_num] = ans
-                    if issues:
-                        extra_warnings.append(f"XLSX đáp án ({detected_code}): {', '.join(issues)}")
-                if parsed_xlsx:
-                    pre_parsed_answers = parsed_xlsx
-
-        if not answer_pages and not pre_parsed_answers:
-            split_exam, split_ans = split_bundled_pages(exam_pages)
-            if split_exam and split_ans:
-                exam_pages, answer_pages = split_exam, split_ans
-
-        _notify(on_progress, "Đang tách câu hỏi, hình minh họa và ghép đáp án…", 95)
-        result = build_exam_package(
-            exam_pages,
-            answer_pages,
-            title=title,
-            subject=resolved_subject,
-            exam_code=exam_code,
-            source_id="admin-image-upload",
-            source_url="https://testtap.io.vn/admin/crawl",
-            original_sha256=digest,
-            duration_seconds=duration_seconds,
-            pre_parsed_answers=pre_parsed_answers,
-        )
-        if extra_warnings:
-            result["warnings"] = extra_warnings + result["warnings"]
-        result["detected_assets"] = {
-            "exam_files": len(exam_blobs),
-            "answer_files": len(answer_blobs),
-        }
-        _notify(on_progress, "Hoàn tất phân tích đề thi.", 100)
-        return result
-    finally:
-        _close_page_images(exam_pages)
+    result["detected_assets"] = {
+        "exam_files": len(exam_blobs),
+        "answer_files": len(answer_blobs),
+    }
+    _notify(on_progress, "Hoàn tất phân tích đề thi.", 100)
+    return result
 
 
 def analyze_from_url(
@@ -1023,7 +1607,7 @@ def analyze_from_url(
     crawler: Crawler | None = None,
     on_progress: ProgressCallback | None = None,
 ) -> dict:
-    """Crawl one supported official URL, separate exam vs answer assets, OCR/parse, and return preview package."""
+    """Crawl one supported official URL, separate exam vs answer assets, analyze via layered pipeline, and return preview package."""
     profile = match_url_to_profile(url)
     policy = profile.get("fetch_policy") or {}
     owned = crawler is None
@@ -1072,55 +1656,31 @@ def analyze_from_url(
         if owned:
             crawler.close()
 
-    exam_pages = _extract_pages_from_bytes(
+    spec = profile.get("exam_spec") or {}
+    result = _analyze_blobs_layered(
         exam_blobs,
-        is_answer=False,
-        keep_images=True,
+        answer_blobs,
+        title=bundle.get("title", ""),
+        subject=resolved_subject,
+        exam_code=target_code,
+        source_id=profile["id"],
+        source_url=bundle["page_url"],
+        original_sha256=bundle["article_sha256"],
+        duration_seconds=spec.get("duration_seconds"),
+        reference_answers=bundle.get("reference_answers") or None,
         on_progress=on_progress,
-        progress_start=40,
-        progress_end=82 if answer_blobs else 92,
-        label="trang đề",
+        exam_progress_start=40,
+        exam_progress_end=82 if answer_blobs else 92,
+        ans_progress_start=82,
+        ans_progress_end=94,
     )
-    try:
-        answer_pages = (
-            _extract_pages_from_bytes(
-                answer_blobs,
-                is_answer=True,
-                on_progress=on_progress,
-                progress_start=82,
-                progress_end=94,
-                label="bảng đáp án",
-            )
-            if answer_blobs
-            else []
-        )
-        if not answer_pages:
-            split_exam, split_ans = split_bundled_pages(exam_pages)
-            if split_exam and split_ans:
-                exam_pages, answer_pages = split_exam, split_ans
-        _notify(on_progress, "Đang tách câu hỏi, hình minh họa và ghép đáp án…", 96)
-        spec = profile.get("exam_spec") or {}
-        result = build_exam_package(
-            exam_pages,
-            answer_pages,
-            title=bundle.get("title", ""),
-            subject=resolved_subject,
-            exam_code=target_code,
-            source_id=profile["id"],
-            source_url=bundle["page_url"],
-            original_sha256=bundle["article_sha256"],
-            duration_seconds=spec.get("duration_seconds"),
-            reference_answers=bundle.get("reference_answers") or None,
-        )
-        result["warnings"] = list(bundle.get("warnings") or []) + result["warnings"]
-        result["detected_assets"] = {
-            "source_id": profile["id"],
-            "subject": resolved_subject,
-            "adapter": bundle["adapter"],
-            "exam_assets": [a["url"] for a in exam_assets],
-            "answer_assets": [a["url"] for a in answer_assets],
-        }
-        _notify(on_progress, "Hoàn tất phân tích đề thi.", 100)
-        return result
-    finally:
-        _close_page_images(exam_pages)
+    result["warnings"] = list(bundle.get("warnings") or []) + result["warnings"]
+    result["detected_assets"] = {
+        "source_id": profile["id"],
+        "subject": resolved_subject,
+        "adapter": bundle["adapter"],
+        "exam_assets": [a["url"] for a in exam_assets],
+        "answer_assets": [a["url"] for a in answer_assets],
+    }
+    _notify(on_progress, "Hoàn tất phân tích đề thi.", 100)
+    return result
