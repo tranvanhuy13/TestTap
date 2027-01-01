@@ -12,7 +12,7 @@
 
 ## Bàn giao DOCX và phụ thuộc
 
-- DOCX: <!-- Link docs/design/TestTap-Thiet-ke-he-thong.docx tại revision/nhánh truy cập được. -->
+- DOCX: <!-- Link docs/design/TestTap-Thiet-ke-he-thong.docx tại revision/nhánh truy cập được. Cập nhật trên Desktop hoặc Remote VM bằng: python3 scripts/update_handoff_docx.py -->
 - Ngày / revision nguồn được bàn giao:
 - Trạng thái tích hợp và PR phụ thuộc / thứ tự merge:
 - [ ] Đã cập nhật DOCX trong lượt thay đổi PR này: phần đã làm, còn thiếu, kiểm chứng và bước tiếp theo.
@@ -28,14 +28,14 @@
 
 ## Kiểm tra
 
-<!-- Ghi lệnh/thao tác, kết quả thực tế và phần chưa kiểm tra. -->
+<!-- Ghi lệnh/thao tác, kết quả thực tế (gồm đủ CI push + pull_request trên HEAD mới nhất) và phần chưa kiểm tra. -->
 
 ## Ảnh minh chứng
 
-<!-- Publish báo cáo/ảnh bằng gh pr-artifact publish theo docs/engineering/pr-artifacts.md.
+<!-- Publish báo cáo/ảnh bằng python3 scripts/publish_pr_artifact.py (hoạt động trên cả Remote VM và Desktop) hoặc gh pr-artifact publish theo docs/engineering/pr-artifacts.md.
 Description chỉ đặt link PR Artifact, không nhúng ảnh trực tiếp.
 UI: chụp ứng dụng chạy thật, ghi màn hình/trạng thái và viewport; thêm trước/sau khi sửa lỗi nếu có.
-Không có UI: chụp kết quả test/build hoặc đầu ra phù hợp.
+Không có UI: chụp kết quả test/build hoặc render PNG bằng uv run --locked python scripts/render_evidence_image.py.
 Ghi revision được kiểm tra. Không dùng ảnh Figma thay bằng chứng chạy thật.
 Che secret/dữ liệu cá nhân. Đường dẫn ảnh local không hiển thị cho reviewer trên GitHub.
 Nếu chưa có ảnh, nêu lý do và đánh dấu thiếu bằng chứng; PR vẫn open/non-draft nhưng chưa đủ bằng chứng nghiệm thu. -->

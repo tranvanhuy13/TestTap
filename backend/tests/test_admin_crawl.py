@@ -67,8 +67,9 @@ class AdminCrawlTests(unittest.TestCase):
     def test_page_has_existing_form_without_key_and_api_requires_live_role(self):
         response = self.client.get('/admin/crawl')
         self.assertEqual(response.status_code, 200)
-        for element in ('source', 'command', 'page-url', 'exam-url', 'answer-url', 'count', 'metadata'):
+        for element in ('quick-import-panel', 'quick-url-preset', 'quick-url', 'quick-exam-files', 'quick-answer-files', 'quick-preview', 'quick-publish-btn'):
             self.assertIn(f'id="{element}"', response.text)
+        self.assertNotIn('id="advanced-tools"', response.text)
         self.assertNotIn('id="token"', response.text)
         self.assertNotIn('Authorization', response.text)
         self.assertEqual(self.client.get('/api/auth/me').json()['user']['role'], 'admin')
@@ -82,8 +83,9 @@ class AdminCrawlTests(unittest.TestCase):
         response = self.client.get('/api/admin/crawl/workspace')
         self.assertEqual(response.status_code, 200)
         self.assertIn('no-store', response.headers['cache-control'])
-        for control in ('crawl', 'page-url', 'queue-panel', 'ocr-panel', 'site-draft'):
+        for control in ('tab-url', 'tab-images', 'quick-url-panel', 'quick-images-panel', 'quick-preview', 'quick-publish-btn'):
             self.assertIn(f'id="{control}"', response.text)
+        self.assertNotIn('id="advanced-tools"', response.text)
         self.assertIn('display:none!important', response.text)
         with patch.dict(os.environ, ADMIN_GOOGLE_EMAILS=''):
             self.assertEqual(self.client.get('/api/admin/crawl/workspace').status_code, 403)
@@ -147,8 +149,9 @@ class AdminCrawlTests(unittest.TestCase):
     def test_bundled_and_xlsx_ingest_modes_and_subject_controls(self):
         page = self.client.get('/admin/crawl')
         self.assertEqual(page.status_code, 200)
-        for control in ('subject-select', 'ingest-mode', 'exam-code', 'fill-subject-meta'):
+        for control in ('subject-select', 'preview-subject', 'quick-answer-files'):
             self.assertIn(f'id="{control}"', page.text)
+        self.assertIn('.xlsx', page.text)
 
         bundled_body = {
             "source_id": "toanmath-long-an-2025",

@@ -1,0 +1,18 @@
+{
+  "id": "government-english-2025-sample",
+  "name": "Báo Chính phủ — Đề tham khảo Tiếng Anh THPT từ 2025 (CT 2018)",
+  "category": "official",
+  "source_role": "official_news",
+  "trust_tier": "official_news",
+  "adapter": "chinhphu_article_v2",
+  "allowed_hosts": ["xaydungchinhsach.chinhphu.vn", "xdcs.cdnchinhphu.vn"],
+  "seed_urls": ["https://xaydungchinhsach.chinhphu.vn/de-tham-khao-thi-tot-nghiep-thpt-mon-tieng-anh-tu-nam-2025-119241018160057549.htm"],
+  "url_patterns": ["\\.htm$"],
+  "deny_patterns": [],
+  "fetch_policy": {"min_delay_sec": 2, "max_redirects": 2, "max_bytes": 10000000},
+  "exam_spec": {"curriculum": "2018", "subject": "english", "expected_count": 40, "duration_seconds": 3000},
+  "checked_on": "2026-12-31",
+  "download_allowed": false,
+  "rights_evidence": "",
+  "notes": "Đề thi tham khảo chính thức môn Tiếng Anh tốt nghiệp THPT từ năm 2025 (40 câu, 50 phút, CT 2018) công bố trên Báo Chính phủ. Không tự xuất bản khi chưa đối chiếu và xác minh quyền."
+}

@@ -4,6 +4,7 @@ import ipaddress
 import re
 import socket
 import time
+from dataclasses import dataclass
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
@@ -13,6 +14,14 @@ import httpx
 USER_AGENT = "TestTapImport/0.1"
 DEFAULT_EXTENSIONS = (".pdf",)
 MAX_REDIRECTS = 3
+REDIRECT_STATUSES = {301, 302, 303, 307, 308}
+ANTIBOT_MARKERS = (
+    "cf-browser-verification",
+    "cdn-cgi/challenge-platform",
+    "just a moment...",
+    "verify you are human",
+    "attention required! | cloudflare",
+)
 
 SUBJECT_HINTS = {
     "math": re.compile(r"(?i)(?:\bto[aá]n\b|toan[-_\s]|math|giai[-_\s]?tich|hinh[-_\s]?hoc)"),
@@ -27,6 +36,30 @@ SUBJECT_HINTS = {
 ANSWER_ROLE_HINT = re.compile(r"(?i)(?:[đd][aá]p[\s_-]*[aá]n|answers?|bang[\s_-]*dap[\s_-]*an|key)")
 BUNDLED_ROLE_HINT = re.compile(r"(?i)(?:c[oó]\s*[đd][aá]p\s*[aá]n|k[eè]m\s*[đd][aá]p\s*[aá]n|l[oờ]i\s*gi[aả]i|full|chi\s*ti[eế]t)")
 EXAM_ROLE_HINT = re.compile(r"(?i)(?:[đd][eề][\s_-]*thi|[đd][eề][\s_-]*th[uử]|exam|kh[aả]o\s*s[aá]t)")
+
+
+class AccessControlBlockedError(ValueError):
+    """Raised when a source returns auth/anti-bot/access-control blocks."""
+
+
+class RedirectOutsideAllowlistError(ValueError):
+    """Raised when a redirect points outside the configured allowlist."""
+
+    def __init__(self, message, target_url):
+        super().__init__(message)
+        self.target_url = target_url
+
+
+@dataclass
+class FetchResult:
+    body: bytes
+    mime: str
+    final_url: str
+    status_code: int = 200
+    etag: str | None = None
+    last_modified: str | None = None
+    not_modified: bool = False
+    redirects: list[str] | None = None
 
 
 def infer_subject(*texts: str) -> str | None:
@@ -93,8 +126,15 @@ class Links(HTMLParser):
             self._anchor_text = []
 
 
+def _looks_like_antibot(body: bytes, mime: str) -> bool:
+    if "html" not in (mime or "").lower():
+        return False
+    sample = body[:32_768].decode("utf-8", errors="ignore").lower()
+    return any(marker in sample for marker in ANTIBOT_MARKERS)
+
+
 class Crawler:
-    def __init__(self, hosts, delay=2, max_bytes=25_000_000, *,
+    def __init__(self, hosts, delay=2, max_bytes=25_000_000, max_redirects=0, *,
                  download_hosts=None, allow_allowlist_redirects=False):
         self.hosts = set(hosts)
         self.download_hosts = set(download_hosts) if download_hosts is not None else set(hosts)
@@ -102,6 +142,8 @@ class Crawler:
         self.allow_allowlist_redirects = bool(allow_allowlist_redirects)
         self.delay = max(2, delay)
         self.max_bytes = max_bytes
+        effective_redirects = max_redirects if max_redirects else (MAX_REDIRECTS if self.allow_allowlist_redirects else 0)
+        self.max_redirects = max(0, min(int(effective_redirects), 5))
         self.last_request = 0
         self.robots = {}
         self.client = httpx.Client(timeout=30, follow_redirects=False,
@@ -121,27 +163,38 @@ class Crawler:
             raise ValueError("Không tải địa chỉ nội bộ hoặc đặc biệt.")
         return parsed
 
-    def _request(self, url, limit, missing_robots=False, _hops=0):
+    def _request_once(self, url, limit, missing_robots=False, extra_headers=None):
         for attempt in range(3):
             time.sleep(max(0, self.delay - (time.monotonic() - self.last_request)))
             self.last_request = time.monotonic()
             try:
-                with self.client.stream("GET", url) as response:
+                with self.client.stream("GET", url, headers=extra_headers or None) as response:
                     # RFC 9309 §2.3.1.3: a missing policy is not a Disallow rule.
                     # Only this exact robots fetch accepts 404/410; access denials stay errors.
                     if missing_robots and response.status_code in {404, 410}:
-                        return b"", "text/plain"
+                        return FetchResult(b"", "text/plain", url, status_code=response.status_code)
+                    if response.status_code == 304 and extra_headers:
+                        return FetchResult(
+                            b"", response.headers.get("content-type", ""), url,
+                            status_code=304,
+                            etag=response.headers.get("etag"),
+                            last_modified=response.headers.get("last-modified"),
+                            not_modified=True,
+                        )
                     if response.status_code in {429, 500, 502, 503, 504} and attempt < 2:
                         time.sleep(2 ** attempt)
                         continue
-                    if (not missing_robots and self.allow_allowlist_redirects
-                            and response.status_code in {301, 302, 303, 307, 308}):
+                    if response.status_code in REDIRECT_STATUSES:
                         location = response.headers.get("location")
-                        if not location or _hops >= MAX_REDIRECTS:
-                            raise ValueError("Chuyển hướng không hợp lệ hoặc vượt quá số lần cho phép.")
-                        next_url = urljoin(url, location).split("#")[0]
-                        self.check_url(next_url, allow_download_hosts=True)
-                        return self._request(next_url, limit, missing_robots=False, _hops=_hops + 1)
+                        if not location or missing_robots or self.max_redirects <= 0:
+                            raise ValueError(f"HTTP {response.status_code}; không vượt kiểm soát truy cập.")
+                        return FetchResult(
+                            b"", "", urljoin(url, location).split("#")[0], status_code=response.status_code
+                        )
+                    if response.status_code in {401, 403}:
+                        raise AccessControlBlockedError(
+                            f"HTTP {response.status_code}; nguồn chặn truy cập hoặc yêu cầu đăng nhập."
+                        )
                     if response.status_code != 200:
                         raise ValueError(f"HTTP {response.status_code}; không vượt kiểm soát truy cập.")
                     result = bytearray()
@@ -149,11 +202,25 @@ class Crawler:
                         result.extend(chunk)
                         if len(result) > limit:
                             raise ValueError("Tài liệu vượt giới hạn kích thước.")
-                    return bytes(result), response.headers.get("content-type", "")
+                    mime = response.headers.get("content-type", "")
+                    body = bytes(result)
+                    if not missing_robots and _looks_like_antibot(body, mime):
+                        raise AccessControlBlockedError("Nguồn trả về trang xác minh chống bot; dừng tải.")
+                    return FetchResult(
+                        body=body, mime=mime, final_url=url, status_code=200,
+                        etag=response.headers.get("etag"),
+                        last_modified=response.headers.get("last-modified"),
+                    )
             except httpx.TransportError:
                 if attempt == 2:
                     raise
         raise ValueError("Đã hết số lần tải lại.")
+
+    def _request(self, url, limit, missing_robots=False):
+        res = self._request_once(url, limit, missing_robots=missing_robots)
+        if res.status_code in REDIRECT_STATUSES:
+            raise ValueError(f"HTTP {res.status_code}; không vượt kiểm soát truy cập.")
+        return res.body, res.mime
 
     def _check_robots(self, url):
         parsed = self.check_url(url, allow_download_hosts=True)
@@ -165,16 +232,44 @@ class Crawler:
             self.robots[origin] = robot
         robot = self.robots[origin]
         if not robot.can_fetch(USER_AGENT, url):
-            raise ValueError("robots.txt không cho phép tải URL.")
+            raise AccessControlBlockedError("robots.txt không cho phép tải URL.")
         self.delay = max(self.delay, robot.crawl_delay(USER_AGENT) or 0)
         rate = robot.request_rate(USER_AGENT)
         if rate:
             self.delay = max(self.delay, rate.seconds / rate.requests)
         return parsed
 
+    def fetch_with_meta(self, url, *, etag=None, last_modified=None):
+        current = url
+        redirects = []
+        extra_headers = {}
+        if etag:
+            extra_headers["If-None-Match"] = etag
+        if last_modified:
+            extra_headers["If-Modified-Since"] = last_modified
+        for hop in range(self.max_redirects + 1):
+            self._check_robots(current)
+            res = self._request_once(current, self.max_bytes, extra_headers=extra_headers if hop == 0 else None)
+            if res.status_code in REDIRECT_STATUSES:
+                target = res.final_url
+                try:
+                    self.check_url(target, allow_download_hosts=True)
+                except ValueError:
+                    raise RedirectOutsideAllowlistError(
+                        "Redirect trỏ ra ngoài danh sách host được cho phép.", target
+                    ) from None
+                if hop >= self.max_redirects:
+                    raise ValueError("Vượt quá số bước redirect cho phép.")
+                redirects.append(target)
+                current = target
+                continue
+            res.redirects = redirects
+            return res
+        raise ValueError("Vượt quá số bước redirect cho phép.")
+
     def fetch(self, url):
-        self._check_robots(url)
-        return self._request(url, self.max_bytes)
+        res = self.fetch_with_meta(url)
+        return res.body, res.mime
 
     def discover_documents(self, seeds, max_pages=10, progress=None, single_page=False, *,
                            allowed_extensions=DEFAULT_EXTENSIONS, exclude_patterns=(),

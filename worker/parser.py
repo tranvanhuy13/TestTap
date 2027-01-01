@@ -11,6 +11,9 @@ OPTION = re.compile(r"(?<!\S)([ABCD])[.)]\s+")
 CODE = re.compile(r"(?:Mã\s*đề(?:\s*thi)?|Exam\s*code)\s*[:：]?\s*([\w-]+)", re.I)
 ANSWER_SECTION = re.compile(r"(?im)^\s*(?:BẢNG\s+ĐÁP\s+ÁN|ĐÁP\s+ÁN(?:\s+CHI\s+TIẾT)?|HƯỚNG\s+DẪN\s+GIẢI|ANSWER\s+KEY)\b")
 BROKEN_MATH_FONT = re.compile(r"[\uf000-\uf0ff\ufffd]")
+HEADER_CODE_LINE = re.compile(r"^\s*(?:Câu|STT|Question|Mã\s*đề(?:\s*thi)?)\b(.+)$", re.I)
+TABLE_CODE_TOKEN = re.compile(r"\b(\d{3,4})\b")
+ANSWER_PAIR = re.compile(r"^\s*(\d+)\s*[.:-]\s*([ABCD])\s*$")
 
 
 def extract(path):
@@ -53,7 +56,6 @@ def _extract_options(body: str):
     for start in range(len(matches) - 4, -1, -1):
         window = matches[start:start + 4]
         if [m[1] for m in window] == list("ABCD"):
-            # Ensure earlier stray letters are not followed by an extra D after this block.
             if start + 4 == len(matches):
                 return window
 
@@ -67,74 +69,96 @@ def _extract_options(body: str):
     return matches
 
 
-def parse_answer_pages(answer_pages, exam_code: str):
-    """Parse single-code pairs (1: A), inline pairs (1A 2B), or multi-code matrix tables."""
+def extract_answers_for_code(answer_pages, exam_code):
+    """Extract answers for one exam_code from single-code, inline grid, sectioned, or multi-code tabular PDFs.
+
+    Returns (answers_dict, issues_list) where answers_dict maps int(question_number) -> (choice, page_num).
+    Fail-closed: never guesses when exam_code is missing, mismatched, or a row is ambiguous.
+    """
     issues = []
-    answers: dict[int, tuple[str, int]] = {}
-    duplicate_answers: set[int] = set()
-    target = exam_code.strip()
+    answers = {}
+    duplicate_answers = set()
+    code_str = str(exam_code).strip()
 
-    codes_seen = {code for p in answer_pages for code in CODE.findall(p["text"])}
-    matrix_mode = False
-    code_matched = target in codes_seen
+    def record(number: int, choice: str, page_num: int):
+        if number in answers:
+            issues.append(f"q{number}: duplicate_answer")
+            duplicate_answers.add(number)
+        else:
+            answers[number] = (choice, page_num)
 
-    def record(q_num: int, letter: str, page_num: int):
-        if q_num in answers:
-            issues.append(f"q{q_num}: duplicate_answer")
-            duplicate_answers.add(q_num)
-        answers[q_num] = (letter, page_num)
-
-    def _find_matrix_col(cleaned_tokens):
-        if (len(cleaned_tokens) >= 3
-                and re.fullmatch(r"(?i)(?:câu|stt|question)", cleaned_tokens[0])
-                and target in cleaned_tokens[1:]):
-            return cleaned_tokens.index(target)
-        return None
-
-    # First try multi-code table parsing when header row lists multiple exam codes (e.g. Câu | 101 | 102 | 103).
+    # 1. Try columnar multi-code table format (e.g. "Câu  401  402  403" or "Câu | 201 | 202").
+    table_found_target = False
     for page in answer_pages:
         lines = [line.strip() for line in page["text"].splitlines() if line.strip()]
-        target_col = None
+        col_index = None
+        col_count = 0
         for line in lines:
-            tokens = re.split(r"[\s|,\t]+", line)
-            cleaned_tokens = [tok.rstrip(":.") for tok in tokens]
-            header_col = _find_matrix_col(cleaned_tokens)
-            if header_col is not None:
-                target_col = header_col
-                matrix_mode = True
-                code_matched = True
-                continue
-            if target_col is not None:
-                if len(tokens) > target_col and re.fullmatch(r"\d+", tokens[0].rstrip(".:")):
-                    ans = tokens[target_col].upper()
-                    if ans in {"A", "B", "C", "D"}:
-                        record(int(tokens[0].rstrip(".:")), ans, page["page"])
+            header_match = HEADER_CODE_LINE.match(line)
+            if header_match:
+                codes_in_header = TABLE_CODE_TOKEN.findall(header_match.group(1))
+                if len(codes_in_header) >= 2:
+                    if code_str in codes_in_header:
+                        col_index = codes_in_header.index(code_str)
+                        col_count = len(codes_in_header)
+                        table_found_target = True
+                    else:
+                        col_index = None
+                        col_count = 0
                     continue
-                if re.search(r"(?i)^(?:câu|stt|mã\s*đề)", line):
-                    target_col = None
+            if col_index is not None:
+                tokens = [tok for tok in re.split(r"[\s|,\t]+", line) if tok]
+                if tokens and tokens[0].rstrip(".:").isdigit():
+                    number = int(tokens[0].rstrip(".:"))
+                    choices = [tok.upper() for tok in tokens[1:]]
+                    if len(choices) != col_count or choices[col_index] not in {"A", "B", "C", "D"}:
+                        issues.append(f"q{number}: invalid_table_row")
+                        continue
+                    record(number, choices[col_index], page["page"])
 
-    if not matrix_mode:
-        if codes_seen != {target}:
-            issues.append("answers: missing_or_mismatched_exam_code")
-            code_matched = False
+    if table_found_target:
+        for number in duplicate_answers:
+            answers.pop(number, None)
+        return answers, issues
+
+    # 2. Fallback to explicit single-code, compact inline grid, or sectioned multi-code lines.
+    all_codes = {code for p in answer_pages for code in CODE.findall(p["text"])}
+    if code_str not in all_codes:
+        issues.append("answers: missing_or_mismatched_exam_code")
+        return {}, issues
+
+    if len(all_codes) == 1:
         for page in answer_pages:
-            # Explicit line format: "1: A", "1. B", "1 - C"
-            line_pairs = re.findall(r"(?m)^\s*(\d+)\s*[.:-]\s*([ABCD])\s*$", page["text"])
-            if line_pairs:
-                for number, answer in line_pairs:
+            matched_line = False
+            for line in page["text"].splitlines():
+                match = ANSWER_PAIR.match(line)
+                if match:
+                    matched_line = True
+                    record(int(match[1]), match[2], page["page"])
+            if not matched_line:
+                # Compact answer-grid format common in Math/Physics/Chemistry PDFs: "1A 2B 3C 4D"
+                for number, answer in re.findall(r"(?<!\w)(\d{1,3})\s*[.:-]?\s*([ABCD])(?!\w)", page["text"]):
                     record(int(number), answer, page["page"])
-                continue
-            # Compact answer-grid format common in Math/Physics/Chemistry PDFs: "1A 2B 3C 4D" or "1.A  2.B"
-            for number, answer in re.findall(r"(?<!\w)(\d{1,3})\s*[.:-]?\s*([ABCD])(?!\w)", page["text"]):
-                record(int(number), answer, page["page"])
+    else:
+        active_code = None
+        for page in answer_pages:
+            for line in page["text"].splitlines():
+                found_codes = CODE.findall(line)
+                if found_codes:
+                    active_code = found_codes[-1] if len(set(found_codes)) == 1 else None
+                    continue
+                if active_code != code_str:
+                    continue
+                match = ANSWER_PAIR.match(line)
+                if match:
+                    record(int(match[1]), match[2], page["page"])
 
-    if not code_matched:
-        if "answers: missing_or_mismatched_exam_code" not in issues:
-            issues.append("answers: missing_or_mismatched_exam_code")
-        answers.clear()
     for number in duplicate_answers:
         answers.pop(number, None)
     return answers, issues
+
+
+parse_answer_pages = extract_answers_for_code
 
 
 def split_bundled_pages(pages):
@@ -166,10 +190,9 @@ def parse(pages, answer_pages, exam_code, expected_count, *, subject="english", 
         issues.append(f"subject_{subject}: đối chiếu kỹ công thức LaTeX, chỉ số hóa học và hình vẽ/đồ thị với PDF gốc")
 
     exam_codes = {code for p in pages for code in CODE.findall(p["text"])}
-    matching_exam_code = exam_codes == {exam_code}
-    if not matching_exam_code:
+    exam_code_matches = exam_codes == {exam_code}
+    if not exam_code_matches:
         issues.append("exam: missing_or_mismatched_exam_code")
-
     for role, document in (("exam", pages), ("answers", answer_pages)):
         for page in document:
             if page.get("needs_ocr"):
@@ -183,12 +206,11 @@ def parse(pages, answer_pages, exam_code, expected_count, *, subject="english", 
         answers, answer_issues = pre_parsed_answers
         issues.extend(answer_issues)
     else:
-        answers, answer_issues = parse_answer_pages(answer_pages, exam_code)
+        answers, answer_issues = extract_answers_for_code(answer_pages, exam_code)
         issues.extend(answer_issues)
 
-    if not matching_exam_code:
+    if not exam_code_matches:
         answers = {}
-
     text = "\n".join(p["text"] for p in pages)
     offsets, cursor = [], 0
     for page in pages:

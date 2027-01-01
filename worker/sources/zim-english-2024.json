@@ -3,10 +3,15 @@
   "name": "ZIM — Tiếng Anh 2024 / 401",
   "category": "official",
   "source_role": "secondary",
+  "trust_tier": "secondary_reference",
   "adapter": "article-401-v1",
+  "domain_adapter": "zim_article_v2",
   "allowed_hosts": ["zim.vn", "media.zim.vn"],
   "seed_urls": ["https://zim.vn/giai-de-tieng-anh-thpt-quoc-gia-2024"],
+  "url_patterns": ["^/[a-z0-9-]+$"],
+  "deny_patterns": [],
+  "fetch_policy": {"min_delay_sec": 2, "max_redirects": 2, "max_bytes": 10000000},
   "download_allowed": false,
   "rights_evidence": "",
-  "notes": "Adapter riêng: ảnh đề, ảnh đáp án và HTML lời giải. Đây là nguồn tham khảo, không phải đơn vị công bố chính thức. Đáp án ứng viên cần đối chiếu; không tự xuất bản."
+  "notes": "Adapter nhóm ZIM (zim_article_v2) + giữ tương thích site_import article-401-v1. Nguồn tham khảo, không phải đơn vị công bố chính thức. Đáp án ứng viên chỉ để đối chiếu; không tự xuất bản."
 }

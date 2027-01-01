@@ -176,12 +176,33 @@ def main():
     if hasattr(sys.stderr, "reconfigure"):
         sys.stderr.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Worker crawl/PDF → JSON nội bộ, không xuất bản")
-    parser.add_argument("command", choices=["discover", "ingest"])
-    parser.add_argument("config", type=Path)
+    parser.add_argument("command", choices=["discover", "ingest", "probe"])
+    parser.add_argument("config", help="Đường dẫn file cấu hình JSON hoặc source_id (với lệnh probe)")
     parser.add_argument("--local", action="store_true", help="Đọc PDF local tự tạo/được phép")
     parser.add_argument("--max-pages", type=int, default=10)
+    parser.add_argument("--url", default=None, help="URL bài viết cụ thể trong allowlist (chỉ dùng với probe)")
+    parser.add_argument("--out", type=Path, default=None, help="Ghi báo cáo JSON ra file (chỉ dùng với probe)")
+    parser.add_argument("--db", type=Path, default=None, help="Ghi kết quả vào SQLite staging (chỉ dùng với probe)")
     args = parser.parse_args()
-    config = json.loads(args.config.read_text(encoding="utf-8"))
+    if args.command == "probe":
+        from .adapters import load_profiles, probe_source
+        config_path = Path(args.config)
+        if config_path.exists():
+            profile = json.loads(config_path.read_text(encoding="utf-8"))
+        else:
+            profiles = load_profiles()
+            if args.config not in profiles:
+                parser.error(f"Không tìm thấy file cấu hình hoặc source_id: {args.config}")
+            profile = profiles[args.config]
+        report = probe_source(profile, url=args.url)
+        if args.db:
+            from .crawl_store import save_bundle
+            report["sqlite"] = save_bundle(args.db, report)
+        if args.out:
+            write_json(args.out, report)
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return
+    config = json.loads(Path(args.config).read_text(encoding="utf-8"))
     validate_config(config, require_documents=args.command == "ingest")
     if args.command == "ingest":
         result = ingest(config, local=args.local)

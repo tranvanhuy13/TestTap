@@ -31,7 +31,13 @@ class NormalizedBody(BaseModel):
     verification_notes: str = Field(min_length=1, max_length=4000)
 
 
-def ocr_router(sessions, authorize):
+class PublishOcrBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    rights_evidence: str = Field(default="", max_length=4000)
+    source_kind: str = Field(default="permission_granted", max_length=32)
+
+
+def ocr_router(sessions, authorize, clock=None):
     router = APIRouter(prefix="/api/admin/crawl/ocr", dependencies=[Depends(authorize)])
 
     def root():
@@ -197,7 +203,7 @@ def ocr_router(sessions, authorize):
                 job.content = normalize_draft(job.content, body.text, body.answer_reference,
                                               body.verification_notes)
             except (ValueError, KeyError, TypeError, ValidationError):
-                raise HTTPException(422, "JSON chưa hợp lệ: kiểm tra mã 401, đủ 50 câu A–D, đáp án, đoạn đọc, xác nhận trang và nguồn đối chiếu.") from None
+                raise HTTPException(422, "JSON chưa hợp lệ: kiểm tra mã đề, số câu A–D, đáp án, đoạn đọc, xác nhận trang và nguồn đối chiếu.") from None
             session.commit()
             return view(job)
 
@@ -216,6 +222,84 @@ def ocr_router(sessions, authorize):
             job.content = content
             session.commit()
             return view(job)
+
+    @router.post("/{job_id}/publish", status_code=201)
+    def publish_ocr(job_id: str, body: PublishOcrBody, admin: dict = Depends(authorize)):
+        from jsonschema.exceptions import ValidationError
+        from .database import AdminAudit, ExamVersion
+        from .importer import content_hash, validate_publication
+
+        if body.source_kind not in {"original", "licensed", "permission_granted"}:
+            raise HTTPException(422, "Loại quyền nguồn phải là original, licensed hoặc permission_granted.")
+        with sessions()() as session:
+            job = find(session, job_id, True)
+            content = json.loads(json.dumps(job.content))
+            site = content.get("site_import") or {}
+            package = site.get("normalized_package")
+            if not package or site.get("answer_verification") != "admin_confirmed":
+                raise HTTPException(409, "Cần lưu JSON hợp lệ và xác minh đáp án trước khi xuất bản.")
+            if job.status not in {"needs_review", "text_review"} or content.get("errors") or not content.get("pages") or any(
+                    p["error"] or not p["confirmed"] for p in content["pages"]):
+                raise HTTPException(409, "Cần xác nhận mọi trang OCR và xử lý hết lỗi trước khi xuất bản.")
+            rights = (body.rights_evidence or content.get("rights_evidence") or package.get("source", {}).get("rights_evidence", "")).strip()
+            if not rights:
+                raise HTTPException(422, "Cần nhập căn cứ quyền sử dụng trước khi xuất bản.")
+            notes = (site.get("verification_notes") or package.get("review", {}).get("notes", "")).strip()
+            if not notes:
+                raise HTTPException(422, "Cần có ghi chú đối chiếu trước khi xuất bản.")
+
+            package = json.loads(json.dumps(package))
+            package["source"]["kind"] = body.source_kind
+            package["source"]["rights_status"] = "approved"
+            package["source"]["rights_evidence"] = rights
+            package["review"] = {
+                "status": "approved",
+                "reviewer": admin["email"],
+                "reviewed_content_sha256": None,
+                "notes": notes,
+            }
+            package["review"]["reviewed_content_sha256"] = content_hash(package)
+            try:
+                validate_publication(package)
+                exam = package["exam"]
+                existing = session.scalar(select(ExamVersion).where(
+                    ExamVersion.exam_id == exam["id"], ExamVersion.version == exam["version"]))
+                if existing:
+                    if existing.content == package:
+                        version_id = existing.id
+                    else:
+                        raise ValueError("Phiên bản đã xuất bản là bất biến; hãy tăng version.")
+                else:
+                    version_id = str(uuid4())
+                    session.add(ExamVersion(id=version_id, exam_id=exam["id"], version=exam["version"],
+                                            subject=exam["subject"], content=package))
+            except (ValueError, KeyError, TypeError, ValidationError) as error:
+                raise HTTPException(422, f"Không thể xuất bản: {error}") from None
+
+            content["rights_evidence"] = rights
+            content["site_import"]["normalized_package"] = package
+            content["site_import"]["published_version_id"] = version_id
+            job.content = content
+            job.status = "published"
+            session.add(AdminAudit(
+                id=str(uuid4()),
+                actor_id=admin["id"],
+                actor_name=admin["name"],
+                target_id=version_id,
+                target_name=package["exam"]["id"][:255],
+                action="publish_exam",
+                reason=notes[:500],
+                created_at=clock() if clock else time.time(),
+            ))
+            session.commit()
+            return {
+                "job": view(job),
+                "version_id": version_id,
+                "exam_id": package["exam"]["id"],
+                "version": package["exam"]["version"],
+                "title": package["exam"]["title"],
+                "question_count": len(package["questions"]),
+            }
 
     @router.post("/{job_id}/retry")
     def retry(job_id: str):

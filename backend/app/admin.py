@@ -28,6 +28,36 @@ class CrawlBody(BaseModel):
     exam: dict | None = None
 
 
+class PublishPackageBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=2, max_length=4_000_000)
+    rights_evidence: str = Field(default="", max_length=4000)
+    review_notes: str = Field(default="", max_length=4000)
+    confirmed_review: bool = True
+
+
+class AnalyzeUrlBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    url: str = Field(min_length=1, max_length=2000)
+    exam_code: str = Field(default="", max_length=32)
+    async_mode: bool = False
+
+
+class AnalyzeChunkBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    role: Literal["exam", "answer"]
+    file_index: int = Field(ge=0, le=9)
+    chunk_index: int = Field(ge=0, le=100)
+    data: str = Field(min_length=1, max_length=1_100_000)
+
+
+class AnalyzeSessionStartBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(default="", max_length=255)
+    exam_code: str = Field(default="", max_length=32)
+    duration_seconds: int | None = Field(default=None, ge=60, le=14400)
+
+
 def crawl_html(*, embedded=False):
     html = (Path(__file__).with_name("admin_crawl.html")).read_text(encoding="utf-8")
     if embedded:
@@ -51,10 +81,12 @@ def admin_router(sessions, clock):
         if not request.cookies.get(SESSION_COOKIE):
             raise HTTPException(401, "Vui lòng đăng nhập để sử dụng chức năng này.")
         with sessions()() as session:
-            require_admin(session, request, clock())
+            admin_user = require_admin(session, request, clock())
+            identity = {"id": admin_user.id, "name": admin_user.name, "email": admin_user.email}
         if request.method not in {"GET", "HEAD", "OPTIONS"}:
             if request.headers.get("origin") != os.environ.get("APP_ORIGIN", "http://127.0.0.1:5173"):
                 raise HTTPException(403, "Nguồn yêu cầu không hợp lệ.")
+        return identity
 
     def queue():
         return JobQueue(Path(os.environ.get("IMPORT_DATA_ROOT", str(REPO / "data"))), factory=sessions())
@@ -116,5 +148,172 @@ def admin_router(sessions, clock):
         except ValueError:
             raise HTTPException(409, "Hàng đợi đang bận hoặc đầy.") from None
 
-    router.include_router(ocr_router(sessions, authorize))
+    @router.get("/api/admin/crawl/supported-urls", dependencies=[Depends(authorize)])
+    def supported_urls():
+        from worker.exam_builder import supported_url_profiles
+        return [
+            {
+                "id": p["id"],
+                "name": p["name"],
+                "trust_tier": p.get("trust_tier", "official_news"),
+                "adapter": p.get("domain_adapter") or p.get("adapter", ""),
+                "allowed_hosts": p.get("allowed_hosts", []),
+                "seed_urls": p.get("seed_urls", []),
+                "exam_spec": p.get("exam_spec"),
+            }
+            for p in supported_url_profiles()
+        ]
+
+    def analyze_store():
+        from .analyze_tasks import AnalyzeStore
+        return AnalyzeStore(Path(os.environ.get("IMPORT_DATA_ROOT", str(REPO / "data"))))
+
+    @router.post("/api/admin/crawl/analyze-url", dependencies=[Depends(authorize)])
+    def analyze_url_endpoint(body: AnalyzeUrlBody):
+        from fastapi.responses import JSONResponse
+        from worker.exam_builder import analyze_from_url
+        try:
+            if body.async_mode:
+                task = analyze_store().start_url_task(body.url, exam_code=body.exam_code)
+                return JSONResponse(status_code=202, content=task)
+            return analyze_from_url(body.url, exam_code=body.exam_code)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+        except Exception as error:
+            raise HTTPException(502, f"Không thể crawl hoặc OCR từ URL ({type(error).__name__}).") from None
+
+    @router.post("/api/admin/crawl/analyze-sessions", status_code=201, dependencies=[Depends(authorize)])
+    def create_analyze_session():
+        return analyze_store().create_session()
+
+    @router.post("/api/admin/crawl/analyze-sessions/{session_id}/chunks", dependencies=[Depends(authorize)])
+    def upload_analyze_chunk(session_id: str, body: AnalyzeChunkBody):
+        try:
+            return analyze_store().append_chunk(
+                session_id,
+                role=body.role,
+                file_index=body.file_index,
+                chunk_index=body.chunk_index,
+                data_b64=body.data,
+            )
+        except LookupError as error:
+            raise HTTPException(404, str(error)) from None
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+
+    @router.post("/api/admin/crawl/analyze-sessions/{session_id}/start", status_code=202, dependencies=[Depends(authorize)])
+    def start_analyze_session(session_id: str, body: AnalyzeSessionStartBody):
+        try:
+            return analyze_store().start_session_task(
+                session_id,
+                title=body.title,
+                exam_code=body.exam_code,
+                duration_seconds=body.duration_seconds,
+            )
+        except LookupError as error:
+            raise HTTPException(404, str(error)) from None
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+
+    @router.get("/api/admin/crawl/analyze-tasks/{task_id}", dependencies=[Depends(authorize)])
+    def get_analyze_task(task_id: str):
+        task = analyze_store().get_task(task_id)
+        if task is None:
+            raise HTTPException(404, "Không tìm thấy tác vụ phân tích hoặc tác vụ đã hết hạn.")
+        return task
+
+    @router.post("/api/admin/crawl/analyze-images", dependencies=[Depends(authorize)])
+    async def analyze_images_endpoint(request: Request):
+        import base64
+        import json
+        from fastapi.responses import JSONResponse
+        from worker.exam_builder import analyze_from_uploads
+
+        payload = bytearray()
+        async for chunk in request.stream():
+            payload.extend(chunk)
+            if len(payload) > 70 * 1024 * 1024:
+                raise HTTPException(413, "Yêu cầu vượt 70 MiB truyền tải.")
+        try:
+            body = json.loads(payload)
+            raw_exam = body.get("exam_files") or []
+            raw_ans = body.get("answer_files") or []
+            if not isinstance(raw_exam, list) or not isinstance(raw_ans, list) or not raw_exam:
+                raise ValueError("Cần tải lên ít nhất 1 ảnh chụp trang đề thi.")
+            exam_blobs = [base64.b64decode(item["data"], validate=True) for item in raw_exam]
+            answer_blobs = [base64.b64decode(item["data"], validate=True) for item in raw_ans]
+            duration = body.get("duration_seconds")
+            duration_int = int(duration) if duration not in (None, "") else None
+            if body.get("async_mode"):
+                task = analyze_store().start_uploads_task(
+                    exam_blobs,
+                    answer_blobs,
+                    title=str(body.get("title") or ""),
+                    exam_code=str(body.get("exam_code") or ""),
+                    duration_seconds=duration_int,
+                )
+                return JSONResponse(status_code=202, content=task)
+            return analyze_from_uploads(
+                exam_blobs,
+                answer_blobs,
+                title=str(body.get("title") or ""),
+                exam_code=str(body.get("exam_code") or ""),
+                duration_seconds=duration_int,
+            )
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+        except (KeyError, TypeError):
+            raise HTTPException(422, "Dữ liệu ảnh base64 không hợp lệ.") from None
+        except Exception as error:
+            raise HTTPException(500, f"Không thể phân tích ảnh ({type(error).__name__}).") from None
+
+    @router.post("/api/admin/crawl/publish", status_code=201)
+    def publish_direct(body: PublishPackageBody, admin: dict = Depends(authorize)):
+        import json
+        from uuid import uuid4
+        from jsonschema.exceptions import ValidationError
+        from .database import AdminAudit
+        from .importer import content_hash, publish
+
+        if not body.confirmed_review:
+            raise HTTPException(422, "Cần xác nhận đã xem trước đề thi trước khi xuất bản.")
+        rights = body.rights_evidence.strip() or "Quản trị viên xác nhận trực tiếp trên /admin/crawl."
+        notes = body.review_notes.strip() or "Đã xem trước và xuất bản trực tiếp bởi quản trị viên."
+        try:
+            package = json.loads(body.text)
+            if not isinstance(package, dict) or not isinstance(package.get("source"), dict):
+                raise ValueError("JSON đề thi thiếu thông tin nguồn.")
+            package["source"]["rights_status"] = "approved"
+            package["source"]["rights_evidence"] = rights
+            package["review"] = {
+                "status": "approved",
+                "reviewer": admin["email"],
+                "reviewed_content_sha256": None,
+                "notes": notes,
+            }
+            package["review"]["reviewed_content_sha256"] = content_hash(package)
+            version_id = publish(sessions(), package)
+        except (ValueError, KeyError, TypeError, ValidationError) as error:
+            raise HTTPException(422, f"Không thể xuất bản: {error}") from None
+
+        with sessions().begin() as session:
+            session.add(AdminAudit(
+                id=str(uuid4()),
+                actor_id=admin["id"],
+                actor_name=admin["name"],
+                target_id=version_id,
+                target_name=package["exam"]["id"][:255],
+                action="publish_exam",
+                reason=notes[:500],
+                created_at=clock(),
+            ))
+        return {
+            "version_id": version_id,
+            "exam_id": package["exam"]["id"],
+            "version": package["exam"]["version"],
+            "title": package["exam"]["title"],
+            "question_count": len(package["questions"]),
+        }
+
+    router.include_router(ocr_router(sessions, authorize, clock))
     return router

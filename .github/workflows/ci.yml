@@ -2,7 +2,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [develop, main, master, 'feature/**', 'bugfix/**', 'hotfix/**', 'release/**', 'codex/**']
+    branches: [develop, main, master, 'feature/**', 'bugfix/**', 'hotfix/**', 'release/**', 'codex/**', 'feat/**', 'fix/**', 'docs/**', 'chore/**', 'refactor/**']
 permissions:
   contents: read
 concurrency:

@@ -3,6 +3,8 @@
   "name": "Trường THPT Sóc Sơn — hoạt động chuyên môn",
   "category": "school_trial",
   "source_role": "primary",
+  "trust_tier": "school_or_department",
+  "adapter": "edu_vn_portal_v1",
   "subjects": ["english", "math", "physics", "chemistry"],
   "curriculum_scope": "pre_2025_mcq",
   "default_ingest_mode": "pdf_pair",
@@ -10,8 +12,11 @@
   "url_exclude_patterns": ["khoi[-_\\s]?10", "khoi[-_\\s]?11", "danh[-_\\s]?sach", "hoc[-_\\s]?sinh"],
   "allowed_hosts": ["thptsocson.hanoi.edu.vn"],
   "seed_urls": ["https://thptsocson.hanoi.edu.vn/hoat-dong-chuyen-mon/cmb/980/1"],
-  "checked_on": "2026-12-14",
+  "url_patterns": ["/(ct|cmb)/"],
+  "deny_patterns": ["danh-sach-hoc-sinh", "phong-thi", "so-bao-danh", "ket-qua-hoc-sinh", "hoc-sinh-gioi"],
+  "fetch_policy": {"min_delay_sec": 2, "max_redirects": 2, "max_bytes": 10000000},
+  "checked_on": "2026-12-29",
   "download_allowed": false,
   "rights_evidence": "",
-  "notes": "Danh mục chuyên môn có đáp án khảo sát khối 12, lẫn tài liệu khối khác và thông tin học sinh. Chỉ chọn bài đề/đáp án lớp 12, không crawl rộng toàn trường hoặc nhập danh sách/kết quả học sinh. CDN tài liệu chưa được thêm allowlist; kiểm tra từng URL cuối trước khi tải."
+  "notes": "Danh mục chuyên môn có đáp án khảo sát khối 12, lẫn tài liệu khối khác và thông tin học sinh. Adapter edu_vn_portal_v1 lọc bài đề/đáp án và chặn liên kết chứa từ khóa PII học sinh."
 }
