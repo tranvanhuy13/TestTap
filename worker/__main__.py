@@ -8,7 +8,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .crawler import Crawler
-from .parser import VERSION, extract, parse
+from .parser import VERSION, extract, parse, split_bundled_pages
+from .xlsx_answers import parse_xlsx_answers
+
+INGEST_MODES = {"pdf_pair", "pdf_bundled", "pdf_plus_xlsx"}
 
 
 def digest(data):
@@ -33,8 +36,15 @@ def validate_config(config, require_documents=True):
         if not config.get("seed_urls"):
             raise ValueError("Cần seed_urls cho discovery.")
         return
-    if not all(config.get(role, {}).get("url") for role in ("exam_pdf", "answer_pdf")):
+    mode = config.get("ingest_mode", "pdf_pair")
+    if mode not in INGEST_MODES:
+        raise ValueError("ingest_mode phải là pdf_pair, pdf_bundled hoặc pdf_plus_xlsx.")
+    if not config.get("exam_pdf", {}).get("url"):
+        raise ValueError("Thiếu URL PDF đề thi.")
+    if mode == "pdf_pair" and not config.get("answer_pdf", {}).get("url"):
         raise ValueError("Cấu hình discovery chưa có cặp URL PDF đề và đáp án đã đối chiếu.")
+    if mode == "pdf_plus_xlsx" and not (config.get("answer_xlsx", {}).get("url") or config.get("answer_pdf", {}).get("url")):
+        raise ValueError("Chế độ pdf_plus_xlsx cần URL file đáp án XLSX.")
     if type(config.get("expected_count")) is not int or not 1 <= config["expected_count"] <= 200:
         raise ValueError("expected_count phải là số nguyên 1–200.")
     exam = config["exam"]
@@ -43,54 +53,97 @@ def validate_config(config, require_documents=True):
         raise ValueError("Thiếu metadata đề.")
 
 
-def load_document(config, role, root, crawler, local):
+def load_document(config, role, root, crawler, local, *, expected_kind="pdf"):
     item = config[role]
     if local:
         path = Path(item["path"])
         if path.stat().st_size > 25_000_000:
-            raise ValueError("PDF vượt 25 MB.")
+            raise ValueError("Tài liệu vượt 25 MB.")
         body = path.read_bytes()
     else:
         body, mime = crawler.fetch(item["url"])
-        if "application/pdf" not in mime and "application/octet-stream" not in mime:
-            raise ValueError("Content-Type không phải PDF.")
-    if not body.startswith(b"%PDF-"):
+        if expected_kind == "pdf":
+            if "application/pdf" not in mime and "application/octet-stream" not in mime:
+                raise ValueError("Content-Type không phải PDF.")
+        elif expected_kind == "xlsx":
+            if not any(token in mime for token in ("spreadsheetml", "application/octet-stream", "application/zip", "application/vnd.ms-excel")):
+                raise ValueError("Content-Type không phải XLSX.")
+    if expected_kind == "pdf" and not body.startswith(b"%PDF-"):
         raise ValueError("File không có chữ ký PDF.")
+    if expected_kind == "xlsx" and not body.startswith(b"PK\x03\x04"):
+        raise ValueError("File không có chữ ký XLSX.")
     checksum = digest(body)
-    path = root / "raw" / (checksum + ".pdf")
+    ext = ".xlsx" if expected_kind == "xlsx" else ".pdf"
+    path = root / "raw" / (checksum + ext)
     path.parent.mkdir(parents=True, exist_ok=True)
     if not path.exists():
         path.write_bytes(body)
-    return {"url": item["url"], "sha256": checksum, "path": str(path),
+    return {"url": item["url"], "sha256": checksum, "path": str(path), "kind": expected_kind,
             "fetched_at": datetime.now(timezone.utc).isoformat()}
 
 
 def ingest(config, root=Path("data"), local=False):
     validate_config(config)
-    crawler = Crawler(config["allowed_hosts"])
-    job = {"status": "discovered", "parser_version": VERSION, "source": config, "documents": {}}
+    mode = config.get("ingest_mode", "pdf_pair")
+    crawler = Crawler(
+        config["allowed_hosts"],
+        download_hosts=config.get("download_hosts"),
+        allow_allowlist_redirects=bool(config.get("allow_allowlist_redirects", False)),
+    )
+    job = {"status": "discovered", "parser_version": VERSION, "ingest_mode": mode, "source": config, "documents": {}}
     # Config includes answer URL and metadata, so changing the answer key creates a new job.
     config_hash = digest(json.dumps(config, sort_keys=True, ensure_ascii=False).encode())
     report_path = root / "normalized" / (config_hash + ".job.json")
     write_json(report_path, job)
     try:
-        for role in ("exam_pdf", "answer_pdf"):
-            job["documents"][role] = load_document(config, role, root, crawler, local)
+        job["documents"]["exam_pdf"] = load_document(config, "exam_pdf", root, crawler, local, expected_kind="pdf")
+        if mode == "pdf_pair":
+            job["documents"]["answer_pdf"] = load_document(config, "answer_pdf", root, crawler, local, expected_kind="pdf")
+        elif mode == "pdf_plus_xlsx":
+            answer_role = "answer_xlsx" if config.get("answer_xlsx") else "answer_pdf"
+            job["documents"]["answer_xlsx"] = load_document(config, answer_role, root, crawler, local, expected_kind="xlsx")
         job["status"] = "downloaded"
         write_json(report_path, job)
-        identity = digest((VERSION + config_hash + "".join(
-            job["documents"][role]["sha256"] for role in ("exam_pdf", "answer_pdf"))).encode())
+
+        doc_hashes = "".join(job["documents"][k]["sha256"] for k in sorted(job["documents"]))
+        identity = digest((VERSION + mode + config_hash + doc_hashes).encode())
         output = root / "normalized" / (identity + ".json")
         if output.exists():
             job.update(status="needs_review", output=str(output), duplicate=True)
             write_json(report_path, job)
             return job
-        documents = {role: extract(doc["path"]) for role, doc in job["documents"].items()}
-        write_json(root / "extracted" / (identity + ".json"), documents)
+
+        exam_pages_raw = extract(job["documents"]["exam_pdf"]["path"])
+        extracted_docs = {"exam_pdf": exam_pages_raw}
+        pre_parsed_answers = None
+        if mode == "pdf_pair":
+            answer_pages = extract(job["documents"]["answer_pdf"]["path"])
+            extracted_docs["answer_pdf"] = answer_pages
+            exam_pages = exam_pages_raw
+        elif mode == "pdf_bundled":
+            exam_pages, answer_pages = split_bundled_pages(exam_pages_raw)
+            extracted_docs["bundled_answer_pages"] = answer_pages
+        else:
+            exam_pages = exam_pages_raw
+            answer_pages = []
+            pre_parsed_answers = parse_xlsx_answers(job["documents"]["answer_xlsx"]["path"], config["exam"]["exam_code"])
+            extracted_docs["answer_xlsx_summary"] = {
+                "matched_count": len(pre_parsed_answers[0]),
+                "issues": pre_parsed_answers[1],
+            }
+
+        write_json(root / "extracted" / (identity + ".json"), extracted_docs)
         job["status"] = "extracted"
         write_json(report_path, job)
-        questions, issues = parse(documents["exam_pdf"], documents["answer_pdf"],
-                                  config["exam"]["exam_code"], config["expected_count"])
+        subject = config["exam"].get("subject", "english")
+        questions, issues = parse(
+            exam_pages,
+            answer_pages,
+            config["exam"]["exam_code"],
+            config["expected_count"],
+            subject=subject,
+            pre_parsed_answers=pre_parsed_answers,
+        )
         package = {"schema_version": "0.1.0", "exam": config["exam"],
                    "source": {"id": config["id"], "kind": "unverified",
                               "reference": config["exam_pdf"]["url"], "rights_status": "pending",
@@ -101,7 +154,7 @@ def ingest(config, root=Path("data"), local=False):
                               "reviewed_content_sha256": None, "notes": "\n".join(issues)}}
         # Envelope is intentionally NOT a publishable package: unresolved null answers,
         # empty explanations and unverified reading passages stay outside the import contract.
-        write_json(output, {"staging_version": "1", "import_key": identity,
+        write_json(output, {"staging_version": "1", "import_key": identity, "ingest_mode": mode,
                             "provenance": job["documents"], "parser_version": VERSION,
                             "issues": issues, "candidate": package})
         job.update(status="needs_review", output=str(output), issues=issues,
@@ -136,11 +189,20 @@ def main():
     else:
         if not 1 <= args.max_pages <= 100:
             parser.error("max-pages phải trong khoảng 1–100")
-        crawler = Crawler(config["allowed_hosts"])
+        crawler = Crawler(
+            config["allowed_hosts"],
+            download_hosts=config.get("download_hosts"),
+            allow_allowlist_redirects=bool(config.get("allow_allowlist_redirects", False)),
+        )
         try:
-            result = crawler.discover(config["seed_urls"], args.max_pages)
+            result = crawler.discover_documents(
+                config["seed_urls"],
+                args.max_pages,
+                allowed_extensions=config.get("allowed_extensions", (".pdf",)),
+                exclude_patterns=config.get("url_exclude_patterns", ()),
+            )
             write_json(Path("data/extracted/discovered.json"), result)
-            print(f"Tìm được {len(result)} PDF; xem data/extracted/discovered.json")
+            print(f"Tìm được {len(result['documents'])} tài liệu; xem data/extracted/discovered.json")
         finally:
             crawler.close()
 

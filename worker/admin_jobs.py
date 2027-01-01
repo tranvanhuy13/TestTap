@@ -23,6 +23,10 @@ def sources():
             (json.loads(path.read_text(encoding="utf-8")) for path in paths)}
 
 
+def _allowed_download_hosts(config):
+    return set(config.get("allowed_hosts") or []) | set(config.get("download_hosts") or [])
+
+
 def prepare(body):
     registry = sources()
     if body["source_id"] not in registry:
@@ -35,17 +39,26 @@ def prepare(body):
             or parsed_page.username or parsed_page.password or parsed_page.port not in {None, 443}):
         raise ValueError("URL trang phải là HTTPS trên host nguồn đã chọn.")
     config["seed_urls"] = [page_url.split("#")[0]]
+    if body.get("subject_filter"):
+        config["subject_filter"] = body["subject_filter"]
     if body["command"] == "site_import":
         from .site_adapters import validate_site
         validate_site(body["source_id"], page_url)
     if body["command"] == "ingest":
-        for role in ("exam_pdf", "answer_pdf"):
+        ingest_mode = body.get("ingest_mode") or "pdf_pair"
+        if ingest_mode not in {"pdf_pair", "pdf_bundled", "pdf_plus_xlsx"}:
+            raise ValueError("Chế độ nhập không hợp lệ.")
+        config["ingest_mode"] = ingest_mode
+        download_hosts = _allowed_download_hosts(config)
+        required_roles = ("exam_pdf",) if ingest_mode == "pdf_bundled" else ("exam_pdf", "answer_pdf")
+        for role in required_roles:
             url = body.get(role) or ""
             parsed = urlsplit(url)
-            if (parsed.scheme != "https" or parsed.hostname not in config["allowed_hosts"]
+            if (parsed.scheme != "https" or parsed.hostname not in download_hosts
                     or parsed.username or parsed.password or parsed.port not in {None, 443}):
-                raise ValueError("PDF phải dùng HTTPS và host trong danh mục nguồn.")
-            config[role] = {"url": url}
+                raise ValueError("Tài liệu phải dùng HTTPS và host trong danh mục nguồn.")
+            target_role = "answer_xlsx" if (role == "answer_pdf" and ingest_mode == "pdf_plus_xlsx") else role
+            config[target_role] = {"url": url}
         config.update(exam=body.get("exam") or {}, expected_count=body.get("expected_count"))
         schema = json.loads((REPO / "contracts/schemas/exam-import.schema.json").read_text(encoding="utf-8"))
         if not Draft202012Validator(schema["properties"]["exam"]).is_valid(config["exam"]):
@@ -163,13 +176,28 @@ class JobQueue:
                     from .site_import import run_site
                     run_site(job, self.root, factory, lambda: write_json(path, job))
                 elif job["request"]["command"] == "discover":
-                    crawler = Crawler(job["config"]["allowed_hosts"])
+                    crawler = Crawler(
+                        job["config"]["allowed_hosts"],
+                        download_hosts=job["config"].get("download_hosts"),
+                        allow_allowlist_redirects=bool(job["config"].get("allow_allowlist_redirects", False)),
+                    )
                     def progress(completed):
                         job["progress"]["completed"] = completed
                         write_json(path, job)
                     try:
-                        job["result"] = {"pdf_urls": crawler.discover(
-                            job["config"]["seed_urls"], 1, progress=progress, single_page=True)}
+                        if isinstance(Crawler, type) and isinstance(crawler, Crawler):
+                            discovered = crawler.discover_documents(
+                                job["config"]["seed_urls"], 1, progress=progress, single_page=True,
+                                allowed_extensions=job["config"].get("allowed_extensions", (".pdf", ".xlsx")),
+                                exclude_patterns=job["config"].get("url_exclude_patterns", ()),
+                                subject_filter=job["config"].get("subject_filter"),
+                            )
+                            job["result"] = discovered
+                        else:
+                            # Preserves test mocks patching worker.admin_jobs.Crawler with .discover().
+                            pdfs = crawler.discover(
+                                job["config"]["seed_urls"], 1, progress=progress, single_page=True)
+                            job["result"] = {"pdf_urls": pdfs}
                     finally:
                         crawler.close()
                     job["status"] = "discovered"

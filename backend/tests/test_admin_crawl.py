@@ -144,6 +144,59 @@ class AdminCrawlTests(unittest.TestCase):
             ingest.assert_called_once()
         self.assertEqual(result["status"], "needs_review")
 
+    def test_bundled_and_xlsx_ingest_modes_and_subject_controls(self):
+        page = self.client.get('/admin/crawl')
+        self.assertEqual(page.status_code, 200)
+        for control in ('subject-select', 'ingest-mode', 'exam-code', 'fill-subject-meta'):
+            self.assertIn(f'id="{control}"', page.text)
+
+        bundled_body = {
+            "source_id": "toanmath-long-an-2025",
+            "command": "ingest",
+            "page_url": "https://toanmath.com/de-toan-2024",
+            "max_pages": 1,
+            "ingest_mode": "pdf_bundled",
+            "subject_filter": "math",
+            "exam_pdf": "https://toanmath.com/de-toan-2024.pdf",
+            "expected_count": 50,
+            "exam": {
+                "id": "math-2024-101",
+                "version": 1,
+                "title": "Toán 2024",
+                "subject": "math",
+                "exam_code": "101",
+                "duration_seconds": 5400,
+                "scoring_policy": "single-choice-equal-10-v1",
+            },
+        }
+        res = self.post(bundled_body)
+        self.assertEqual(res.status_code, 202)
+        self.assertEqual(res.json()["config"]["ingest_mode"], "pdf_bundled")
+
+        xlsx_body = {
+            "source_id": "hanoi-survey-2025",
+            "command": "ingest",
+            "page_url": "https://thptnguyenquoctrinh.hanoi.edu.vn/khao-sat",
+            "max_pages": 1,
+            "ingest_mode": "pdf_plus_xlsx",
+            "subject_filter": "physics",
+            "exam_pdf": "https://thptnguyenquoctrinh.hanoi.edu.vn/de-ly-12.pdf",
+            "answer_pdf": "https://thptnguyenquoctrinh.hanoi.edu.vn/dap-an-ly-12.xlsx",
+            "expected_count": 40,
+            "exam": {
+                "id": "physics-2024-201",
+                "version": 1,
+                "title": "Vật lý 2024",
+                "subject": "physics",
+                "exam_code": "201",
+                "duration_seconds": 3000,
+                "scoring_policy": "single-choice-equal-10-v1",
+            },
+        }
+        res_xlsx = self.post(xlsx_body)
+        self.assertEqual(res_xlsx.status_code, 202)
+        self.assertIn("answer_xlsx", res_xlsx.json()["config"])
+
     def test_worker_lock_preserves_pending_job(self):
         job = self.post().json()
         queue = JobQueue(self.temp.name, self.factory)
