@@ -10,8 +10,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import and_, desc, func, or_, select
 
-from .auth import current_user, require_admin
-from .database import Attempt, ExamFeedback, ExamVersion, FeedbackPromptState, User
+from ..core.auth import current_user, require_admin
+from ..db.database import Attempt, ExamFeedback, ExamVersion, FeedbackPromptState, User
 
 PROMPT_VERSION = "v2"
 CRITERIA_KEYS = frozenset({

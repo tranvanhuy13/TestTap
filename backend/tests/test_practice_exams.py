@@ -7,8 +7,8 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from app.catalog import withdraw_exam
-from app.database import Base, database
+from app.exams.catalog import withdraw_exam
+from app.db.database import Base, database
 from app.main import create_app
 
 REPO = Path(__file__).resolve().parents[2]

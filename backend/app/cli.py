@@ -3,9 +3,9 @@ import json
 import time
 from pathlib import Path
 
-from .database import Base, database
-from .importer import content_hash, publish
-from .service import expire_attempts
+from .db.database import Base, database
+from .exams.importer import content_hash, publish
+from .exams.service import expire_attempts
 
 
 def main():
@@ -34,17 +34,17 @@ def main():
         if args.command == "init-db":
             Base.metadata.create_all(engine)
         elif args.command == "migrate":
-            from .migrations import migrate
+            from .db.migrations import migrate
             migrate(engine)
         elif args.command == "withdraw-exam":
-            from .catalog import withdraw_exam
+            from .exams.catalog import withdraw_exam
             with factory.begin() as session:
                 withdraw_exam(session, args.file)
             print("Đã gỡ đề khỏi thư viện; giữ nguyên lịch sử lượt làm.")
         elif args.command == "withdraw-list":
             from sqlalchemy import select
-            from .catalog import withdraw_exam
-            from .database import ExamVersion
+            from .exams.catalog import withdraw_exam
+            from .db.database import ExamVersion
             exam_ids = json.loads(Path(args.file).read_text(encoding="utf-8"))
             if not isinstance(exam_ids, list) or not all(isinstance(item, str) and item.strip() for item in exam_ids):
                 raise ValueError("Danh sách gỡ đề phải là mảng chuỗi exam_id hợp lệ.")
@@ -70,7 +70,7 @@ def main():
         elif args.command == "expire":
             print(expire_attempts(factory, time.time()))
         elif args.command == "cleanup-guests":
-            from .retention import cleanup_guests
+            from .db.retention import cleanup_guests
             print(json.dumps(cleanup_guests(factory, time.time(), apply=args.apply,
                                            batch_size=args.batch_size, after=args.after)))
         else:

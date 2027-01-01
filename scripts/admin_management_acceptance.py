@@ -18,11 +18,11 @@ from sqlalchemy import delete
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "backend/tests"), str(ROOT)]
-from app.auth import digest
-from app.database import AdminAudit, Attempt, AuthSession, ExamVersion, User, UserControl, database
-from app.importer import publish
+from app.core.auth import digest
+from app.db.database import AdminAudit, Attempt, AuthSession, ExamVersion, User, UserControl, database
+from app.exams.importer import publish
 from app.main import create_app
-from app.migrations import migrate
+from app.db.migrations import migrate
 from test_api import fixture
 
 
@@ -36,7 +36,7 @@ def main():
     title = 'QA quản trị ' + member_id[:8]
     package = fixture()
     package['exam']['id'] = 'qa-admin-' + member_id
-    from app.importer import content_hash
+    from app.exams.importer import content_hash
     package['review']['reviewed_content_sha256'] = content_hash(package)
     version_id = publish(factory, package)
     with factory.begin() as session:

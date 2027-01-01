@@ -11,8 +11,8 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.auth import digest
-from app.database import AdminAudit, AuthSession, Base, OcrJob, User, database
+from app.core.auth import digest
+from app.db.database import AdminAudit, AuthSession, Base, OcrJob, User, database
 from app.main import create_app
 
 

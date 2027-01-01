@@ -13,15 +13,15 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete, event, inspect, select, text
 from sqlalchemy.orm import Session, sessionmaker, with_loader_criteria
 
-from app.auth import digest
-from app.database import ArchivedExamStarts, Attempt, AuthSession, ExamVersion, RecentExamView, User, WithdrawnExam, database
-from app.catalog import withdraw_exam
-from app.exam_discovery import period_bounds
-from app.importer import content_hash, publish
+from app.core.auth import digest
+from app.db.database import ArchivedExamStarts, Attempt, AuthSession, ExamVersion, RecentExamView, User, WithdrawnExam, database
+from app.exams.catalog import withdraw_exam
+from app.exams.discovery import period_bounds
+from app.exams.importer import content_hash, publish
 from app.main import create_app
-from app.migrations import migrate
-from app.retention import cleanup_guests
-from app.service import grade
+from app.db.migrations import migrate
+from app.db.retention import cleanup_guests
+from app.exams.service import grade
 from test_api import fixture
 
 

@@ -8,10 +8,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete, select, text
 from unittest.mock import patch
 
-from app.auth import digest
-from app.database import Attempt, AuthSession, StudyLease, StudyStream, StudyTime, User
-from app.migrations import migrate
-from app.study_rhythm import REPORT_TIMEZONE, streak_summary
+from app.core.auth import digest
+from app.db.database import Attempt, AuthSession, StudyLease, StudyStream, StudyTime, User
+from app.db.migrations import migrate
+from app.learner.study_rhythm import REPORT_TIMEZONE, streak_summary
 import test_api
 
 
@@ -101,7 +101,7 @@ class RhythmTests(test_api.ApiTests):
         with self.factory.begin() as session:
             session.get(Attempt, aid).rhythm_eligible_since = None
         self.now += 301
-        from app.service import expire_attempts
+        from app.exams.service import expire_attempts
         expire_attempts(self.factory, self.now)
         self.assertEqual(self.report()['days'], [])
 
@@ -203,7 +203,7 @@ class CalendarTests(unittest.TestCase):
 
     def test_additive_migration_preserves_legacy_results(self):
         import tempfile
-        from app.database import database
+        from app.db.database import database
         with tempfile.TemporaryDirectory() as tmp:
             engine, factory = database(f'sqlite:///{tmp}/migration.sqlite')
             try:

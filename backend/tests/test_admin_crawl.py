@@ -6,8 +6,8 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from app.auth import digest
-from app.database import Base, AuthSession, User, database
+from app.core.auth import digest
+from app.db.database import Base, AuthSession, User, database
 from sqlalchemy import delete
 from uuid import uuid4
 from worker.admin_jobs import JobQueue
@@ -224,7 +224,7 @@ class AdminCrawlTests(unittest.TestCase):
             self.assertEqual(self.post({**body, 'page_url': url}).status_code, 422)
 
     def test_normalized_routes_admin_origin_and_review_gate(self):
-        from app.database import OcrJob
+        from app.db.database import OcrJob
         job_id = str(uuid4())
         with self.factory.begin() as session:
             session.add(OcrJob(id=job_id, created_at=self.now, status='needs_review',
@@ -244,6 +244,6 @@ class AdminCrawlTests(unittest.TestCase):
         self.assertEqual(self.client.post(paths[1], json={}, headers=self.headers).status_code, 401)
 
     def remove_site_ocr(self, job_id):
-        from app.database import OcrJob
+        from app.db.database import OcrJob
         with self.factory.begin() as session:
             session.execute(delete(OcrJob).where(OcrJob.id == job_id))

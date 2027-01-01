@@ -8,12 +8,12 @@ from sqlalchemy import and_, delete, func, select, union_all
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
-from .auth import require_user
+from ..core.auth import require_user
 from .catalog import listed_exam
-from .database import ArchivedExamStarts, Attempt, ExamVersion, RecentExamView, User
+from ..db.database import ArchivedExamStarts, Attempt, ExamVersion, RecentExamView, User
 from .service import iso, public_exam
 from .quick_practice import public_practice
-from .statistics import REPORT_TIMEZONE
+from ..learner.statistics import REPORT_TIMEZONE
 
 
 def latest_versions():

@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException
 from sqlalchemy import select, func
 
-from .database import Attempt
+from ..db.database import Attempt
 
 
 REPORT_TIMEZONE = timezone(timedelta(hours=7))

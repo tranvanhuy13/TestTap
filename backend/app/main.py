@@ -14,20 +14,20 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select, and_, or_, func, text
 
-from .auth import register_auth, current_user, require_user
+from .core.auth import register_auth, current_user, require_user
 
-from .database import Attempt, Base, ExamAsset, ExamVersion, database
-from .catalog import listed_exam
-from .service import grade, public_attempt, public_exam
-from .subjects import list_subjects, normalize_subject
-from .quick_practice import attempt_content, capabilities, configure, practice_options
-from .admin import admin_router
-from .admin_management import admin_management_router
-from .operations import RequestLimiter
-from .statistics import account_results, summarize
-from .study_rhythm import rhythm_router
-from .exam_discovery import discovery_router
-from .feedback import feedback_router
+from .db.database import Attempt, Base, ExamAsset, ExamVersion, database
+from .exams.catalog import listed_exam
+from .exams.service import grade, public_attempt, public_exam
+from .core.subjects import list_subjects, normalize_subject
+from .exams.quick_practice import attempt_content, capabilities, configure, practice_options
+from .admin.crawl import admin_router
+from .admin.management import admin_management_router
+from .core.operations import RequestLimiter
+from .learner.statistics import account_results, summarize
+from .learner.study_rhythm import rhythm_router
+from .exams.discovery import discovery_router
+from .learner.feedback import feedback_router
 
 LOG = logging.getLogger('uvicorn.error.testtap')
 

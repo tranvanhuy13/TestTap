@@ -19,10 +19,10 @@ from sqlalchemy import select
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "backend"), str(ROOT / "backend/tests"), str(ROOT)]
-from app.database import ExamFeedback, FeedbackPromptState, database
-from app.importer import publish
+from app.db.database import ExamFeedback, FeedbackPromptState, database
+from app.exams.importer import publish
 from app.main import create_app
-from app.migrations import migrate
+from app.db.migrations import migrate
 from test_api import fixture
 
 

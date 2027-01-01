@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from worker.admin_jobs import JobQueue, REPO, sources
-from .auth import SESSION_COOKIE, require_admin
+from ..core.auth import SESSION_COOKIE, require_admin
 from .ocr import ocr_router
 
 
@@ -71,7 +71,7 @@ class CrawlAssetUploadBody(BaseModel):
 
 
 def crawl_html(*, embedded=False):
-    html = (Path(__file__).with_name("admin_crawl.html")).read_text(encoding="utf-8")
+    html = ((Path(__file__).resolve().parent / "templates" / "admin_crawl.html")).read_text(encoding="utf-8")
     if embedded:
         # React owns the outer header and heading. Preserve every crawl/OCR
         # control and script instead of maintaining a second implementation.
@@ -181,8 +181,8 @@ def admin_router(sessions, clock):
 
     def materialize_preview_assets(result: dict) -> dict:
         """Persist extracted figure assets in ExamAsset so preview & publish payloads stay compact (< 1 MB)."""
-        from .assets import prepare_asset, store_asset
-        from .database import ExamAsset
+        from ..core.assets import prepare_asset, store_asset
+        from ..db.database import ExamAsset
 
         pkg = result.get("package") if isinstance(result, dict) else None
         raw_assets = pkg.get("assets") if isinstance(pkg, dict) else None
@@ -207,8 +207,8 @@ def admin_router(sessions, clock):
     @router.post("/api/admin/crawl/assets", status_code=201, dependencies=[Depends(authorize)])
     def upload_crawl_asset(body: CrawlAssetUploadBody):
         from uuid import uuid4
-        from .assets import prepare_asset, store_asset
-        from .database import ExamAsset
+        from ..core.assets import prepare_asset, store_asset
+        from ..db.database import ExamAsset
 
         asset_id = body.id.strip() or f"fig_{uuid4().hex[:10]}"
         payload = {
@@ -336,8 +336,8 @@ def admin_router(sessions, clock):
         import json
         from uuid import uuid4
         from jsonschema.exceptions import ValidationError
-        from .database import AdminAudit
-        from .importer import content_hash, publish
+        from ..db.database import AdminAudit
+        from ..exams.importer import content_hash, publish
 
         if not body.confirmed_review:
             raise HTTPException(422, "Cần xác nhận đã xem trước đề thi trước khi xuất bản.")
