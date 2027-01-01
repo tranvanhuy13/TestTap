@@ -88,4 +88,19 @@ test('filterAndSortLibraryExams excludes QA fixtures and supports year and categ
     search: '', subject: '', category: '', duration: 'all', year: '', sort: 'default',
   })
   assert.deepEqual(qaOnly.map(e => e.id), ['qa-google-statistics-ec605c5670'])
+
+  const mathExam = {
+    id: 'thpt-math-2024-102',
+    title: 'Đề chính thức mã 102',
+    category: 'calculus',
+    description: '50 câu trắc nghiệm',
+    questionCount: 50,
+    durationSeconds: 5400,
+    source: 'Bộ GD&ĐT 2024',
+    subject: 'math',
+  }
+  const matchedBySubjectLabel = filterAndSortLibraryExams([...sampleExams, mathExam], {
+    search: 'toán', subject: '', category: '', duration: 'all', year: '', sort: 'default',
+  })
+  assert.deepEqual(matchedBySubjectLabel.map(e => e.id), ['thpt-math-2024-102'])
 })

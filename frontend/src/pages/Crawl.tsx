@@ -18,7 +18,7 @@ export default function CrawlPage({ embedded = false }: { embedded?: boolean }) 
     observer.current.observe(main)
     resize(); setReady(true)
   }
-  return <Container id={embedded ? undefined : "main"} className={embedded ? "crawl-page admin-crawl-content" : "page-container crawl-page"}><PageHeading eyebrow="QUẢN TRỊ / NHẬP ĐỀ NHANH" title="Nhập & xuất bản đề thi" description="Dán đường dẫn trang chính thống được hỗ trợ hoặc tải riêng ảnh đề & ảnh đáp án → xem trước → xuất bản ngay." />
+  return <Container id={embedded ? undefined : "main"} className={embedded ? "crawl-page admin-crawl-content" : "page-container crawl-page"}><PageHeading eyebrow="QUẢN TRỊ / NHẬP ĐỀ NHANH" title="Nhập & xuất bản đề thi đa môn" description="Chọn nguồn chính thống theo môn (Tiếng Anh, Toán, Vật lý, Hóa học, Sinh học, Lịch sử, Địa lý) hoặc tải ảnh/PDF đề & bảng đáp án (PDF/XLSX) → xem trước → xuất bản ngay." />
     {failed ? <ErrorState message="Chưa tải được công cụ crawl. Vui lòng kiểm tra kết nối và quyền quản trị rồi thử lại." retry={() => { setFailed(false); setReady(false); setRevision(value => value + 1) }} /> : <>
       {!ready ? <Loading message="Đang tải công cụ crawl…" /> : null}
       <iframe key={revision} className="crawl-workspace" title="Công cụ crawl, hàng đợi và OCR" src="/api/admin/crawl/workspace" style={{ height, visibility: ready ? 'visible' : 'hidden' }} onLoad={event => loaded(event.currentTarget)} />

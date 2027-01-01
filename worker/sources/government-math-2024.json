@@ -1,0 +1,20 @@
+{
+  "id": "government-math-2024",
+  "name": "Báo Chính phủ — Toán THPT 2024 (CT 2006)",
+  "category": "official",
+  "source_role": "official_news",
+  "trust_tier": "official_news",
+  "adapter": "chinhphu_article_v2",
+  "subjects": ["math"],
+  "curriculum_scope": "pre_2025_mcq",
+  "allowed_hosts": ["xaydungchinhsach.chinhphu.vn", "xdcs.cdnchinhphu.vn"],
+  "seed_urls": ["https://xaydungchinhsach.chinhphu.vn/thi-tot-nghiep-thpt-2024-de-thi-mon-toan-119240627171214608.htm"],
+  "url_patterns": ["\\.htm$"],
+  "deny_patterns": [],
+  "fetch_policy": {"min_delay_sec": 2, "max_redirects": 2, "max_bytes": 10000000},
+  "exam_spec": {"curriculum": "2006", "subject": "math", "expected_count": 50, "duration_seconds": 5400},
+  "checked_on": "2027-01-01",
+  "download_allowed": false,
+  "rights_evidence": "",
+  "notes": "Bài công bố chính thức đề thi và đáp án môn Toán kỳ thi tốt nghiệp THPT 2024 (50 câu trắc nghiệm A–D, 90 phút, CT 2006) trên Báo Chính phủ. Bắt buộc đối chiếu công thức LaTeX, đồ thị/hình vẽ và bảng đáp án đúng mã đề trước khi xuất bản."
+}

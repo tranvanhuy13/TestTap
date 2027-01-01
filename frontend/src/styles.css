@@ -182,6 +182,10 @@
 .subject-chip[data-subject].is-active{background:var(--subject-accent);border-color:var(--subject-accent);color:#fff}
 .subject-chip-dot{width:8px;height:8px;border-radius:50%;background:var(--subject-accent);flex-shrink:0}
 .subject-chip[data-subject].is-active .subject-chip-dot{background:#fff}
+.subject-chip-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:rgba(32,41,35,.08);font-size:11px;font-weight:650;line-height:1;font-variant-numeric:tabular-nums}
+.subject-chip.is-active .subject-chip-count{background:rgba(255,255,255,.24);color:#fff}
+.subject-chip.is-empty:not(.is-active){opacity:.78;border-style:dashed}
+.subject-chip.is-empty:not(.is-active):hover{opacity:1}
 .meta-pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;background:var(--subject-tint);color:var(--subject-accent);border:1px solid var(--subject-border);font-size:10px;font-weight:600}
 
 .popular-list li[data-subject]{border-left:3px solid var(--subject-accent)}

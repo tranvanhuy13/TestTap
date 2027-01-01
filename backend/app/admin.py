@@ -39,6 +39,7 @@ class PublishPackageBody(BaseModel):
 class AnalyzeUrlBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     url: str = Field(min_length=1, max_length=2000)
+    subject: Literal["", "english", "math", "physics", "chemistry", "biology", "history", "geography"] = ""
     exam_code: str = Field(default="", max_length=32)
     async_mode: bool = False
 
@@ -54,6 +55,7 @@ class AnalyzeChunkBody(BaseModel):
 class AnalyzeSessionStartBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     title: str = Field(default="", max_length=255)
+    subject: Literal["", "english", "math", "physics", "chemistry", "biology", "history", "geography"] = ""
     exam_code: str = Field(default="", max_length=32)
     duration_seconds: int | None = Field(default=None, ge=60, le=14400)
 
@@ -150,16 +152,19 @@ def admin_router(sessions, clock):
 
     @router.get("/api/admin/crawl/supported-urls", dependencies=[Depends(authorize)])
     def supported_urls():
-        from worker.exam_builder import supported_url_profiles
+        from worker.exam_builder import profile_subjects, supported_url_profiles
         return [
             {
                 "id": p["id"],
                 "name": p["name"],
                 "trust_tier": p.get("trust_tier", "official_news"),
                 "adapter": p.get("domain_adapter") or p.get("adapter", ""),
+                "subjects": profile_subjects(p),
+                "default_ingest_mode": p.get("default_ingest_mode", "article_images"),
                 "allowed_hosts": p.get("allowed_hosts", []),
                 "seed_urls": p.get("seed_urls", []),
                 "exam_spec": p.get("exam_spec"),
+                "notes": p.get("notes", ""),
             }
             for p in supported_url_profiles()
         ]
@@ -174,9 +179,9 @@ def admin_router(sessions, clock):
         from worker.exam_builder import analyze_from_url
         try:
             if body.async_mode:
-                task = analyze_store().start_url_task(body.url, exam_code=body.exam_code)
+                task = analyze_store().start_url_task(body.url, subject=body.subject, exam_code=body.exam_code)
                 return JSONResponse(status_code=202, content=task)
-            return analyze_from_url(body.url, exam_code=body.exam_code)
+            return analyze_from_url(body.url, subject=body.subject, exam_code=body.exam_code)
         except ValueError as error:
             raise HTTPException(422, str(error)) from None
         except Exception as error:
@@ -207,6 +212,7 @@ def admin_router(sessions, clock):
             return analyze_store().start_session_task(
                 session_id,
                 title=body.title,
+                subject=body.subject or "english",
                 exam_code=body.exam_code,
                 duration_seconds=body.duration_seconds,
             )
@@ -244,11 +250,13 @@ def admin_router(sessions, clock):
             answer_blobs = [base64.b64decode(item["data"], validate=True) for item in raw_ans]
             duration = body.get("duration_seconds")
             duration_int = int(duration) if duration not in (None, "") else None
+            subject = str(body.get("subject") or "english")
             if body.get("async_mode"):
                 task = analyze_store().start_uploads_task(
                     exam_blobs,
                     answer_blobs,
                     title=str(body.get("title") or ""),
+                    subject=subject,
                     exam_code=str(body.get("exam_code") or ""),
                     duration_seconds=duration_int,
                 )
@@ -257,6 +265,7 @@ def admin_router(sessions, clock):
                 exam_blobs,
                 answer_blobs,
                 title=str(body.get("title") or ""),
+                subject=subject,
                 exam_code=str(body.get("exam_code") or ""),
                 duration_seconds=duration_int,
             )

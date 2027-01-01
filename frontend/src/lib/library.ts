@@ -1,4 +1,5 @@
 import type { Category, Exam } from '../types'
+import { subjectLabel, topicLabel } from './subjects.ts'
 
 const INTERNAL_QA_ID_PATTERN = /^qa[-_]/i
 const INTERNAL_QA_TITLE_PATTERN = /^qa\b/i
@@ -80,7 +81,9 @@ export function filterAndSortLibraryExams(exams: Exam[], filters: LibraryFilterS
     if (filters.year && extractExamYear(exam) !== filters.year) return false
     if (!matchesDurationFilter(exam.durationSeconds, filters.duration)) return false
     if (query) {
-      const haystack = `${exam.title} ${exam.description}`.toLocaleLowerCase('vi')
+      const subjectText = `${exam.subject ?? 'english'} ${subjectLabel(exam.subject)}`
+      const topicText = `${exam.category} ${topicLabel(exam.category)} ${(exam.topics ?? []).map(topicLabel).join(' ')}`
+      const haystack = `${exam.title} ${exam.description} ${subjectText} ${topicText}`.toLocaleLowerCase('vi')
       if (!haystack.includes(query)) return false
     }
     return true

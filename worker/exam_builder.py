@@ -16,24 +16,48 @@ from pypdf import PdfReader
 from .adapters import load_profiles, probe_source, resolve_adapter_name, validate_source_url
 from .crawler import Crawler
 from .ocr import MAX_BYTES, MAX_FILES, MAX_PAGES, MAX_TOTAL, engine, images, recognize, signature
-from .parser import CODE, extract_answers_for_code
+from .parser import CODE, extract_answers_for_code, split_bundled_pages
+from .xlsx_answers import parse_xlsx_answers
 
-SUPPORTED_URL_ADAPTERS = {"chinhphu_article_v2", "zim_article_v2"}
-OTHER_SUBJECT_MARKERS = (
-    "giáo dục công dân",
-    "giáo dục kinh tế",
-    "địa lý",
-    "địa lí",
-    "hóa học",
-    "hoá học",
-    "lịch sử",
-    "vật lý",
-    "vật lí",
-    "môn toán",
-    "ngữ văn",
-    "sinh học",
-    "tin học",
-)
+SUPPORTED_URL_ADAPTERS = {"chinhphu_article_v2", "zim_article_v2", "aggregator_article_v1"}
+SUBJECT_INFO: dict[str, dict] = {
+    "english": {"label": "Tiếng Anh", "default_category": "reading", "default_duration": 3600},
+    "math": {"label": "Toán", "default_category": "calculus", "default_duration": 5400},
+    "physics": {"label": "Vật lý", "default_category": "mechanics", "default_duration": 3000},
+    "chemistry": {"label": "Hóa học", "default_category": "organic", "default_duration": 3000},
+    "biology": {"label": "Sinh học", "default_category": "general", "default_duration": 3000},
+    "history": {"label": "Lịch sử", "default_category": "general", "default_duration": 3000},
+    "geography": {"label": "Địa lý", "default_category": "general", "default_duration": 3000},
+}
+SUBJECT_SECTION_MARKERS: dict[str, tuple[str, ...]] = {
+    "english": ("tiếng anh", "tieng anh", "english"),
+    "math": ("môn toán", "toán học"),
+    "physics": ("vật lý", "vật lí"),
+    "chemistry": ("hóa học", "hoá học"),
+    "biology": ("sinh học",),
+    "history": ("lịch sử",),
+    "geography": ("địa lý", "địa lí"),
+    "literature": ("ngữ văn",),
+    "civics": ("giáo dục công dân", "giáo dục kinh tế"),
+    "informatics": ("tin học",),
+}
+
+
+def normalize_subject_key(subject: str | None) -> str:
+    cleaned = (subject or "").strip().lower()
+    return cleaned if cleaned in SUBJECT_INFO else "english"
+
+
+def profile_subjects(profile: dict) -> list[str]:
+    raw = profile.get("subjects")
+    if isinstance(raw, list) and raw:
+        items = [normalize_subject_key(item) for item in raw if str(item or "").strip().lower() in SUBJECT_INFO]
+        if items:
+            return list(dict.fromkeys(items))
+    spec_subject = (profile.get("exam_spec") or {}).get("subject")
+    if spec_subject:
+        return [normalize_subject_key(spec_subject)]
+    return ["english"]
 
 # Multi-line passage header: "Read the following ... from <start_or_ocr_token> to <end>."
 PASSAGE_HEADER_RE = re.compile(
@@ -89,16 +113,39 @@ def match_url_to_profile(url: str, repo_root: Path | None = None) -> dict:
     raise ValueError(f"URL không phù hợp để crawl. Chỉ hỗ trợ các trang chính thống đã cấu hình: {allowed}.")
 
 
-def select_exam_and_answer_assets(bundle: dict, exam_code: str | None = None) -> tuple[list[dict], list[dict], str]:
-    """Separate English exam pages from answer tables/PDFs and drop unrelated news thumbnails."""
+def _is_other_subject_section(section_and_label: str, target_subject: str) -> bool:
+    own_markers = SUBJECT_SECTION_MARKERS.get(target_subject, ())
+    if own_markers and any(marker in section_and_label for marker in own_markers):
+        return False
+    for subj, markers in SUBJECT_SECTION_MARKERS.items():
+        if subj == target_subject:
+            continue
+        if any(marker in section_and_label for marker in markers):
+            return True
+    return False
+
+
+def select_exam_and_answer_assets(
+    bundle: dict,
+    exam_code: str | None = None,
+    *,
+    target_subject: str | None = None,
+) -> tuple[list[dict], list[dict], str]:
+    """Separate exam pages/PDFs from answer tables/PDFs for the target subject and drop unrelated news thumbnails."""
     exam_assets, answer_assets = [], []
     detected_codes = bundle.get("detected_metadata", {}).get("exam_codes") or []
     target_code = (exam_code or "").strip() or (detected_codes[0] if detected_codes else "")
+    detected_subjects = [
+        s for s in (bundle.get("detected_metadata", {}).get("subjects") or []) if s in SUBJECT_INFO
+    ]
+    active_subject = normalize_subject_key(
+        target_subject or bundle.get("subject") or (detected_subjects[0] if len(detected_subjects) == 1 else "english")
+    )
 
     for asset in bundle.get("assets") or []:
         url_low = asset["url"].lower()
         sec_low = (asset.get("section", "") + " " + asset.get("label", "")).lower()
-        if "/thumb_w/" in url_low or any(sub in sec_low for sub in OTHER_SUBJECT_MARKERS):
+        if "/thumb_w/" in url_low or _is_other_subject_section(sec_low, active_subject):
             continue
         role = asset.get("role", "")
         fname = urlsplit(url_low).path.rsplit("/", 1)[-1]
@@ -109,13 +156,13 @@ def select_exam_and_answer_assets(bundle: dict, exam_code: str | None = None) ->
                 # Official 2026 article places suggested answer images under exam heading; skip them if official PDF/table exists.
                 continue
             answer_assets.append(asset)
-        elif role == "exam_page":
-            # If page has multiple exam codes (e.g. 2023 has 401/402/405/409/416), keep only target_code.
+        elif role in {"exam_page", "embedded_pdf", "exam_or_attachment_pdf"}:
+            # If page has multiple exam codes (e.g. 2023/2024 articles), keep only target_code.
             sec_codes = re.findall(r"mã\s*đề(?:\s*thi)?\s*[:：]?\s*(\d{3,4})", sec_low, re.I)
             if target_code and sec_codes and target_code not in sec_codes:
                 continue
             # Skip decorative hero banner images (e.g. "ta-1729..." or "t4-1719..." without page index when ta1..ta4 exist).
-            if re.match(r"^t[a]?-\d+\.jpg$", fname):
+            if role == "exam_page" and re.match(r"^t[a]?-\d+\.jpg$", fname):
                 continue
             exam_assets.append(asset)
 
@@ -276,15 +323,22 @@ def _normalize_option_markers(body: str) -> str:
 def _parse_options(body: str) -> tuple[str, list[dict]]:
     normalized = _normalize_option_markers(body)
     matches = list(OPTION_RE.finditer(normalized))
-    # Keep the last valid sequence of A, B, C, D in case stem contains stray letters.
+    # Prefer the rightmost contiguous A -> B -> C -> D block so geometry/chemistry mentions
+    # like 'điểm A.' or 'chất A.' inside the question stem are not misread as choices.
     chosen = []
-    for m in matches:
-        letter = m.group(1)
-        expected = "ABCD"[len(chosen)] if len(chosen) < 4 else None
-        if letter == expected:
-            chosen.append(m)
-        elif letter == "A" and len(chosen) < 4:
-            chosen = [m]
+    for start in range(len(matches) - 4, -1, -1):
+        window = matches[start : start + 4]
+        if [m.group(1) for m in window] == ["A", "B", "C", "D"]:
+            chosen = window
+            break
+    if not chosen:
+        for m in matches:
+            letter = m.group(1)
+            expected = "ABCD"[len(chosen)] if len(chosen) < 4 else None
+            if letter == expected:
+                chosen.append(m)
+            elif letter == "A" and len(chosen) < 4:
+                chosen = [m]
     if len(chosen) < 2:
         return body.strip(), [{"id": c, "text": f"[Kiểm tra phương án {c}]"} for c in "ABCD"]
     stem = normalized[: chosen[0].start()].strip()
@@ -322,14 +376,18 @@ def build_exam_package(
     answer_pages: list[dict],
     *,
     title: str = "",
+    subject: str = "english",
     exam_code: str = "",
     source_id: str = "admin-quick-import",
     source_url: str = "https://testtap.io.vn/admin/crawl",
     original_sha256: str = "",
     duration_seconds: int | None = None,
     reference_answers: dict[str, str] | None = None,
+    pre_parsed_answers: dict[int, str] | None = None,
 ) -> dict:
     """Parse OCR/PDF text from exam pages and answer pages into a preview-ready exam package."""
+    resolved_subject = normalize_subject_key(subject)
+    subject_meta = SUBJECT_INFO[resolved_subject]
     warnings: list[str] = []
     cleaned_pages = [{"page": p.get("page", idx + 1), "text": _strip_exam_footers(p.get("text") or "")} for idx, p in enumerate(exam_pages)]
     full_text = "\n".join(p["text"] for p in cleaned_pages)
@@ -339,10 +397,13 @@ def build_exam_package(
         found = CODE.findall(full_text)
         detected_code = found[0] if found else "AUTO"
 
-    answers, ans_warnings = parse_answer_text(answer_pages, exam_code=detected_code if detected_code != "AUTO" else None)
-    warnings.extend(ans_warnings)
+    if pre_parsed_answers:
+        answers = dict(pre_parsed_answers)
+    else:
+        answers, ans_warnings = parse_answer_text(answer_pages, exam_code=detected_code if detected_code != "AUTO" else None)
+        warnings.extend(ans_warnings)
 
-    passages, q_to_passage = _extract_passages_and_ranges(full_text)
+    passages, q_to_passage = _extract_passages_and_ranges(full_text) if resolved_subject == "english" else ([], {})
 
     # Track page offsets for source_pages attribution.
     offsets, cursor = [], 0
@@ -363,15 +424,16 @@ def build_exam_package(
             continue
         end = q_matches[idx + 1].start() if idx + 1 < len(q_matches) else len(full_text)
         # Cut off if a new passage header starts inside this question's tail.
-        next_passage = PASSAGE_HEADER_RE.search(full_text, match.end(), end)
-        if next_passage:
-            end = next_passage.start()
+        if resolved_subject == "english":
+            next_passage = PASSAGE_HEADER_RE.search(full_text, match.end(), end)
+            if next_passage:
+                end = next_passage.start()
         body = full_text[match.end() : end].strip()
         stem, options = _parse_options(body)
         if any(o["text"].startswith("[Kiểm tra") for o in options):
             invalid_options.append(num)
         if not stem:
-            stem = f"Question {num}"
+            stem = f"Câu {num}" if resolved_subject != "english" else f"Question {num}"
         src_pages = [pg for s, e, pg in offsets if s < end and e > match.start()] or [1]
         ans = answers.get(num)
         if ans is None and str(num) in ref_map:
@@ -404,20 +466,26 @@ def build_exam_package(
 
     q_count = len(questions)
     if duration_seconds is None:
-        if q_count == 40:
+        if resolved_subject == "math" and q_count >= 45:
+            duration_seconds = 5400
+        elif q_count == 40:
             duration_seconds = 3000
         elif q_count == 50:
             duration_seconds = 3600
         else:
             duration_seconds = max(300, q_count * 75)
 
+    if resolved_subject in {"math", "physics", "chemistry"}:
+        warnings.append(
+            f"Môn {subject_meta['label']}: cần đối chiếu kỹ công thức LaTeX, chỉ số hóa học và hình vẽ/đồ thị trước khi xuất bản."
+        )
     if missing_answers:
         warnings.append(f"Thiếu đáp án tự động ở {len(missing_answers)} câu ({missing_answers[:10]}); đang đặt tạm A để bạn chỉnh nhanh trước khi xuất bản.")
     if invalid_options:
         warnings.append(f"Có {len(invalid_options)} câu tách phương án A–D chưa trọn vẹn ({invalid_options[:10]}); nên kiểm tra lại trong bản xem trước.")
 
-    clean_title = (title or "").strip() or f"Đề thi Tiếng Anh — Mã đề {detected_code}"
-    slug = re.sub(r"[^a-z0-9]+", "-", f"{source_id}-{detected_code}".lower()).strip("-")[:96] or "exam-import"
+    clean_title = (title or "").strip() or f"Đề thi {subject_meta['label']} — Mã đề {detected_code}"
+    slug = re.sub(r"[^a-z0-9]+", "-", f"{source_id}-{resolved_subject}-{detected_code}".lower()).strip("-")[:96] or "exam-import"
     sha = original_sha256 if re.fullmatch(r"[a-f0-9]{64}", original_sha256 or "") else hashlib.sha256(full_text.encode()).hexdigest()
 
     package = {
@@ -426,7 +494,8 @@ def build_exam_package(
             "id": slug,
             "version": 1,
             "title": clean_title,
-            "subject": "english",
+            "subject": resolved_subject,
+            "category": subject_meta["default_category"],
             "exam_code": detected_code,
             "duration_seconds": int(duration_seconds),
             "scoring_policy": "single-choice-equal-10-v1",
@@ -451,6 +520,7 @@ def build_exam_package(
     return {
         "package": package,
         "summary": {
+            "subject": resolved_subject,
             "question_count": q_count,
             "answered_count": q_count - len(missing_answers),
             "missing_answers": missing_answers,
@@ -565,13 +635,15 @@ def analyze_from_uploads(
     answer_blobs: list[bytes],
     *,
     title: str = "",
+    subject: str = "english",
     exam_code: str = "",
     duration_seconds: int | None = None,
     on_progress: ProgressCallback | None = None,
 ) -> dict:
-    """Analyze separately uploaded exam images/PDFs and answer-key images/PDFs into a preview package."""
+    """Analyze separately uploaded exam images/PDFs and answer-key images/PDFs/XLSX into a preview package."""
     if not exam_blobs:
         raise ValueError("Cần tải lên ít nhất 1 ảnh hoặc PDF trang đề thi.")
+    resolved_subject = normalize_subject_key(subject)
     _notify(on_progress, "Đang chuẩn bị OCR ảnh đề thi…", 10)
     digest = hashlib.sha256(b"".join(hashlib.sha256(b).digest() for b in exam_blobs + answer_blobs)).hexdigest()
     exam_pages = _extract_pages_from_bytes(
@@ -582,29 +654,60 @@ def analyze_from_uploads(
         progress_end=75 if answer_blobs else 90,
         label="trang đề",
     )
+    xlsx_blobs = [b for b in answer_blobs if b.startswith(b"PK\x03\x04")]
+    media_answer_blobs = [b for b in answer_blobs if not b.startswith(b"PK\x03\x04")]
     answer_pages = (
         _extract_pages_from_bytes(
-            answer_blobs,
+            media_answer_blobs,
             is_answer=True,
             on_progress=on_progress,
             progress_start=75,
             progress_end=92,
             label="bảng đáp án",
         )
-        if answer_blobs
+        if media_answer_blobs
         else []
     )
+    pre_parsed_answers: dict[int, str] | None = None
+    extra_warnings: list[str] = []
+    if xlsx_blobs:
+        detected_code = exam_code.strip()
+        if not detected_code:
+            found = CODE.findall("\n".join(p.get("text") or "" for p in exam_pages))
+            detected_code = found[0] if found else ""
+        if not detected_code:
+            extra_warnings.append("File đáp án XLSX cần nhập Mã đề để ghép đúng cột đáp án.")
+        else:
+            parsed_xlsx: dict[int, str] = {}
+            for blob in xlsx_blobs:
+                rows, issues = parse_xlsx_answers(blob, detected_code)
+                for q_num, (ans, _sheet) in rows.items():
+                    parsed_xlsx[q_num] = ans
+                if issues:
+                    extra_warnings.append(f"XLSX đáp án ({detected_code}): {', '.join(issues)}")
+            if parsed_xlsx:
+                pre_parsed_answers = parsed_xlsx
+
+    if not answer_pages and not pre_parsed_answers:
+        split_exam, split_ans = split_bundled_pages(exam_pages)
+        if split_exam and split_ans:
+            exam_pages, answer_pages = split_exam, split_ans
+
     _notify(on_progress, "Đang tách đoạn đọc, câu hỏi và ghép đáp án…", 95)
     result = build_exam_package(
         exam_pages,
         answer_pages,
         title=title,
+        subject=resolved_subject,
         exam_code=exam_code,
         source_id="admin-image-upload",
         source_url="https://testtap.io.vn/admin/crawl",
         original_sha256=digest,
         duration_seconds=duration_seconds,
+        pre_parsed_answers=pre_parsed_answers,
     )
+    if extra_warnings:
+        result["warnings"] = extra_warnings + result["warnings"]
     result["detected_assets"] = {
         "exam_files": len(exam_blobs),
         "answer_files": len(answer_blobs),
@@ -616,6 +719,7 @@ def analyze_from_uploads(
 def analyze_from_url(
     url: str,
     *,
+    subject: str = "",
     exam_code: str = "",
     crawler: Crawler | None = None,
     on_progress: ProgressCallback | None = None,
@@ -634,9 +738,23 @@ def analyze_from_url(
     try:
         _notify(on_progress, "Đang tải bài viết từ trang chính thống…", 8)
         bundle = probe_source(profile, url=url, crawler=crawler)
-        exam_assets, answer_assets, target_code = select_exam_and_answer_assets(bundle, exam_code=exam_code)
+        prof_subjects = profile_subjects(profile)
+        detected_subjects = [
+            s for s in (bundle.get("detected_metadata", {}).get("subjects") or []) if s in SUBJECT_INFO
+        ]
+        resolved_subject = normalize_subject_key(
+            subject
+            or (profile.get("exam_spec") or {}).get("subject")
+            or (prof_subjects[0] if len(prof_subjects) == 1 else "")
+            or (detected_subjects[0] if detected_subjects else "english")
+        )
+        exam_assets, answer_assets, target_code = select_exam_and_answer_assets(
+            bundle,
+            exam_code=exam_code,
+            target_subject=resolved_subject,
+        )
         if not exam_assets:
-            raise ValueError("Trang web không chứa ảnh trang đề thi hợp lệ để phân tích.")
+            raise ValueError("Trang web không chứa ảnh hoặc PDF trang đề thi hợp lệ để phân tích.")
         crawler.max_bytes = MAX_BYTES
         # Static CDN image assets can be fetched with a shorter respectful pause than HTML pages.
         if owned and hasattr(crawler, "delay"):
@@ -644,7 +762,7 @@ def analyze_from_url(
         exam_blobs = []
         selected_exam = exam_assets[:MAX_FILES]
         for idx, asset in enumerate(selected_exam):
-            _notify(on_progress, f"Đang tải ảnh trang đề ({idx + 1}/{len(selected_exam)})…", 15 + int(idx * 15 / max(1, len(selected_exam))))
+            _notify(on_progress, f"Đang tải tài liệu trang đề ({idx + 1}/{len(selected_exam)})…", 15 + int(idx * 15 / max(1, len(selected_exam))))
             exam_blobs.append(crawler.fetch(asset["url"])[0])
         answer_blobs = []
         selected_ans = answer_assets[:4]
@@ -675,12 +793,17 @@ def analyze_from_url(
         if answer_blobs
         else []
     )
+    if not answer_pages:
+        split_exam, split_ans = split_bundled_pages(exam_pages)
+        if split_exam and split_ans:
+            exam_pages, answer_pages = split_exam, split_ans
     _notify(on_progress, "Đang tách đoạn đọc, câu hỏi và ghép đáp án…", 96)
     spec = profile.get("exam_spec") or {}
     result = build_exam_package(
         exam_pages,
         answer_pages,
         title=bundle.get("title", ""),
+        subject=resolved_subject,
         exam_code=target_code,
         source_id=profile["id"],
         source_url=bundle["page_url"],
@@ -691,6 +814,7 @@ def analyze_from_url(
     result["warnings"] = list(bundle.get("warnings") or []) + result["warnings"]
     result["detected_assets"] = {
         "source_id": profile["id"],
+        "subject": resolved_subject,
         "adapter": bundle["adapter"],
         "exam_assets": [a["url"] for a in exam_assets],
         "answer_assets": [a["url"] for a in answer_assets],

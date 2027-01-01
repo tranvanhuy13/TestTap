@@ -30,7 +30,17 @@ def _atomic_write_json(path: Path, payload: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(f".{uuid4().hex}.tmp")
     tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, path)
+    try:
+        for attempt in range(10):
+            try:
+                os.replace(tmp, path)
+                return
+            except PermissionError:
+                if attempt == 9:
+                    raise
+                time.sleep(0.01)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 class AnalyzeStore:
@@ -137,14 +147,14 @@ class AnalyzeStore:
             "progress": state["progress"],
         }
 
-    def start_url_task(self, url: str, *, exam_code: str = "") -> dict:
+    def start_url_task(self, url: str, *, subject: str = "", exam_code: str = "") -> dict:
         # Validate URL synchronously before returning 202 so unsupported URLs fail immediately with 422.
         match_url_to_profile(url)
         task_id = uuid4().hex
         return self._spawn(
             task_id,
             "Đang kết nối trang chính thống…",
-            lambda cb: analyze_from_url(url, exam_code=exam_code, on_progress=cb),
+            lambda cb: analyze_from_url(url, subject=subject, exam_code=exam_code, on_progress=cb),
         )
 
     def start_uploads_task(
@@ -153,6 +163,7 @@ class AnalyzeStore:
         answer_blobs: list[bytes],
         *,
         title: str = "",
+        subject: str = "english",
         exam_code: str = "",
         duration_seconds: int | None = None,
     ) -> dict:
@@ -166,6 +177,7 @@ class AnalyzeStore:
                 exam_blobs,
                 answer_blobs,
                 title=title,
+                subject=subject,
                 exam_code=exam_code,
                 duration_seconds=duration_seconds,
                 on_progress=cb,
@@ -224,6 +236,7 @@ class AnalyzeStore:
         session_id: str,
         *,
         title: str = "",
+        subject: str = "english",
         exam_code: str = "",
         duration_seconds: int | None = None,
     ) -> dict:
@@ -239,6 +252,7 @@ class AnalyzeStore:
             exam_blobs,
             answer_blobs,
             title=title,
+            subject=subject,
             exam_code=exam_code,
             duration_seconds=duration_seconds,
         )

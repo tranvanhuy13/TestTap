@@ -6,6 +6,7 @@
   "trust_tier": "secondary_reference",
   "adapter": "article-401-v1",
   "domain_adapter": "zim_article_v2",
+  "subjects": ["english"],
   "allowed_hosts": ["zim.vn", "media.zim.vn"],
   "seed_urls": ["https://zim.vn/giai-de-tieng-anh-thpt-quoc-gia-2024"],
   "url_patterns": ["^/[a-z0-9-]+$"],

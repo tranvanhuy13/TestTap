@@ -9,6 +9,16 @@ export type SubjectKey =
   | 'history'
   | 'geography'
 
+export const SUBJECT_KEYS: readonly SubjectKey[] = [
+  'english',
+  'math',
+  'physics',
+  'chemistry',
+  'biology',
+  'history',
+  'geography',
+]
+
 export const SUBJECT_LABELS: Record<SubjectKey, string> = {
   english: 'Tiếng Anh',
   math: 'Toán',
@@ -93,4 +103,31 @@ export function examFormatLabel(format?: ExamFormat, durationSeconds?: number): 
   if (format === 'quick_drill') return 'Ôn nhanh'
   if (durationSeconds !== undefined && durationSeconds >= 2400) return 'Đề thi thử'
   return 'Ôn nhanh'
+}
+
+export function resolveLibrarySubjects(
+  exams: { subject?: string }[],
+  apiSubjects?: { id: string }[] | null,
+): string[] {
+  const ordered: string[] = []
+  const seen = new Set<string>()
+  const push = (value?: string) => {
+    const normalized = (value ?? '').trim().toLowerCase()
+    if (!normalized || seen.has(normalized)) return
+    seen.add(normalized)
+    ordered.push(normalized)
+  }
+  const base = apiSubjects && apiSubjects.length > 0 ? apiSubjects.map(item => item.id) : SUBJECT_KEYS
+  for (const id of base) push(id)
+  for (const exam of exams) push(exam.subject ?? 'english')
+  return ordered
+}
+
+export function countExamsBySubject(exams: { subject?: string }[]): Record<string, number> {
+  const counts: Record<string, number> = {}
+  for (const exam of exams) {
+    const key = (exam.subject ?? 'english').trim().toLowerCase() || 'english'
+    counts[key] = (counts[key] ?? 0) + 1
+  }
+  return counts
 }
