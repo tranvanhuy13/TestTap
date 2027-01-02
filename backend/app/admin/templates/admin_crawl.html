@@ -606,7 +606,7 @@ async function uploadGroupChunked(sessionId, role, files, label, startPct, endPc
 }
 
 async function pollAnalyzeTask(taskId) {
-  const deadline = Date.now() + 180000;
+  const deadline = Date.now() + 600000;
   while (Date.now() < deadline) {
     const task = await api(`analyze-tasks/${taskId}`);
     setProgress(task.stage || 'Đang phân tích đề thi…', task.progress || 10);
@@ -618,7 +618,7 @@ async function pollAnalyzeTask(taskId) {
     }
     await new Promise(resolve => setTimeout(resolve, 1200));
   }
-  throw new Error('Quá thời gian chờ phân tích đề (180 giây). Vui lòng thử lại.');
+  throw new Error('Quá thời gian chờ phân tích đề (10 phút). Vui lòng thử lại.');
 }
 
 // --- Safe KaTeX + offline math renderer & figure helper for Bước 2 ---
@@ -766,6 +766,7 @@ function extractorLabel(summary) {
   if (ext === 'docx_direct') return 'DOCX trực tiếp · 0 RPD';
   if (ext === 'pdf_text_direct') return 'PDF text · 0 RPD';
   if (ext === 'local_json_draft') return 'Bản nháp JSON local · 0 RPD';
+  if (ext === 'pix2text_ocr') return 'Pix2Text Layout + Toán LaTeX · 0 RPD';
   if (ext === 'local_onnx_ocr') return 'Local ONNX OCR · 0 RPD';
   if (ext === 'tesseract_ocr') return 'Tesseract OCR (Layout-First) · 0 RPD';
   return '';
@@ -796,6 +797,11 @@ function renderExtractorBanner(result) {
     }
     const suffix = extras.length ? ` · ${extras.join(' · ')}.` : '.';
     banner.textContent = `✓ Đã trích xuất bằng Gemini Vision (${models}, ${Number(s.vision_api_calls || 0)} lượt gọi API — GEMINI_API_KEY đang hoạt động)${suffix}`;
+    return;
+  }
+  if (ext === 'pix2text_ocr') {
+    banner.className = 'extractor-banner';
+    banner.textContent = '✓ Đã trích xuất bằng OCR chuyên Layout + Toán LaTeX cục bộ (Pix2Text: DocLayout-YOLO + EasyOCR vi/en + MFR-1.5 LaTeX · 0 API/0 RPD — tự tách vùng đồ thị và chuyển công thức 2D sang KaTeX).';
     return;
   }
   if (ext === 'tesseract_ocr') {
@@ -1303,10 +1309,16 @@ async function loadWorkspace() {
       const chain = Array.isArray(caps.vision_fallback_models) && caps.vision_fallback_models.length > 1
         ? caps.vision_fallback_models.join(' → ')
         : (caps.vision_model || 'gemini-2.5-flash');
-      const layoutTag = caps.local_layout_ocr && caps.local_layout_ocr.rapidocr_det
-        ? 'Layout: OpenCV + RapidOCR ONNX'
-        : 'Layout: OpenCV + xóa nét bút màu';
+      const layoutTag = caps.rich_offline_ocr_enabled
+        ? 'Offline dự phòng: Pix2Text Layout + Toán LaTeX'
+        : (caps.local_layout_ocr && caps.local_layout_ocr.rapidocr_det
+          ? 'Layout: OpenCV + RapidOCR ONNX'
+          : 'Layout: OpenCV + xóa nét bút màu');
       capEl.textContent = `✓ Gemini Vision AI đang bật (${chain}) · ${layoutTag} · DOCX/PDF text dùng 0 RPD.`;
+    } else if (caps.rich_offline_ocr_enabled) {
+      capEl.className = 'cap-badge';
+      const engineName = caps.rich_offline_ocr_engine || 'Pix2Text (DocLayout-YOLO + EasyOCR vi/en + MFR-1.5 LaTeX)';
+      capEl.textContent = `✓ OCR chuyên Layout + Toán LaTeX cục bộ đang bật (${engineName} · 0 API/0 RPD) · DOCX/PDF text trực tiếp.`;
     } else {
       capEl.className = 'cap-badge local';
       capEl.textContent = '⚠ Chưa cấu hình GEMINI_API_KEY — đang chạy chế độ nội bộ (0 RPD): DOCX trực tiếp · PDF text · Layout-First Tesseract OCR (nên dùng DOCX, bật Gemini Vision, hoặc nạp bản nháp JSON từ máy local cho đề Toán/Lý/Hóa).';

@@ -431,5 +431,80 @@ class PipelineDiagnosticsAndLocalCliTests(unittest.TestCase):
             self.assertEqual(len(loaded["questions"]), 2)
 
 
+class Pix2TextRichOcrBridgeTests(unittest.TestCase):
+    def test_convert_pix2text_markdown_to_katex_unwraps_options_and_strips_figures(self):
+        from worker.rich_ocr_bridge import convert_pix2text_markdown_to_katex
+
+        raw = (
+            "![](figures/1-4-FIGURE.jpg)\n"
+            "Cẳu 7: Trong không gian Oxyz, cho mặt cầu $(S): x^{2}+y^{2}+z^{2}-2x+4y-2z-3=0.$\n"
+            "$$\n\\begin{array}{l} \\mathbf{A}. (1;-2;1). \\\\ \\mathbf{C}. (-2;4;-2). \\end{array}\n$$\n"
+            "$$\\mathbf{B}. (2;-4;2).$$ $$\\mathbb{D}. (-1;2;-1).$$\n"
+            "Câu ll: Tập xác định của $y = (x-1)^{\\frac{3}{2}}$ với $z = 2 0 2 4 - 2 i$\n"
+        )
+        cleaned = convert_pix2text_markdown_to_katex(raw)
+        self.assertNotIn("FIGURE.jpg", cleaned)
+        self.assertIn("Câu 7:", cleaned)
+        self.assertIn("Câu 11:", cleaned)
+        self.assertIn(r"\((S): x^{2}+y^{2}+z^{2}-2x+4y-2z-3=0.\)", cleaned)
+        self.assertIn(r"A. \((1;-2;1).\)", cleaned)
+        self.assertIn(r"B. \((2;-4;2).\)", cleaned)
+        self.assertIn(r"C. \((-2;4;-2).\)", cleaned)
+        self.assertIn(r"D. \((-1;2;-1).\)", cleaned)
+        self.assertIn(r"\(z = 2024 - 2i\)", cleaned)
+
+    def test_pix2text_runner_sorts_elements_strictly_by_reading_order_and_drops_figures(self):
+        from types import SimpleNamespace
+        from worker.pix2text_runner import _elements_to_reading_order_text
+
+        elements = [
+            SimpleNamespace(type="FIGURE", text="graph noise", box=[900, 300, 1100, 500]),
+            SimpleNamespace(type="TEXT", text="nón có diện tích đáy $B=8$", box=[240, 620, 900, 660]),
+            SimpleNamespace(type="TEXT", text="Câu 1: Cho số phức $z=1+2i$", box=[50, 100, 800, 140]),
+            SimpleNamespace(type="TEXT", text="Câu 6: Cho khối", box=[50, 622, 230, 658]),
+            SimpleNamespace(type="ABANDON", text="Trang 1/5", box=[50, 1600, 400, 1640]),
+        ]
+        ordered = _elements_to_reading_order_text(elements)
+        lines = ordered.splitlines()
+        self.assertEqual(len(lines), 2)
+        self.assertIn("Câu 1:", lines[0])
+        self.assertEqual(lines[1], "Câu 6: Cho khối nón có diện tích đáy $B=8$")
+        self.assertNotIn("graph noise", ordered)
+        self.assertNotIn("Trang 1/5", ordered)
+
+    def test_exam_builder_prefers_pix2text_when_available_and_falls_back_to_tesseract_on_error(self):
+        buf = io.BytesIO()
+        Image.new("RGB", (400, 500), (255, 255, 255)).save(buf, format="PNG")
+        png_bytes = buf.getvalue()
+
+        p2t_text = (
+            "Mã đề: 102\n"
+            r"Câu 10: Trong không gian Oxyz, cho đường thẳng \(d: \frac{x-2}{-1}=\frac{y-5}{2}=\frac{z+1}{3}\)." + "\n"
+            "A. Điểm N(2;5;-1). B. Điểm P(-2;-5;1). C. Điểm M(-1;2;3). D. Điểm Q(1;3;2).\n"
+        )
+        with patch.dict(os.environ, {"GEMINI_API_KEY": ""}, clear=False):
+            with patch("worker.exam_builder.is_rich_ocr_available", return_value=True):
+                with patch("worker.exam_builder.recognize_pages_with_pix2text", return_value=[p2t_text]):
+                    res = analyze_from_uploads([png_bytes], [], subject="math", exam_code="102")
+
+        self.assertEqual(res["summary"]["extractor"], "pix2text_ocr")
+        self.assertEqual(res["summary"]["fallback_reason"], "")
+        self.assertEqual(res["summary"]["question_count"], 1)
+        self.assertIn(r"\frac{x-2}{-1}", res["package"]["questions"][0]["stem"])
+
+        # Subprocess failure must cleanly fall back to Tesseract without crashing!
+        with patch.dict(os.environ, {"GEMINI_API_KEY": ""}, clear=False):
+            with patch("worker.exam_builder.is_rich_ocr_available", return_value=True):
+                with patch("worker.exam_builder.recognize_pages_with_pix2text", side_effect=RuntimeError("boom")):
+                    with patch("worker.exam_builder.engine", return_value="tesseract-mock"):
+                        with patch(
+                            "worker.exam_builder.recognize_with_layout",
+                            return_value=("Mã đề: 102\nCâu 1: 1 + 1 bằng\nA. 1 B. 2 C. 3 D. 4", []),
+                        ):
+                            fb = analyze_from_uploads([png_bytes], [], subject="math", exam_code="102")
+        self.assertEqual(fb["summary"]["extractor"], "tesseract_ocr")
+        self.assertEqual(fb["summary"]["question_count"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()

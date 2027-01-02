@@ -30,6 +30,7 @@ from .gemini_vision import (
 from .layout_ocr import recognize_page_with_optional_onnx
 from .ocr import MAX_BYTES, MAX_FILES, MAX_PAGES, MAX_TOTAL, engine, images, recognize, recognize_with_layout, signature
 from .parser import CODE, extract_answers_for_code, split_bundled_pages
+from .rich_ocr_bridge import is_rich_ocr_available, recognize_pages_with_pix2text
 from .xlsx_answers import parse_xlsx_answers
 
 SUPPORTED_URL_ADAPTERS = {"chinhphu_article_v2", "zim_article_v2", "aggregator_article_v1"}
@@ -679,7 +680,7 @@ def build_exam_package(
         stem, options = _parse_options(body, subject=resolved_subject)
         if any(o["text"].startswith("[Kiểm tra") for o in options):
             invalid_options.append(num)
-        if extractor == "tesseract_ocr":
+        if extractor in {"tesseract_ocr", "pix2text_ocr", "local_onnx_ocr"}:
             reasons = _ocr_suspect_reasons(stem, options)
             if reasons:
                 ocr_suspects.append({"number": num, "reasons": reasons})
@@ -1133,36 +1134,79 @@ def _extract_pages_from_bytes(
     pages: list[dict] = []
     tesseract_exe: str | None = None
     total_blobs = len(blobs)
+    use_rich_pix2text = (not is_answer) and (line_recognizer is None) and is_rich_ocr_available()
+    pending_rich_slots: list[tuple[int, Image.Image]] = []
     with tempfile.TemporaryDirectory(prefix="testtap-analyze-") as tmpdir:
         tmp = Path(tmpdir)
-        for idx, data in enumerate(blobs):
-            pct = progress_start + int((idx / max(1, total_blobs)) * (progress_end - progress_start))
-            _notify(on_progress, f"Đang nhận dạng OCR {label} {idx + 1}/{total_blobs}…", pct)
-            kind = signature(data)
-            path = tmp / f"doc-{idx}.{kind}"
-            path.write_bytes(data)
-            if kind == "pdf":
-                reader = PdfReader(io.BytesIO(data))
-                if not reader.is_encrypted and len(reader.pages) <= MAX_PAGES:
-                    pdf_texts = [(p.extract_text() or "").strip() for p in reader.pages]
-                    if any(len(t) >= 20 for t in pdf_texts):
-                        rendered_imgs: list[Image.Image | None] = [None] * len(pdf_texts)
-                        if keep_images and any(FIGURE_CUE_RE.search(t) for t in pdf_texts):
-                            try:
-                                for page_idx, (r_img, _err) in enumerate(images(path)):
-                                    if page_idx < len(rendered_imgs):
-                                        rendered_imgs[page_idx] = r_img
-                                    elif r_img is not None:
-                                        r_img.close()
-                            except Exception:
-                                pass
-                        for page_idx, txt in enumerate(pdf_texts):
-                            entry = {"page": len(pages) + 1, "text": txt, "used_ocr": False}
-                            if rendered_imgs[page_idx] is not None:
-                                entry["image"] = rendered_imgs[page_idx]
+        try:
+            for idx, data in enumerate(blobs):
+                pct = progress_start + int((idx / max(1, total_blobs)) * (progress_end - progress_start))
+                if not use_rich_pix2text:
+                    _notify(on_progress, f"Đang nhận dạng OCR {label} {idx + 1}/{total_blobs}…", pct)
+                kind = signature(data)
+                path = tmp / f"doc-{idx}.{kind}"
+                path.write_bytes(data)
+                if kind == "pdf":
+                    reader = PdfReader(io.BytesIO(data))
+                    if not reader.is_encrypted and len(reader.pages) <= MAX_PAGES:
+                        pdf_texts = [(p.extract_text() or "").strip() for p in reader.pages]
+                        if any(len(t) >= 20 for t in pdf_texts):
+                            rendered_imgs: list[Image.Image | None] = [None] * len(pdf_texts)
+                            if keep_images and any(FIGURE_CUE_RE.search(t) for t in pdf_texts):
+                                try:
+                                    for page_idx, (r_img, _err) in enumerate(images(path)):
+                                        if page_idx < len(rendered_imgs):
+                                            rendered_imgs[page_idx] = r_img
+                                        elif r_img is not None:
+                                            r_img.close()
+                                except Exception:
+                                    pass
+                            for page_idx, txt in enumerate(pdf_texts):
+                                entry = {"page": len(pages) + 1, "text": txt, "used_ocr": False}
+                                if rendered_imgs[page_idx] is not None:
+                                    entry["image"] = rendered_imgs[page_idx]
+                                pages.append(entry)
+                            continue
+                if use_rich_pix2text:
+                    for img, err in images(path):
+                        if len(pages) >= MAX_PAGES:
+                            if img is not None:
+                                img.close()
+                            raise ValueError(f"Tổng số trang vượt giới hạn {MAX_PAGES} trang.")
+                        if img is None:
+                            raise ValueError(err or "Không đọc được ảnh/trang PDF.")
+                        slot_idx = len(pages)
+                        entry = {"page": slot_idx + 1, "text": "", "lines": [], "used_ocr": True, "ocr_engine": "pix2text_ocr"}
+                        if keep_images:
+                            entry["image"] = img.copy()
+                        pages.append(entry)
+                        pending_rich_slots.append((slot_idx, img))
+                    continue
+                if not is_answer and line_recognizer is not None:
+                    for img, err in images(path):
+                        if len(pages) >= MAX_PAGES:
+                            if img is not None:
+                                img.close()
+                            raise ValueError(f"Tổng số trang vượt giới hạn {MAX_PAGES} trang.")
+                        if img is None:
+                            raise ValueError(err or "Không đọc được ảnh/trang PDF.")
+                        try:
+                            onnx_res = recognize_page_with_optional_onnx(
+                                img,
+                                subject=subject,
+                                line_recognizer=line_recognizer,
+                                math_recognizer=math_recognizer,
+                            )
+                            txt, page_lines = (onnx_res[0], onnx_res[1]) if onnx_res is not None else ("", [])
+                            entry = {"page": len(pages) + 1, "text": txt, "lines": page_lines, "used_ocr": True, "ocr_engine": "local_onnx"}
+                            if keep_images:
+                                entry["image"] = img.copy()
                             pages.append(entry)
-                        continue
-            if not is_answer and line_recognizer is not None:
+                        finally:
+                            img.close()
+                    continue
+                if tesseract_exe is None:
+                    tesseract_exe = engine()
                 for img, err in images(path):
                     if len(pages) >= MAX_PAGES:
                         if img is not None:
@@ -1170,46 +1214,52 @@ def _extract_pages_from_bytes(
                         raise ValueError(f"Tổng số trang vượt giới hạn {MAX_PAGES} trang.")
                     if img is None:
                         raise ValueError(err or "Không đọc được ảnh/trang PDF.")
-                    try:
-                        onnx_res = recognize_page_with_optional_onnx(
-                            img,
-                            subject=subject,
-                            line_recognizer=line_recognizer,
-                            math_recognizer=math_recognizer,
-                        )
-                        txt, page_lines = (onnx_res[0], onnx_res[1]) if onnx_res is not None else ("", [])
-                        entry = {"page": len(pages) + 1, "text": txt, "lines": page_lines, "used_ocr": True, "ocr_engine": "local_onnx"}
-                        if keep_images:
-                            entry["image"] = img.copy()
-                        pages.append(entry)
-                    finally:
-                        img.close()
-                continue
-            if tesseract_exe is None:
-                tesseract_exe = engine()
-            for img, err in images(path):
-                if len(pages) >= MAX_PAGES:
-                    if img is not None:
-                        img.close()
-                    raise ValueError(f"Tổng số trang vượt giới hạn {MAX_PAGES} trang.")
-                if img is None:
-                    raise ValueError(err or "Không đọc được ảnh/trang PDF.")
-                page_lines: list[dict] = []
-                if is_answer:
-                    try:
-                        txt = _ocr_answer_image(img, tesseract_exe)
-                    finally:
-                        img.close()
-                    pages.append({"page": len(pages) + 1, "text": txt, "used_ocr": True})
-                else:
-                    try:
+                    page_lines: list[dict] = []
+                    if is_answer:
+                        try:
+                            txt = _ocr_answer_image(img, tesseract_exe)
+                        finally:
+                            img.close()
+                        pages.append({"page": len(pages) + 1, "text": txt, "used_ocr": True})
+                    else:
+                        try:
+                            txt, page_lines = recognize_with_layout(img, tesseract_exe, psm=3, mask_figures=True)
+                            entry = {"page": len(pages) + 1, "text": txt, "lines": page_lines, "used_ocr": True}
+                            if keep_images:
+                                entry["image"] = img.copy()
+                            pages.append(entry)
+                        finally:
+                            img.close()
+
+            if pending_rich_slots:
+                rich_imgs = [img for _, img in pending_rich_slots]
+                try:
+                    rich_texts = recognize_pages_with_pix2text(
+                        rich_imgs,
+                        subject=subject,
+                        on_progress=on_progress,
+                        progress_start=progress_start,
+                        progress_end=progress_end,
+                    )
+                    for (slot_idx, _img), txt in zip(pending_rich_slots, rich_texts):
+                        pages[slot_idx]["text"] = txt
+                except Exception:
+                    # Graceful fallback to Layout-First Tesseract if Pix2Text subprocess fails.
+                    if tesseract_exe is None:
+                        tesseract_exe = engine()
+                    for idx_slot, (slot_idx, img) in enumerate(pending_rich_slots):
+                        pct = progress_start + int((idx_slot / max(1, len(pending_rich_slots))) * (progress_end - progress_start))
+                        _notify(on_progress, f"Pix2Text lỗi, chuyển sang Tesseract {label} {idx_slot + 1}/{len(pending_rich_slots)}…", pct)
                         txt, page_lines = recognize_with_layout(img, tesseract_exe, psm=3, mask_figures=True)
-                        entry = {"page": len(pages) + 1, "text": txt, "lines": page_lines, "used_ocr": True}
-                        if keep_images:
-                            entry["image"] = img.copy()
-                        pages.append(entry)
-                    finally:
-                        img.close()
+                        pages[slot_idx]["text"] = txt
+                        pages[slot_idx]["lines"] = page_lines
+                        pages[slot_idx].pop("ocr_engine", None)
+        finally:
+            for _, img in pending_rich_slots:
+                try:
+                    img.close()
+                except Exception:
+                    pass
     return pages
 
 
@@ -1661,7 +1711,10 @@ def _analyze_blobs_layered(
                 exam_pages, answer_pages = split_exam, split_ans
 
         _notify(on_progress, "Đang tách câu hỏi, hình minh họa và ghép đáp án…", 95)
-        if any(p.get("ocr_engine") == "local_onnx" for p in exam_pages):
+        if any(p.get("ocr_engine") == "pix2text_ocr" for p in exam_pages):
+            extractor_name = "pix2text_ocr"
+            fallback_reason = ""
+        elif any(p.get("ocr_engine") == "local_onnx" for p in exam_pages):
             extractor_name = "local_onnx_ocr"
         elif any(p.get("used_ocr") for p in exam_pages):
             extractor_name = "tesseract_ocr"

@@ -31,12 +31,15 @@ def _has_module(name: str) -> bool:
 
 def local_ocr_capabilities() -> dict[str, bool]:
     """Report installed local layout/OCR accelerators without triggering downloads."""
+    from .rich_ocr_bridge import is_rich_ocr_available
+
     return {
         "opencv": True,
         "rapidocr_det": _has_module("rapidocr") or _has_module("rapidocr_onnxruntime"),
         "onnxruntime": _has_module("onnxruntime"),
         "vietocr": _has_module("vietocr"),
         "rapid_latex_ocr": _has_module("rapid_latex_ocr"),
+        "pix2text_rich_ocr": is_rich_ocr_available(),
     }
 
 

@@ -131,7 +131,9 @@ def run_local_import(
         if split_exam and split_ans:
             exam_pages, answer_pages = split_exam, split_ans
 
-    if any(p.get("ocr_engine") == "local_onnx" for p in exam_pages):
+    if any(p.get("ocr_engine") == "pix2text_ocr" for p in exam_pages):
+        extractor_name = "pix2text_ocr"
+    elif any(p.get("ocr_engine") == "local_onnx" for p in exam_pages):
         extractor_name = "local_onnx_ocr"
     elif any(p.get("used_ocr") for p in exam_pages):
         extractor_name = "tesseract_ocr"
