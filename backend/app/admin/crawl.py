@@ -63,6 +63,7 @@ class AnalyzeSessionStartBody(BaseModel):
     subject: Literal["", "english", "math", "physics", "chemistry", "biology", "history", "geography"] = ""
     exam_code: str = Field(default="", max_length=32)
     duration_seconds: int | None = Field(default=None, ge=60, le=14400)
+    offline_mode: bool = False
 
 
 class CrawlAssetUploadBody(BaseModel):
@@ -216,6 +217,51 @@ def admin_router(sessions, clock):
         pkg["assets"] = stored_metas
         return result
 
+    def build_portable_package(raw_package: dict) -> dict:
+        """Build a self-contained schema-valid exam package (inlining stored ExamAsset bytes) for Local <-> Prod sync."""
+        import base64
+        import copy
+        from sqlalchemy import select
+        from ..db.database import ExamAsset
+
+        pkg = copy.deepcopy(raw_package)
+        pkg["review"] = {
+            "status": "needs_review",
+            "reviewer": None,
+            "reviewed_content_sha256": None,
+            "notes": "Xuất gói đề JSON để đồng bộ giữa các môi trường TestTap.",
+        }
+        raw_assets = pkg.get("assets") or []
+        if raw_assets:
+            sha_list = [
+                str(a.get("sha256") or "").strip()
+                for a in raw_assets
+                if isinstance(a, dict) and a.get("sha256") and not a.get("svg") and not a.get("data_base64")
+            ]
+            by_sha = {}
+            if sha_list:
+                with sessions()() as session:
+                    rows = session.scalars(select(ExamAsset).where(ExamAsset.sha256.in_(sha_list))).all()
+                    by_sha = {row.sha256: row for row in rows}
+            portable_assets = []
+            for asset in raw_assets:
+                if not isinstance(asset, dict):
+                    continue
+                item = dict(asset)
+                sha = str(item.get("sha256") or "").strip()
+                if sha and not item.get("svg") and not item.get("data_base64") and sha in by_sha:
+                    row = by_sha[sha]
+                    if row.mime_type == "image/svg+xml":
+                        item["svg"] = row.content.decode("utf-8")
+                    else:
+                        item["data_base64"] = base64.b64encode(row.content).decode("ascii")
+                    item.pop("url", None)
+                    item.pop("sha256", None)
+                    item.pop("size_bytes", None)
+                portable_assets.append(item)
+            pkg["assets"] = portable_assets
+        return pkg
+
     def analyze_store():
         from .analyze_tasks import AnalyzeStore
         return AnalyzeStore(
@@ -289,6 +335,7 @@ def admin_router(sessions, clock):
                 subject=body.subject or "english",
                 exam_code=body.exam_code,
                 duration_seconds=body.duration_seconds,
+                offline_mode=body.offline_mode,
             )
         except LookupError as error:
             raise HTTPException(404, str(error)) from None
@@ -362,6 +409,71 @@ def admin_router(sessions, clock):
             return materialize_preview_assets(result)
         except (ValueError, KeyError, TypeError, ValidationError) as error:
             raise HTTPException(422, f"Bản nháp JSON không hợp lệ: {error}") from None
+
+    @router.post("/api/admin/crawl/export-package", dependencies=[Depends(authorize)])
+    def export_preview_package(body: ImportDraftBody):
+        import json
+        import re
+        from jsonschema.exceptions import ValidationError
+        from worker.exam_builder import summarize_imported_draft_package
+
+        try:
+            raw_package = json.loads(body.text)
+            portable = build_portable_package(raw_package)
+            summarized = summarize_imported_draft_package(portable)
+        except (ValueError, KeyError, TypeError, ValidationError) as error:
+            raise HTTPException(422, f"Gói đề JSON không hợp lệ để xuất: {error}") from None
+        exam = summarized["package"]["exam"]
+        slug = re.sub(r"[^a-zA-Z0-9._-]+", "-", str(exam.get("id") or "exam-draft")).strip("-")[:80] or "exam-draft"
+        return {
+            "filename": f"{slug}.json",
+            "package": summarized["package"],
+        }
+
+    @router.get("/api/admin/crawl/published-exams", dependencies=[Depends(authorize)])
+    def list_published_exams():
+        from sqlalchemy import select
+        from ..db.database import ExamVersion, WithdrawnExam
+
+        with sessions()() as session:
+            withdrawn = set(session.scalars(select(WithdrawnExam.exam_id)).all())
+            rows = session.scalars(select(ExamVersion).order_by(ExamVersion.exam_id.asc(), ExamVersion.version.desc())).all()
+        latest_by_id = {}
+        for row in rows:
+            if row.exam_id in withdrawn or row.exam_id in latest_by_id:
+                continue
+            exam_meta = (row.content or {}).get("exam") or {}
+            latest_by_id[row.exam_id] = {
+                "id": row.exam_id,
+                "version": row.version,
+                "title": str(exam_meta.get("title") or row.exam_id),
+                "subject": str(exam_meta.get("subject") or row.subject or "english"),
+                "exam_code": str(exam_meta.get("exam_code") or ""),
+                "question_count": len((row.content or {}).get("questions") or []),
+            }
+        return list(latest_by_id.values())
+
+    @router.get("/api/admin/crawl/published-exams/{exam_id}/export", dependencies=[Depends(authorize)])
+    def export_published_exam(exam_id: str):
+        import re
+        from sqlalchemy import select
+        from ..db.database import ExamVersion
+
+        with sessions()() as session:
+            row = session.scalars(
+                select(ExamVersion)
+                .where(ExamVersion.exam_id == exam_id)
+                .order_by(ExamVersion.version.desc())
+                .limit(1)
+            ).first()
+        if row is None:
+            raise HTTPException(404, "Không tìm thấy đề thi đã xuất bản.")
+        portable = build_portable_package(row.content)
+        slug = re.sub(r"[^a-zA-Z0-9._-]+", "-", f"{row.exam_id}-v{row.version}").strip("-")[:80] or "exam-export"
+        return {
+            "filename": f"{slug}.json",
+            "package": portable,
+        }
 
     @router.post("/api/admin/crawl/publish", status_code=201)
     def publish_direct(body: PublishPackageBody, admin: dict = Depends(authorize)):

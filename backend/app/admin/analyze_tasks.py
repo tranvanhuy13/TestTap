@@ -175,13 +175,14 @@ class AnalyzeStore:
         subject: str = "english",
         exam_code: str = "",
         duration_seconds: int | None = None,
+        offline_mode: bool = False,
     ) -> dict:
         if not exam_blobs:
             raise ValueError("Cần tải lên ít nhất 1 ảnh chụp trang đề thi.")
         task_id = uuid4().hex
         return self._spawn(
             task_id,
-            "Đang chuẩn bị OCR ảnh đề thi…",
+            "Đang chuẩn bị Layout OCR cục bộ (0 API)…" if offline_mode else "Đang chuẩn bị OCR ảnh đề thi…",
             lambda cb: analyze_from_uploads(
                 exam_blobs,
                 answer_blobs,
@@ -189,6 +190,7 @@ class AnalyzeStore:
                 subject=subject,
                 exam_code=exam_code,
                 duration_seconds=duration_seconds,
+                offline_mode=offline_mode,
                 on_progress=cb,
             ),
         )
@@ -248,6 +250,7 @@ class AnalyzeStore:
         subject: str = "english",
         exam_code: str = "",
         duration_seconds: int | None = None,
+        offline_mode: bool = False,
     ) -> dict:
         session_dir = self._session_path(session_id)
         try:
@@ -264,4 +267,5 @@ class AnalyzeStore:
             subject=subject,
             exam_code=exam_code,
             duration_seconds=duration_seconds,
+            offline_mode=offline_mode,
         )
