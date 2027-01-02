@@ -1,6 +1,6 @@
-# SQLite tạm thời — cập nhật 26/12/2026
+# SQLite tạm thời — cập nhật 02/01/2027
 
-Chủ dự án đã thay giai đoạn không DB bằng SQLite tạm thời. Xem [runbook migration](../../docs/engineering/sqlite-temporary.md). Pipeline nhận URL trống hoặc đúng `sqlite:////var/lib/testtap/testtap.sqlite`, không tự migrate/seed. Candidate SQLite phải ready trước switch; probe và rollback theo database_ready trong state. Các mục no-database bên dưới giữ làm lịch sử. Chưa tuyên bố rollout production từ mã PR.
+Chủ dự án đã thay giai đoạn không DB bằng SQLite tạm thời. Xem [runbook migration](../../docs/engineering/sqlite-temporary.md). Pipeline nhận URL trống hoặc đúng `sqlite:////var/lib/testtap/testtap.sqlite`. Trước khi chạy candidate SQLite, `blue_green.py` kiểm tra schema ở chế độ read-only (`verify_db`): nếu schema đã tương thích thì triển khai không dừng API cũ; nếu thiếu bảng/cột cộng thêm, pipeline tự thử migration lặp 2 lần trên bản sao QA trước khi dừng tạm writers, tạo backup mode `600`, nâng schema runtime, xác minh integrity/FK rồi khởi động lại API cũ trước khi chuyển traffic (lỗi QA hủy sớm không chạm runtime; lỗi runtime luôn khởi động lại API cũ). Candidate SQLite vẫn phải `/api/health/ready` 200 trước switch; probe và rollback theo `database_ready` trong state. Các mục no-database bên dưới giữ làm lịch sử. Chưa tuyên bố rollout production từ mã PR.
 
 # GitHub build → GHCR → VPS pull → chuyển traffic
 

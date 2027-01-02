@@ -67,6 +67,81 @@ class OfflineMigrateTests(unittest.TestCase):
         self.assertLess(stop_api, start_api)
         self.assertLess(start_api, start_worker)
 
+    def test_runtime_migration_error_always_restarts_stopped_containers(self):
+        calls = []
+
+        def fake_run(*args, **kwargs):
+            calls.append(args)
+            if args[:3] == ('docker', 'inspect', om.WORKER_CONTAINER):
+                return 'true'
+            if any(a == f'DATABASE_URL=sqlite:///{om.DB_PATH}' for a in args):
+                raise om.subprocess.CalledProcessError(1, args)
+            return ''
+
+        with patch.object(om, 'run', side_effect=fake_run):
+            with self.assertRaises(om.subprocess.CalledProcessError):
+                om.offline_migrate(self.root, IMAGE, label='failtest', dry_run=False, now=FIXED_NOW)
+
+        self.assertIn(('docker', 'stop', '--timeout', '30', om.WORKER_CONTAINER), calls)
+        self.assertIn(('docker', 'stop', '--timeout', '30', 'testtap-api-old'), calls)
+        self.assertIn(('docker', 'start', 'testtap-api-old'), calls)
+        self.assertIn(('docker', 'start', om.WORKER_CONTAINER), calls)
+
+    def test_verify_script_runs_truly_read_only_and_detects_missing_tables(self):
+        repo_root = Path(__file__).resolve().parents[3]
+        venv_python = repo_root / '.venv/bin/python'
+        python_bin = str(venv_python) if venv_python.is_file() else sys.executable
+        check = om.subprocess.run(
+            [python_bin, '-c', 'import sqlalchemy, backend.app.db.database'],
+            cwd=str(repo_root),
+            capture_output=True,
+            text=True,
+        )
+        if check.returncode != 0:
+            self.skipTest('Backend Python dependencies not installed in this interpreter')
+
+        db_dir = self.root / 'ro_db'
+        db_dir.mkdir()
+        db_file = db_dir / 'testtap.sqlite'
+        backup_file = self.root / 'backup.sqlite'
+
+        # Initialize full schema via backend CLI migrate.
+        env = dict(om.os.environ, DATABASE_URL=f'sqlite:///{db_file}')
+        om.subprocess.run([python_bin, '-m', 'backend.app.cli', 'migrate'], cwd=str(repo_root), env=env, check=True)
+
+        # Test BACKUP_SCRIPT produces a readable 0o600 copy from read-only source.
+        om.subprocess.run([python_bin, '-c', om.BACKUP_SCRIPT, str(db_file), str(backup_file)], cwd=str(repo_root), check=True)
+        self.assertEqual(backup_file.stat().st_mode & 0o777, 0o600)
+
+        # Make both the file and directory read-only to simulate Docker :readonly volume mount.
+        db_file.chmod(0o444)
+        db_dir.chmod(0o555)
+        try:
+            res = om.subprocess.run(
+                [python_bin, '-c', om.VERIFY_SCRIPT, str(db_file)],
+                cwd=str(repo_root),
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+        finally:
+            db_dir.chmod(0o755)
+            db_file.chmod(0o644)
+
+        # Drop a table on the backup and verify VERIFY_SCRIPT fails cleanly.
+        import sqlite3
+        conn = sqlite3.connect(str(backup_file))
+        conn.execute('DROP TABLE study_sessions')
+        conn.commit()
+        conn.close()
+        bad = om.subprocess.run(
+            [python_bin, '-c', om.VERIFY_SCRIPT, str(backup_file)],
+            cwd=str(repo_root),
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotEqual(bad.returncode, 0)
+
 
 if __name__ == '__main__':
     unittest.main()

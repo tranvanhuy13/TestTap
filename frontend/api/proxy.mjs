@@ -8,7 +8,7 @@ export function backendUrl(origin, path, query = {}) {
   const route = parts.join('/')
   const crawlPage = route === 'crawl-page'
   const crawlApi = /^admin\/crawl(?:\/[^?#\\]*)?$/.test(route)
-  const managementApi = /^admin\/(?:users(?:\/[a-zA-Z0-9-]+(?:\/status)?)?|attempts(?:\/[a-zA-Z0-9-]+)?|audit|question-reports(?:\/[a-zA-Z0-9-]+)?)$/.test(route)
+  const managementApi = /^admin\/(?:users(?:\/[a-zA-Z0-9-]+(?:\/status)?)?|attempts(?:\/[a-zA-Z0-9-]+)?|audit|feedback|question-reports(?:\/[a-zA-Z0-9-]+)?)$/.test(route)
   const feedbackApi = /^feedback(?:\/(?:dismiss|eligibility))?$/.test(route)
   const questionReportApi = route === 'question-reports'
   const metaApi = route === 'meta/subjects'
