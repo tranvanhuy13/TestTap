@@ -4,6 +4,8 @@ import hashlib
 import time
 from pathlib import Path
 
+from sqlalchemy.orm.attributes import flag_modified
+
 from backend.app.db.database import OcrJob
 from .crawler import Crawler
 from .ocr import MAX_BYTES, MAX_TOTAL, process, signature
@@ -64,7 +66,7 @@ def run_site(job, root, factory, persist_job):
     with factory() as session:
         ocr = OcrJob(id=job["id"], created_at=time.time(), status="running",
                      fingerprint=hashlib.sha256((source_id + extraction["article_sha256"]).encode()).hexdigest(),
-                     content=content)
+                     content=copy.deepcopy(content))
         session.add(ocr)
         session.commit()
         job["result"] = {"ocr_job_id": ocr.id, "warnings": extraction["warnings"],
@@ -74,6 +76,7 @@ def run_site(job, root, factory, persist_job):
 
         def persist(value):
             ocr.content = copy.deepcopy(value)
+            flag_modified(ocr, "content")
             session.commit()
             progress("ocr", value["completed"], value["total"], "page")
 

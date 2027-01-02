@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 from sqlalchemy import func, inspect, select, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 
 from app.core.operations import RequestLimiter
 from app.db.database import AuthSession, QuestionReport, User, database
@@ -434,8 +434,8 @@ class QuestionReportTests(unittest.TestCase):
             {"ix_question_reports_status_created", "ix_question_reports_exam_question"}.issubset(index_names)
         )
 
-        # CheckConstraint rejects invalid status at DB layer.
-        with self.assertRaises(IntegrityError), self.factory.begin() as session:
+        # CheckConstraint rejects invalid status at DB layer (IntegrityError on PostgreSQL, OperationalError 3819 on MySQL).
+        with self.assertRaises((IntegrityError, OperationalError)), self.factory.begin() as session:
             session.add(
                 QuestionReport(
                     id=str(uuid4()),
