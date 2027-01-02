@@ -1,4 +1,4 @@
-"""Guest post-submission feedback browser acceptance on real FastAPI + SQLite + built SPA."""
+"""Guest post-submission feedback browser acceptance on real FastAPI + PostgreSQL/MySQL QA + built SPA."""
 import json
 import os
 from pathlib import Path
@@ -29,10 +29,16 @@ from test_api import fixture
 def main():
     output = ROOT / "artifacts/exam-feedback"
     output.mkdir(parents=True, exist_ok=True)
-    temporary = tempfile.TemporaryDirectory(prefix="testtap-feedback-qa-")
-    url = f"sqlite:///{(Path(temporary.name) / 'feedback-qa.sqlite').as_posix()}"
+    url = os.environ.get("TEST_DATABASE_URL", "").strip()
+    if not url:
+        raise RuntimeError("TEST_DATABASE_URL must be set to a dedicated PostgreSQL or MySQL QA database.")
     engine, factory = database(url)
     migrate(engine)
+    from sqlalchemy import delete
+    from app.db.database import Base
+    with engine.begin() as conn:
+        for table in reversed(Base.metadata.sorted_tables):
+            conn.execute(delete(table))
     pkg = fixture()
     exam_id = pkg["exam"]["id"]
     publish(factory, pkg)
@@ -171,7 +177,7 @@ def main():
         call("screenshot", str(output / "feedback-low-rating-390.png"), "--full")
         checks.append({"step": "low_rating_mobile_390", "passed": True, **mobile_check})
 
-        # 4. Submit feedback at 1440px and verify thank-you banner + SQLite persistence + reload cooldown
+        # 4. Submit feedback at 1440px and verify thank-you banner + DB persistence + reload cooldown
         call("set", "viewport", "1440", "1000")
         call("eval", "document.querySelectorAll('.feedback-star')[4].click()")
         wait_for("!document.querySelector('.feedback-card.is-low-rating')")
@@ -187,7 +193,7 @@ def main():
         call("screenshot", str(output / "feedback-submitted-1440.png"), "--full")
         checks.append({"step": "submitted_thankyou_1440", "passed": True})
 
-        # Verify SQLite persistence
+        # Verify DB persistence
         with factory() as session:
             fb = session.scalar(select(ExamFeedback))
             state = session.scalar(select(FeedbackPromptState))
@@ -217,7 +223,6 @@ def main():
         else:
             os.environ["APP_ORIGIN"] = old_origin
         engine.dispose()
-        temporary.cleanup()
 
 
 if __name__ == "__main__":

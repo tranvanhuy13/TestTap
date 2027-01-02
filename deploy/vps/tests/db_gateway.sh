@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Exercise SQLite-mode gateway routing on an isolated Docker network.
+# Exercise database-ready gateway routing on an isolated Docker network.
 set -euo pipefail
-prefix="testtap-sqlite-qa-$$"
+prefix="testtap-db-qa-$$"
 network="$prefix-net"
 temp=$(mktemp -d)
 cleanup() {
@@ -27,7 +27,7 @@ class Handler(BaseHTTPRequestHandler):
 HTTPServer(('0.0.0.0', 8000), Handler).serve_forever()
 PY
 sed -e 's|api.testtap.io.vn|:8080|' -e "s|api:8000|$prefix-api:8000|g" \
-  deploy/vps/gateway.sqlite.caddy > "$temp/edge/Caddyfile"
+  deploy/vps/gateway.db.caddy > "$temp/edge/Caddyfile"
 docker network create "$network" >/dev/null
 docker run -d --name "$prefix-api" --network "$network" \
   -v "$temp/server.py:/server.py:ro" python:3.12-slim-bookworm python /server.py >/dev/null
@@ -72,5 +72,5 @@ for path, token, expected in [
         assert response.code == expected, (path, response.code)
         if path == '/api/exams' and expected == 200:
             assert json.load(response) == []
-    print('PASS SQLite gateway', path, expected)
+    print('PASS DB gateway', path, expected)
 PY

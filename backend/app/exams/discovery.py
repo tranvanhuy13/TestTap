@@ -6,7 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Path, Query, Request
 from sqlalchemy import and_, delete, func, select, union_all
 from sqlalchemy.dialects.mysql import insert as mysql_insert
-from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from ..core.auth import require_user
 from .catalog import listed_exam
@@ -64,8 +64,8 @@ def archive_attempt_start(session, exam_id, started_at):
     table = ArchivedExamStarts.__table__
     if session.bind.dialect.name == "mysql":
         statement = mysql_insert(table).values(**values).on_duplicate_key_update(starts=table.c.starts + 1)
-    elif session.bind.dialect.name == "sqlite":
-        statement = sqlite_insert(table).values(**values).on_conflict_do_update(
+    elif session.bind.dialect.name == "postgresql":
+        statement = pg_insert(table).values(**values).on_conflict_do_update(
             index_elements=[table.c.exam_id, table.c.day], set_={"starts": table.c.starts + 1})
     else:
         raise RuntimeError("Unsupported discovery database")

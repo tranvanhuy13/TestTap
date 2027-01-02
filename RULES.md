@@ -1,6 +1,6 @@
 # Quy tắc đơn giản
 
-> Cập nhật 26/12/2026: chủ dự án yêu cầu dùng **SQLite tạm thời**, chuyển dữ liệu MySQL local. Quyết định này thay giới hạn MySQL-only/chưa DB bên dưới; MySQL vẫn được hỗ trợ. Xem [runbook SQLite](docs/engineering/sqlite-temporary.md). Mã đang được kiểm thử/đưa qua PR; không đồng nghĩa production đã chuyển traffic.
+> Cập nhật 02/01/2027: chủ dự án yêu cầu thay toàn bộ phần SQLite ứng dụng sang **Neon PostgreSQL** và chuyển dữ liệu VPS qua Neon; MySQL 8.0 vẫn được hỗ trợ. Xem [runbook Neon PostgreSQL](docs/engineering/neon-postgres.md). Mã đang được kiểm thử/đưa qua PR; không đồng nghĩa production đã chuyển traffic.
 
 ## Triển khai VPS và Vercel (quyền ngày 22–24/12/2026)
 

@@ -29,8 +29,10 @@ from test_api import fixture
 def main():
     output = ROOT / 'artifacts/admin-management'
     output.mkdir(parents=True, exist_ok=True)
-    temp = tempfile.TemporaryDirectory()
-    engine, factory = database(os.environ.get('TEST_DATABASE_URL') or f'sqlite:///{Path(temp.name) / "qa.sqlite"}')
+    url = os.environ.get('TEST_DATABASE_URL', '').strip()
+    if not url:
+        raise RuntimeError('TEST_DATABASE_URL is required for integrated admin management acceptance.')
+    engine, factory = database(url)
     migrate(engine)
     admin_id, member_id, admin_token, member_token = [str(uuid4()) for _ in range(4)]
     title = 'QA quản trị ' + member_id[:8]
@@ -141,7 +143,6 @@ def main():
                 session.execute(delete(User).where(User.id.in_([admin_id, member_id])))
                 session.execute(delete(ExamVersion).where(ExamVersion.id == version_id))
             engine.dispose()
-            temp.cleanup()
 
 
 if __name__ == '__main__':

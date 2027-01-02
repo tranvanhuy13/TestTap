@@ -78,9 +78,9 @@ class AdminPublishTests(unittest.TestCase):
         )
         self.env.start()
         self.addCleanup(self.env.stop)
-        self.engine, self.factory = database(f"sqlite:///{self.temp.name}/publish.sqlite")
+        from db_test_utils import open_test_database
+        self.engine, self.factory = open_test_database(clean=True)
         self.addCleanup(self.engine.dispose)
-        Base.metadata.create_all(self.engine)
         self.now = 1000.0
         self.admin_id, self.user_id = str(uuid4()), str(uuid4())
         self.admin_token, self.user_token = str(uuid4()), str(uuid4())

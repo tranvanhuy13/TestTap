@@ -307,18 +307,14 @@ class TokenTests(unittest.TestCase):
                 verify(claims, rsa.generate_private_key(public_exponent=65537, key_size=2048))
 
     def test_upgrade_preserves_guest_rows(self):
-        from app.db.database import database
-        from tempfile import TemporaryDirectory
-        with TemporaryDirectory() as temp:
-            engine, _ = database(f"sqlite:///{temp}/upgrade.sqlite")
-            try:
-                with engine.begin() as connection:
-                    connection.execute(text("CREATE TABLE attempts (id VARCHAR(36) PRIMARY KEY, owner_hash VARCHAR(64), version_id VARCHAR(36), started_at DOUBLE, ends_at DOUBLE)"))
-                    connection.execute(text("INSERT INTO attempts (id, owner_hash) VALUES ('old', 'guest-hash')"))
-                migrate(engine)
-                migrate(engine)
-                with engine.connect() as connection:
-                    self.assertEqual(connection.execute(text("SELECT owner_hash, user_id FROM attempts")).one(),
-                                     ("guest-hash", None))
-            finally:
-                engine.dispose()
+        from db_test_utils import float_sql_type, isolated_schema_database
+        with isolated_schema_database() as (engine, _):
+            ftype = float_sql_type(engine)
+            with engine.begin() as connection:
+                connection.execute(text(f"CREATE TABLE attempts (id VARCHAR(36) PRIMARY KEY, owner_hash VARCHAR(64), version_id VARCHAR(36), started_at {ftype}, ends_at {ftype})"))
+                connection.execute(text("INSERT INTO attempts (id, owner_hash) VALUES ('old', 'guest-hash')"))
+            migrate(engine)
+            migrate(engine)
+            with engine.connect() as connection:
+                self.assertEqual(connection.execute(text("SELECT owner_hash, user_id FROM attempts")).one(),
+                                 ("guest-hash", None))

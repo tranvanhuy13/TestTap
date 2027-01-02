@@ -35,8 +35,8 @@ def main():
     args = parser.parse_args()
     url = os.environ.get('TEST_DATABASE_URL', '')
     config = make_url(url)
-    if config.drivername != 'mysql+pymysql' or not re.search(r'(^|_)(test|qa)(_|$)', config.database or ''):
-        parser.error('TEST_DATABASE_URL must be a dedicated MySQL database with test/qa in its name.')
+    if config.drivername not in {'mysql+pymysql', 'postgresql', 'postgresql+psycopg', 'postgres'} or not re.search(r'(^|_)(test|qa)(_|$)', config.database or ''):
+        parser.error('TEST_DATABASE_URL must be a dedicated PostgreSQL or MySQL database with test/qa in its name.')
     for port in (8103, 4173):
         with socket.socket() as probe:
             if probe.connect_ex(('127.0.0.1', port)) == 0:

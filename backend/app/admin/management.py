@@ -80,12 +80,17 @@ def admin_management_router(sessions, clock):
                 func.sum(case((status_expr == "locked", 1), else_=0)),
             ).select_from(User).outerjoin(UserControl, UserControl.user_id == User.id).outerjoin(stats, stats.c.uid == User.id)).one()
             if q.strip():
-                base = base.where(or_(*(column.contains(q.strip(), autoescape=True) for column in (User.name, User.email, User.id))))
+                base = base.where(or_(*(column.icontains(q.strip(), autoescape=True) for column in (User.name, User.email, User.id))))
             if status:
                 base = base.where(status_expr == status)
             total = session.scalar(select(func.count()).select_from(base.subquery()))
-            ordering = User.name.asc() if sort == "name" else stats.c.average.desc() if sort == "score" else case((stats.c.last_attempt > func.coalesce(UserControl.last_login_at, 0), stats.c.last_attempt), else_=func.coalesce(UserControl.last_login_at, 0)).desc()
-            rows = session.execute(base.order_by(ordering, User.id).offset(offset).limit(limit)).all()
+            if sort == "name":
+                order_terms = (User.name.asc(),)
+            elif sort == "score":
+                order_terms = (case((stats.c.average.is_(None), 1), else_=0).asc(), stats.c.average.desc())
+            else:
+                order_terms = (case((stats.c.last_attempt > func.coalesce(UserControl.last_login_at, 0), stats.c.last_attempt), else_=func.coalesce(UserControl.last_login_at, 0)).desc(),)
+            rows = session.execute(base.order_by(*order_terms, User.id).offset(offset).limit(limit)).all()
             return {"items": [member_payload(row) for row in rows], "total": total, "offset": offset, "limit": limit,
                     "summary": dict(zip(("total", "active", "withoutAttempts", "locked"), (int(v or 0) for v in totals)))}
 
@@ -144,7 +149,7 @@ def admin_management_router(sessions, clock):
             summary = session.execute(select(func.count(Attempt.id), func.count(case((Attempt.result.is_not(None), 1))),
                                              func.avg(Attempt.result["score"].as_float())).where(Attempt.user_id.is_not(None))).one()
             if q.strip():
-                base = base.where(or_(*(c.contains(q.strip(), autoescape=True) for c in (User.id, User.name, User.email, Attempt.id, ExamVersion.content["exam"]["title"].as_string()))))
+                base = base.where(or_(*(c.icontains(q.strip(), autoescape=True) for c in (User.id, User.name, User.email, Attempt.id, ExamVersion.content["exam"]["title"].as_string()))))
             if userId:
                 base = base.where(User.id == userId)
             if status == "in_progress":
@@ -152,8 +157,13 @@ def admin_management_router(sessions, clock):
             elif status:
                 base = base.where(Attempt.result.is_not(None), expired if status == "expired" else ~expired)
             total = session.scalar(select(func.count()).select_from(base.subquery()))
-            ordering = User.name.asc() if sort == "name" else Attempt.result["score"].as_float().desc() if sort == "score" else recent_time.desc()
-            rows = session.execute(base.order_by(ordering, Attempt.started_at.desc(), Attempt.id).offset(offset).limit(limit)).all()
+            if sort == "name":
+                order_terms = (User.name.asc(),)
+            elif sort == "score":
+                order_terms = (case((Attempt.result.is_(None), 1), else_=0).asc(), Attempt.result["score"].as_float().desc())
+            else:
+                order_terms = (recent_time.desc(),)
+            rows = session.execute(base.order_by(*order_terms, Attempt.started_at.desc(), Attempt.id).offset(offset).limit(limit)).all()
             return {"items": [attempt_payload(a) for a in rows], "total": total, "offset": offset, "limit": limit,
                     "summary": {"total": summary[0], "completed": summary[1], "averageScore": round(float(summary[2]), 2) if summary[2] is not None else None, "inProgress": summary[0] - summary[1]}}
 

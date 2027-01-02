@@ -215,11 +215,9 @@ class TopicAnalyticsUnitTests(unittest.TestCase):
 
 class TopicAnalyticsApiTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.engine, self.factory = database(
-            os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{self.temp.name}/topic.sqlite"
-        )
-        Base.metadata.create_all(self.engine)
+        from db_test_utils import open_test_database
+        self.engine, self.factory = open_test_database()
+        self.addCleanup(self.engine.dispose)
         self.now = datetime(2026, 12, 18, 5, tzinfo=timezone.utc).timestamp()
         self.app = create_app(self.factory, clock=lambda: self.now, secure_cookie=False)
         self.client = TestClient(self.app)
@@ -245,7 +243,6 @@ class TopicAnalyticsApiTests(unittest.TestCase):
             session.execute(delete(User).where(User.id.in_([self.uid, self.other_uid])))
         self.client.close()
         self.engine.dispose()
-        self.temp.cleanup()
 
     def _publish_exam(self, **kwargs):
         exam_id = kwargs.pop("exam_id", f"topic-test-{uuid4().hex[:8]}")

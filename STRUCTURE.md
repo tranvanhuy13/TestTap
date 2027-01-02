@@ -57,7 +57,7 @@ TestTap/
 │   ├── tsconfig.json
 │   ├── vercel.json
 │   └── vite.config.ts
-├── backend/                      # API Python (FastAPI + SQLAlchemy, hỗ trợ SQLite tạm thời và MySQL 8.0)
+├── backend/                      # API Python (FastAPI + SQLAlchemy, hỗ trợ Neon PostgreSQL và MySQL 8.0)
 │   ├── README.md                 # Hướng dẫn chạy local, contract API, CLI và kiểm thử backend
 │   ├── .env.example              # Biến môi trường mẫu (không chứa secret thật)
 │   ├── app/                      # Mã nguồn ứng dụng tổ chức theo nền tảng + miền nghiệp vụ
@@ -65,11 +65,11 @@ TestTap/
 │   │   ├── main.py               # Entrypoint FastAPI (`backend.app.main:app`), middleware, health, exam/attempt/account routes
 │   │   ├── cli.py                # Entrypoint CLI (`python -m backend.app.cli`: init-db, migrate, worker, hash, publish, publish-dir, withdraw-*, expire, cleanup-guests)
 │   │   ├── core/                 # Nền tảng dùng chung: `assets.py`, `auth.py`, `navigation.py`, `operations.py`, `subjects.py`
-│   │   ├── db/                   # Cơ sở dữ liệu & bảo trì: `database.py`, `migrations.py`, `retention.py`, `sqlite_transfer.py`
+│   │   ├── db/                   # Cơ sở dữ liệu & bảo trì: `database.py`, `migrations.py`, `retention.py`, `postgres_transfer.py`
 │   │   ├── exams/                # Miền đề thi & làm bài: `catalog.py`, `discovery.py`, `importer.py`, `quick_practice.py`, `service.py`
 │   │   ├── learner/              # Miền người học: `feedback.py`, `statistics.py`, `study_rhythm.py`
 │   │   └── admin/                # Miền quản trị: `crawl.py`, `management.py`, `ocr.py`, `analyze_tasks.py`, `templates/admin_crawl.html`
-│   └── tests/                    # Kiểm thử backend trên SQLite fixture và MySQL QA (21 file)
+│   └── tests/                    # Kiểm thử backend trên PostgreSQL 17 và MySQL 8.0 QA
 ├── worker/                       # Pipeline crawl, tải PDF/XLSX, OCR và chuẩn hóa đề sang JSON staging
 │   ├── README.md
 │   ├── __main__.py               # CLI worker
@@ -100,14 +100,14 @@ TestTap/
 │   ├── Caddyfile
 │   ├── .env.app.example
 │   ├── .env.db.example
-│   └── vps/                      # Triển khai blue-green, bootstrap edge, offline SQLite migrate, smoke gateway và tests
+│   └── vps/                      # Triển khai blue-green, bootstrap edge, Neon PostgreSQL migrate, smoke gateway và tests
 ├── infra/                        # Hạ tầng khai báo (GitHub & OCI Terraform lịch sử)
 │   ├── github/                   # Tài liệu/cấu hình bảo vệ nhánh GitHub
 │   └── oracle/                   # Terraform tách bootstrap/prod, module OCI, killswitch và tests
 ├── scripts/                      # Công cụ nghiệm thu E2E/browser, chạy OAuth local, cập nhật DOCX và publish PR Artifact
 ├── docs/
 │   ├── product/                  # Luồng màn hình, tiêu chí nghiệm thu
-│   ├── engineering/              # Thiết kế kỹ thuật, runbook triển khai, SQLite, bảo mật, bàn giao PR và `evidence/`
+│   ├── engineering/              # Thiết kế kỹ thuật, runbook triển khai, Neon PostgreSQL, bảo mật, bàn giao PR và `evidence/`
 │   ├── design/                   # Tài liệu thiết kế `TestTap-Thiet-ke-he-thong.docx`, đặc tả UI (`account-statistics/`, `admin-crawl/`, `admin-members/`, `exam-discovery/`, `exam-feedback/`, `quick-practice.md`)
 │   ├── data/                     # Danh mục nguồn, quy trình nhập đề và admin crawl
 │   └── reports/                  # Báo cáo chất lượng và kiểm tra định kỳ

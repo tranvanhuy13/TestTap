@@ -1,6 +1,6 @@
 import os
 
-from sqlalchemy import JSON, BigInteger, CheckConstraint, Float, ForeignKey, Index, Integer, LargeBinary, String, UniqueConstraint, create_engine, event
+from sqlalchemy import JSON, BigInteger, CheckConstraint, Float, ForeignKey, Index, Integer, LargeBinary, String, UniqueConstraint, create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
@@ -236,28 +236,55 @@ class QuestionReport(Base):
     created_at: Mapped[float] = mapped_column(Float(53), index=True)
 
 
-def database(url=None):
-    url = url or os.environ.get("DATABASE_URL")
-    if not url:
-        raise RuntimeError("Cần cấu hình DATABASE_URL; xem backend/README.md.")
-    driver = make_url(url).drivername
-    if driver not in {"mysql+pymysql", "sqlite", "sqlite+pysqlite"}:
-        raise RuntimeError("DATABASE_URL phải dùng MySQL/PyMySQL hoặc SQLite.")
-    options = {"connect_args": {"timeout": 30, "check_same_thread": False}} if driver.startswith("sqlite") else {}
-    engine = create_engine(url, pool_pre_ping=True, hide_parameters=True, **options)
-    if engine.dialect.name == "sqlite":
-        @event.listens_for(engine, "connect")
-        def configure_sqlite(connection, _):
-            connection.isolation_level = None
-            cursor = connection.cursor()
-            cursor.execute("PRAGMA foreign_keys=ON")
-            cursor.execute("PRAGMA busy_timeout=30000")
-            cursor.close()
+SUPPORTED_POSTGRES_DRIVERS = {"postgresql", "postgresql+psycopg", "postgres"}
+SUPPORTED_MYSQL_DRIVERS = {"mysql+pymysql"}
 
-        @event.listens_for(engine, "begin")
-        def begin_sqlite(connection):
-            # SQLite ignores SELECT FOR UPDATE. Acquire the writer reservation before
-            # reading so concurrent answer saves, submissions and OAuth consumption
-            # cannot act on stale state. This deliberately serializes transactions.
-            connection.exec_driver_sql("BEGIN IMMEDIATE")
+
+def normalize_database_url(url: str) -> str:
+    """Validate and normalize Neon/PostgreSQL or MySQL application URLs."""
+    cleaned = (url or "").strip()
+    if not cleaned:
+        raise RuntimeError("Cần cấu hình DATABASE_URL; xem backend/README.md.")
+    parsed = make_url(cleaned)
+    driver = parsed.drivername
+    if driver in SUPPORTED_POSTGRES_DRIVERS:
+        if driver != "postgresql+psycopg":
+            return parsed.set(drivername="postgresql+psycopg").render_as_string(hide_password=False)
+        return cleaned
+    if driver in SUPPORTED_MYSQL_DRIVERS:
+        return cleaned
+    raise RuntimeError("DATABASE_URL phải dùng PostgreSQL (Neon) hoặc MySQL/PyMySQL.")
+
+
+def is_postgres_url(url: str | None) -> bool:
+    if not url or not url.strip():
+        return False
+    try:
+        return make_url(url.strip()).drivername in SUPPORTED_POSTGRES_DRIVERS
+    except Exception:
+        return False
+
+
+def is_neon_pooled_url(url: str) -> bool:
+    host = (make_url(url).host or "").lower()
+    return "-pooler." in host
+
+
+def database(url=None):
+    raw_url = url if url is not None else os.environ.get("DATABASE_URL")
+    normalized = normalize_database_url(raw_url or "")
+    parsed = make_url(normalized)
+    options: dict = {}
+    if parsed.drivername == "postgresql+psycopg":
+        connect_args: dict = {"connect_timeout": 15}
+        if is_neon_pooled_url(normalized):
+            # Neon PgBouncer transaction pooling does not support session-level prepared statements.
+            connect_args["prepare_threshold"] = None
+        options = {
+            "connect_args": connect_args,
+            "pool_size": 5,
+            "max_overflow": 5,
+            "pool_recycle": 300,
+        }
+    engine = create_engine(normalized, pool_pre_ping=True, hide_parameters=True, **options)
     return engine, sessionmaker(engine, expire_on_commit=False)

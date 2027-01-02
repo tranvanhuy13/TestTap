@@ -17,11 +17,10 @@ WITHDRAWN_FILE = REPO / "contracts/exams/withdrawn.json"
 
 class WithdrawnExamsCatalogTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.engine, self.factory = database(f"sqlite:///{self.temp.name}/catalog.sqlite")
+        from db_test_utils import open_test_database, test_database_url
+        self.db_url = test_database_url()
+        self.engine, self.factory = open_test_database(clean=True)
         self.addCleanup(self.engine.dispose)
-        Base.metadata.create_all(self.engine)
         self.app = create_app(self.factory, clock=lambda: 1000.0, secure_cookie=False)
         self.client = TestClient(self.app)
         self.addCleanup(self.client.close)
@@ -38,7 +37,7 @@ class WithdrawnExamsCatalogTests(unittest.TestCase):
             ],
         )
         # Running withdraw-list via CLI on an empty DB must succeed and skip absent IDs cleanly.
-        env = {**os.environ, "DATABASE_URL": f"sqlite:///{self.temp.name}/catalog.sqlite"}
+        env = {**os.environ, "DATABASE_URL": self.db_url}
         proc = subprocess.run(
             [sys.executable, "-m", "backend.app.cli", "withdraw-list", str(WITHDRAWN_FILE)],
             capture_output=True, text=True, env=env, cwd=str(REPO), check=True,

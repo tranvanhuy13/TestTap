@@ -32,13 +32,12 @@ def main():
     output = ROOT / 'artifacts/quick-practice'
     output.mkdir(parents=True, exist_ok=True)
     temporary = tempfile.TemporaryDirectory(prefix='testtap-quick-qa-')
-    url = os.environ.get('TEST_DATABASE_URL')
-    if url:
-        config = make_url(url)
-        if config.drivername != 'mysql+pymysql' or not re.search(r'(^|_)(test|qa)(_|$)', config.database or ''):
-            raise ValueError('TEST_DATABASE_URL must name a dedicated MySQL test/qa database.')
-    else:
-        url = f'sqlite:///{Path(temporary.name) / "quick-qa.sqlite"}'
+    url = os.environ.get('TEST_DATABASE_URL', '').strip()
+    if not url:
+        raise ValueError('TEST_DATABASE_URL is required and must name a dedicated PostgreSQL or MySQL test/qa database.')
+    config = make_url(url)
+    if config.drivername not in {'mysql+pymysql', 'postgresql', 'postgresql+psycopg', 'postgres'} or not re.search(r'(^|_)(test|qa)(_|$)', config.database or ''):
+        raise ValueError('TEST_DATABASE_URL must name a dedicated PostgreSQL or MySQL test/qa database.')
     engine, factory = database(url)
     migrate(engine)
     exam_id = 'qa-quick-' + uuid4().hex
@@ -181,7 +180,7 @@ def main():
         passed.append('shuffled-answer-grading-review-and-idempotent-submit')
         errors = call('errors').get('errors', [])
         assert not errors, 'Browser JavaScript errors found.'
-        summary = {'passed': passed, 'database': 'dedicated MySQL QA' if url.startswith('mysql') else 'isolated temporary SQLite QA',
+        summary = {'passed': passed, 'database': f'dedicated {engine.dialect.name} QA',
                    'base_revision': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
                    'working_tree_dirty': bool(subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT, text=True).strip()),
                    'fixture': '40 original synthetic independent questions; 50 minutes; guest only',

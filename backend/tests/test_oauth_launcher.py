@@ -75,14 +75,19 @@ class OAuthLauncherTests(unittest.TestCase):
 
     def test_requires_supported_database_configuration(self):
         self.write_client()
-        for value in ("", "postgresql://synthetic/unsupported"):
+        for value in ("", "sqlite:///test.sqlite", "sqlite+pysqlite:///test.sqlite", "oracle://synthetic/unsupported"):
             with patch.dict(os.environ, DATABASE_URL=value):
                 self.assertEqual(self.invoke()[0], 2)
 
-    def test_accepts_explicit_sqlite_configuration(self):
+    def test_accepts_explicit_postgres_neon_configuration(self):
         self.write_client()
-        with patch.dict(os.environ, DATABASE_URL='sqlite:///test.sqlite'):
-            self.assertEqual(self.invoke()[0], 0)
+        for value in (
+            "postgresql://user:pw@ep-test-pooler.ap-southeast-1.aws.neon.tech/testtap?sslmode=require",
+            "postgresql+psycopg://user:pw@127.0.0.1:5432/testtap",
+            "postgres://user:pw@ep-test.ap-southeast-1.aws.neon.tech/testtap?sslmode=require",
+        ):
+            with patch.dict(os.environ, DATABASE_URL=value):
+                self.assertEqual(self.invoke()[0], 0)
 
     def test_launch_passes_secrets_only_in_child_environment(self):
         self.write_client()

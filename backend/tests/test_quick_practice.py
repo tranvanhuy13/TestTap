@@ -116,10 +116,8 @@ class SelectionTests(unittest.TestCase):
 
 class QuickPracticeApiTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.engine, self.factory = database(os.environ.get("TEST_DATABASE_URL") or
-                                             f"sqlite:///{self.temp.name}/practice.sqlite")
-        Base.metadata.create_all(self.engine)
+        from db_test_utils import open_test_database
+        self.engine, self.factory = open_test_database()
         self.package = package_fixture()
         self.version_id = publish(self.factory, self.package)
         self.now = 1000.0
@@ -132,7 +130,6 @@ class QuickPracticeApiTests(unittest.TestCase):
             session.execute(delete(Attempt).where(Attempt.version_id == self.version_id))
             session.execute(delete(ExamVersion).where(ExamVersion.exam_id == self.package["exam"]["id"]))
         self.engine.dispose()
-        self.temp.cleanup()
 
     def start(self, **options):
         return self.client.post("/api/attempts", json={"examId": self.package["exam"]["id"], **options})
@@ -268,23 +265,20 @@ class QuickPracticeApiTests(unittest.TestCase):
 
 class QuickPracticeMigrationTests(unittest.TestCase):
     def test_additive_upgrade_is_repeatable_and_preserves_legacy_row(self):
-        with tempfile.TemporaryDirectory() as directory:
-            engine, factory = database(f"sqlite:///{directory}/legacy.sqlite")
-            try:
-                migrate(engine)
-                package = package_fixture()
-                version_id = publish(factory, package)
-                with factory.begin() as session:
-                    session.add(Attempt(id="legacy", owner_hash="a" * 64, version_id=version_id,
-                                        started_at=1000, ends_at=4000, answers={"q1": "B"}))
-                with engine.begin() as connection:
-                    connection.execute(text("ALTER TABLE attempts DROP COLUMN configuration"))
-                migrate(engine)
-                migrate(engine)
-                self.assertIn("configuration", {column["name"] for column in inspect(engine).get_columns("attempts")})
-                with factory() as session:
-                    legacy = session.get(Attempt, "legacy")
-                    self.assertIsNone(legacy.configuration)
-                    self.assertEqual(legacy.answers, {"q1": "B"})
-            finally:
-                engine.dispose()
+        from db_test_utils import isolated_schema_database
+        with isolated_schema_database() as (engine, factory):
+            migrate(engine)
+            package = package_fixture()
+            version_id = publish(factory, package)
+            with factory.begin() as session:
+                session.add(Attempt(id="legacy", owner_hash="a" * 64, version_id=version_id,
+                                    started_at=1000, ends_at=4000, answers={"q1": "B"}))
+            with engine.begin() as connection:
+                connection.execute(text("ALTER TABLE attempts DROP COLUMN configuration"))
+            migrate(engine)
+            migrate(engine)
+            self.assertIn("configuration", {column["name"] for column in inspect(engine).get_columns("attempts")})
+            with factory() as session:
+                legacy = session.get(Attempt, "legacy")
+                self.assertIsNone(legacy.configuration)
+                self.assertEqual(legacy.answers, {"q1": "B"})

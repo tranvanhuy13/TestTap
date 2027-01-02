@@ -20,7 +20,7 @@ class Response(io.BytesIO):
 
 
 class GatewayTests(unittest.TestCase):
-    def test_ready_sqlite_contract(self):
+    def test_ready_database_contract(self):
         responses = [Response(404), Response(200, b'{"status":"alive"}'),
                      Response(200, b'{"status":"ready"}'), Response(200, b'[]'),
                      Response(404), Response(401), Response(401), Response(404)]
