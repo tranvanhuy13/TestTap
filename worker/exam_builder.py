@@ -777,11 +777,6 @@ def build_exam_package(
     if ocr_suspects:
         suspect_nums = [item["number"] for item in ocr_suspects]
         warnings.append(
-            f"Cần rà soát lại {len(suspect_nums)} câu ({suspect_nums[:10]}) có dấu hiệu lỗi ký tự/công thức hoặc thiếu phương án."
-        )
-    if ocr_suspects:
-        suspect_nums = [item["number"] for item in ocr_suspects]
-        warnings.append(
             f"Nghi lỗi nhận dạng OCR ở {len(suspect_nums)} câu ({suspect_nums[:10]}): "
             "chữ, công thức toán học hoặc hình vẽ bị OCR đọc sai từ ảnh (không phải lỗi trình bày giao diện). "
             "Hãy đối chiếu đề gốc để sửa tay, tải file .docx/PDF có sẵn chữ, hoặc bật Gemini Vision AI."
