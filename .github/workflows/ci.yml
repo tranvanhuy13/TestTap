@@ -103,14 +103,20 @@ jobs:
           PYTHONPATH: ..
         run: uv run --locked python -m unittest discover -s tests -v
       - name: Install local OCR engine for real integration tests
-        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-vie fonts-dejavu-core
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update -qq -o Acquire::Retries=3 -o Acquire::http::Timeout=30
+          sudo apt-get install -y --no-install-recommends \
+            -o Acquire::Retries=3 -o Acquire::http::Timeout=30 \
+            tesseract-ocr tesseract-ocr-vie fonts-dejavu-core
       - name: Worker PDF and crawler tests
         run: |
           uv run --locked python -m unittest discover -s worker/tests -v
   mysql:
     name: MySQL integration and acceptance
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     services:
       mysql:
         image: mysql:8.0.46
@@ -137,7 +143,13 @@ jobs:
       - name: Sync locked Python dependencies
         run: uv sync --locked
       - name: Install local OCR engine for real integration tests
-        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-vie fonts-dejavu-core
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update -qq -o Acquire::Retries=3 -o Acquire::http::Timeout=30
+          sudo apt-get install -y --no-install-recommends \
+            -o Acquire::Retries=3 -o Acquire::http::Timeout=30 \
+            tesseract-ocr tesseract-ocr-vie fonts-dejavu-core
       - name: Coverage on MySQL and worker
         env:
           PYTHONPATH: backend:.
@@ -157,7 +169,8 @@ jobs:
         run: |
           npm ci
           npm run build
-          npx agent-browser install --with-deps
+          # ubuntu-24.04 already includes Chromium runtime libs; skipping --with-deps avoids stalling on 61 MB fonts-noto-cjk from Ubuntu mirrors.
+          npx agent-browser install
       - name: Guest E2E against real MySQL
         env:
           TEST_DATABASE_URL: mysql+pymysql://testtap:isolated-test-password@127.0.0.1:3306/testtap_test
