@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { AlertCircle, CheckCircle2, Mail, Star } from 'lucide-react'
 import { api } from '../lib/api'
 import {
@@ -12,6 +12,7 @@ import {
   type CriteriaComments,
 } from '../lib/feedback'
 import type { FeedbackPrompt } from '../types'
+import '../features/question-report/question-report.css'
 
 function safeStorage() {
   try {
@@ -37,6 +38,7 @@ export function FeedbackPromptCard({ attemptId, prompt: initialPrompt, accountOw
   const [phase, setPhase] = useState<'idle' | 'submitting' | 'submitted'>('idle')
   const [error, setError] = useState<string | null>(null)
   const [dismissing, setDismissing] = useState(false)
+  const starRefs = useRef<Array<HTMLButtonElement | null>>([])
 
   useEffect(() => {
     if (initialPrompt !== undefined || hidden) return
@@ -51,43 +53,39 @@ export function FeedbackPromptCard({ attemptId, prompt: initialPrompt, accountOw
     return () => controller.abort()
   }, [attemptId, initialPrompt, hidden])
 
-  const isOpen = Boolean(prompt?.eligible) && !hidden
+  const isVisible = Boolean(prompt?.eligible) && !hidden
 
-  useEffect(() => {
-    if (!isOpen || typeof document === 'undefined') return
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = previousOverflow
-    }
-  }, [isOpen])
-
-  if (!isOpen) return null
+  if (!isVisible) return null
 
   const promptVersion = prompt?.promptVersion || 'v2'
+  const isExpanded = rating > 0
+  const isLowRating = rating > 0 && rating <= 3
   const emailValid = isValidOptionalEmail(email)
   const canSubmit = rating >= 1 && emailValid && phase !== 'submitting' && !dismissing
   const previewStar = hoveredStar || rating
 
-  function selectStar(value: number) {
+  function selectStar(value: number, moveFocus = false) {
     if (phase === 'submitting') return
     setRating(value)
     setError(null)
+    if (moveFocus) {
+      starRefs.current[value - 1]?.focus()
+    }
   }
 
   function onStarKeyDown(event: KeyboardEvent<HTMLButtonElement>, value: number) {
     if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
       event.preventDefault()
-      selectStar(Math.min(5, value + 1))
+      selectStar(Math.min(5, value + 1), true)
     } else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
       event.preventDefault()
-      selectStar(Math.max(1, value - 1))
+      selectStar(Math.max(1, value - 1), true)
     } else if (event.key === 'Home') {
       event.preventDefault()
-      selectStar(1)
+      selectStar(1, true)
     } else if (event.key === 'End') {
       event.preventDefault()
-      selectStar(5)
+      selectStar(5, true)
     }
   }
 
@@ -105,7 +103,7 @@ export function FeedbackPromptCard({ attemptId, prompt: initialPrompt, accountOw
         })
       }
     } catch {
-      // Even if network fails, close modal so it never blocks reviewing answers.
+      // Even if network fails, hide card so it never blocks reviewing answers.
     } finally {
       setDismissing(false)
       setHidden(true)
@@ -142,139 +140,181 @@ export function FeedbackPromptCard({ attemptId, prompt: initialPrompt, accountOw
     }
   }
 
-  return (
-    <div className="feedback-modal-backdrop" role="presentation">
-      <div
-        className={`feedback-modal${phase === 'submitted' ? ' is-submitted' : ''}`}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="feedback-modal-title"
+  if (phase === 'submitted') {
+    return (
+      <section
+        className="feedback-card feedback-card-submitted is-submitted"
+        aria-labelledby="feedback-card-title"
+        aria-live="polite"
       >
-        {phase === 'submitted' ? (
-          <div className="feedback-modal-submitted" aria-live="polite">
-            <div className="feedback-submitted-icon-wrap" aria-hidden="true">
-              <CheckCircle2 size={32} />
-            </div>
-            <h2 id="feedback-modal-title">Cảm ơn bạn đã đánh giá!</h2>
+        <div className="feedback-submitted-body">
+          <div className="feedback-submitted-badge-icon" aria-hidden="true">
+            <CheckCircle2 size={22} />
+          </div>
+          <div>
+            <h2 id="feedback-card-title">Cảm ơn bạn đã đánh giá!</h2>
             <p className="muted">
-              Phản hồi của bạn đã được gửi tới đội ngũ quản trị TestTap để cải thiện đề thi và trải nghiệm làm bài.
+              Phản hồi của bạn đã được gửi tới đội ngũ TestTap để cải thiện đề thi và trải nghiệm làm bài.
             </p>
-            <button type="button" className="button button-primary" onClick={() => setHidden(true)}>
-              Xem kết quả bài làm
+          </div>
+        </div>
+        <button
+          type="button"
+          className="button button-secondary feedback-card-dismiss"
+          onClick={() => setHidden(true)}
+        >
+          Ẩn thông báo
+        </button>
+      </section>
+    )
+  }
+
+  const cardClass = [
+    'feedback-card',
+    isExpanded ? 'is-expanded' : 'is-initial',
+    isLowRating ? 'is-low-rating' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+  return (
+    <section className={cardClass} aria-labelledby="feedback-card-title">
+      <div className="feedback-card-top">
+        <div className="feedback-card-copy">
+          <p className="eyebrow">ĐÁNH GIÁ NHANH SAU KHI LÀM BÀI</p>
+          <h2 id="feedback-card-title">Trải nghiệm bài thi vừa rồi của bạn thế nào?</h2>
+          <p className="muted">
+            {isExpanded
+              ? 'Bạn có thể góp ý thêm theo từng tiêu chí bên dưới hoặc bấm Xác nhận để gửi ngay.'
+              : 'Chọn từ 1 đến 5 sao — không làm gián đoạn việc xem điểm và lời giải.'}
+          </p>
+        </div>
+
+        <div className="feedback-card-controls">
+          <div
+            className="feedback-stars"
+            role="radiogroup"
+            aria-label="Đánh giá chung từ 1 đến 5 sao"
+            onMouseLeave={() => setHoveredStar(0)}
+          >
+            {[1, 2, 3, 4, 5].map(value => {
+              const active = value <= previewStar
+              const tabStop = rating === 0 ? value === 1 : rating === value
+              return (
+                <button
+                  key={value}
+                  ref={node => {
+                    starRefs.current[value - 1] = node
+                  }}
+                  type="button"
+                  role="radio"
+                  tabIndex={tabStop ? 0 : -1}
+                  aria-checked={rating === value}
+                  aria-label={`${value} sao — ${STAR_LABELS[value]}`}
+                  disabled={phase === 'submitting'}
+                  className={`feedback-star${active ? ' is-active' : ''}`}
+                  onMouseEnter={() => setHoveredStar(value)}
+                  onClick={() => selectStar(value)}
+                  onKeyDown={event => onStarKeyDown(event, value)}
+                >
+                  <Star size={20} fill={active ? 'currentColor' : 'none'} aria-hidden="true" />
+                </button>
+              )
+            })}
+          </div>
+
+          {isExpanded ? (
+            <span className="feedback-card-caption">
+              {rating}/5 sao · {STAR_LABELS[rating]}
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="button button-ghost feedback-card-dismiss"
+              disabled={dismissing || phase === 'submitting'}
+              onClick={handleDismiss}
+            >
+              {dismissing ? 'Đang đóng…' : 'Để lần sau'}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {isExpanded ? (
+        <div className="feedback-card-details">
+          {error ? (
+            <div className="feedback-error" role="alert">
+              <AlertCircle size={18} aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          ) : null}
+
+          <div className="feedback-criteria-comments">
+            {FEEDBACK_CRITERIA.map(criterion => (
+              <div key={criterion.id} className="feedback-criterion-field">
+                <label htmlFor={`feedback-criterion-${criterion.id}-${attemptId}`}>
+                  {criterion.label}
+                </label>
+                <input
+                  id={`feedback-criterion-${criterion.id}-${attemptId}`}
+                  type="text"
+                  maxLength={FEEDBACK_MAX_COMMENT}
+                  disabled={phase === 'submitting'}
+                  value={criteriaComments[criterion.id] ?? ''}
+                  onChange={event =>
+                    setCriteriaComments(prev => ({ ...prev, [criterion.id]: event.target.value }))
+                  }
+                  placeholder={criterion.placeholder}
+                />
+              </div>
+            ))}
+          </div>
+
+          <div className="feedback-email-field">
+            <label htmlFor={`feedback-email-${attemptId}`}>
+              <Mail size={15} aria-hidden="true" />
+              <span>
+                Email liên hệ <span className="feedback-optional-tag">(không bắt buộc)</span>
+              </span>
+            </label>
+            <input
+              id={`feedback-email-${attemptId}`}
+              type="email"
+              autoComplete="email"
+              disabled={phase === 'submitting'}
+              value={email}
+              onChange={event => {
+                setEmail(event.target.value)
+                if (error) setError(null)
+              }}
+              placeholder="email@example.com — để nhận phản hồi nếu cần"
+              aria-invalid={!emailValid}
+            />
+            {!emailValid ? (
+              <p className="feedback-field-error">Địa chỉ email chưa đúng định dạng.</p>
+            ) : null}
+          </div>
+
+          <div className="feedback-card-actions">
+            <button
+              type="button"
+              className="button button-secondary"
+              disabled={dismissing || phase === 'submitting'}
+              onClick={handleDismiss}
+            >
+              {dismissing ? 'Đang đóng…' : 'Để lần sau'}
+            </button>
+            <button
+              type="button"
+              className="button button-primary"
+              disabled={!canSubmit}
+              onClick={handleSubmit}
+            >
+              {phase === 'submitting' ? 'Đang gửi…' : 'Xác nhận'}
             </button>
           </div>
-        ) : (
-          <>
-            <div className="feedback-modal-header">
-              <p className="eyebrow">ĐÁNH GIÁ NHANH SAU KHI LÀM BÀI</p>
-              <h2 id="feedback-modal-title">Trải nghiệm bài thi vừa rồi của bạn thế nào?</h2>
-              <p className="muted">Chọn từ 1 đến 5 sao và góp ý thêm theo từng tiêu chí nếu muốn.</p>
-            </div>
-
-            {error ? (
-              <div className="feedback-error" role="alert">
-                <AlertCircle size={18} aria-hidden="true" />
-                <span>{error}</span>
-              </div>
-            ) : null}
-
-            <div className="feedback-overall-rating">
-              <div
-                className="feedback-stars feedback-stars-lg"
-                role="radiogroup"
-                aria-label="Đánh giá chung từ 1 đến 5 sao"
-                onMouseLeave={() => setHoveredStar(0)}
-              >
-                {[1, 2, 3, 4, 5].map(value => {
-                  const active = value <= previewStar
-                  return (
-                    <button
-                      key={value}
-                      type="button"
-                      role="radio"
-                      aria-checked={rating === value}
-                      aria-label={`${value} sao — ${STAR_LABELS[value]}`}
-                      disabled={phase === 'submitting'}
-                      className={`feedback-star feedback-star-lg${active ? ' is-active' : ''}`}
-                      onMouseEnter={() => setHoveredStar(value)}
-                      onClick={() => selectStar(value)}
-                      onKeyDown={event => onStarKeyDown(event, value)}
-                    >
-                      <Star size={24} fill={active ? 'currentColor' : 'none'} aria-hidden="true" />
-                    </button>
-                  )
-                })}
-              </div>
-              <span className="feedback-overall-caption">
-                {rating > 0 ? `${rating}/5 sao · ${STAR_LABELS[rating]}` : 'Chọn số sao để đánh giá'}
-              </span>
-            </div>
-
-            <div className="feedback-criteria-comments">
-              {FEEDBACK_CRITERIA.map(criterion => (
-                <div key={criterion.id} className="feedback-criterion-field">
-                  <label htmlFor={`feedback-criterion-${criterion.id}-${attemptId}`}>
-                    {criterion.label}
-                  </label>
-                  <input
-                    id={`feedback-criterion-${criterion.id}-${attemptId}`}
-                    type="text"
-                    maxLength={FEEDBACK_MAX_COMMENT}
-                    disabled={phase === 'submitting'}
-                    value={criteriaComments[criterion.id] ?? ''}
-                    onChange={event =>
-                      setCriteriaComments(prev => ({ ...prev, [criterion.id]: event.target.value }))
-                    }
-                    placeholder={criterion.placeholder}
-                  />
-                </div>
-              ))}
-            </div>
-
-            <div className="feedback-email-field">
-              <label htmlFor={`feedback-email-${attemptId}`}>
-                <Mail size={15} aria-hidden="true" />
-                <span>Email liên hệ <span className="feedback-optional-tag">(không bắt buộc)</span></span>
-              </label>
-              <input
-                id={`feedback-email-${attemptId}`}
-                type="email"
-                autoComplete="email"
-                disabled={phase === 'submitting'}
-                value={email}
-                onChange={event => {
-                  setEmail(event.target.value)
-                  if (error) setError(null)
-                }}
-                placeholder="email@example.com — để nhận phản hồi nếu cần"
-                aria-invalid={!emailValid}
-              />
-              {!emailValid ? (
-                <p className="feedback-field-error">Địa chỉ email chưa đúng định dạng.</p>
-              ) : null}
-            </div>
-
-            <div className="feedback-modal-footer">
-              <button
-                type="button"
-                className="button button-secondary"
-                disabled={dismissing || phase === 'submitting'}
-                onClick={handleDismiss}
-              >
-                {dismissing ? 'Đang đóng…' : 'Để lần sau'}
-              </button>
-              <button
-                type="button"
-                className="button button-primary"
-                disabled={!canSubmit}
-                onClick={handleSubmit}
-              >
-                {phase === 'submitting' ? 'Đang gửi…' : 'Xác nhận'}
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+        </div>
+      ) : null}
+    </section>
   )
 }

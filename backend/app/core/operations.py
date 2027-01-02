@@ -7,7 +7,7 @@ import time
 
 class RequestLimiter:
     def __init__(self, *, limits=None, window_seconds=60, max_keys=10_000, clock=time.monotonic):
-        self.limits = limits or {'attempts': 20, 'oauth': 10, 'admin': 60, 'feedback': 20}
+        self.limits = limits or {'attempts': 20, 'oauth': 10, 'admin': 60, 'feedback': 20, 'question_reports': 20}
         if window_seconds <= 0 or max_keys <= 0 or any(v <= 0 for v in self.limits.values()):
             raise ValueError('Rate limits must be positive.')
         self.window = window_seconds
@@ -25,6 +25,8 @@ class RequestLimiter:
             group = 'admin'
         elif method == 'POST' and path in {'/api/feedback', '/api/feedback/dismiss'}:
             group = 'feedback'
+        elif method == 'POST' and path == '/api/question-reports':
+            group = 'question_reports'
         else:
             # Saving/submitting an existing attempt is never throttled by this gate.
             return 0

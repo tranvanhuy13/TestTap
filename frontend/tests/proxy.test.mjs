@@ -135,3 +135,13 @@ test('multi-subject metadata and content-addressed asset routes are allowlisted 
     else process.env.TESTTAP_API_ORIGIN = oldOrigin
   }
 })
+
+test('question-reports API allows only /question-reports and admin/question-reports', () => {
+  assert.equal(backendUrl('https://api.example.com', 'question-reports').pathname, '/api/question-reports')
+  assert.equal(backendUrl('https://api.example.com', 'admin/question-reports', { status: 'open' }).href,
+    'https://api.example.com/api/admin/question-reports?status=open')
+  assert.equal(backendUrl('https://api.example.com', 'admin/question-reports/rep-123').pathname, '/api/admin/question-reports/rep-123')
+  for (const bad of ['question-reports/extra', 'admin/question-reports/rep-123/extra', 'question-reports/../admin']) {
+    assert.throws(() => backendUrl('https://api.example.com', bad))
+  }
+})
