@@ -55,6 +55,23 @@ class LayoutOcrPreprocessingTests(unittest.TestCase):
         self.assertGreater(int(cleaned[31, 180].mean()), 240)
         self.assertGreater(int(cleaned[65, 263].mean()), 240)
 
+    def test_remove_colored_annotations_preserves_warm_yellow_lit_paper_and_text(self):
+        # Simulate exam paper photographed under warm indoor yellow lighting (high yellow tint across whole page).
+        img = Image.new("RGB", (320, 140), (225, 205, 145))
+        draw = ImageDraw.Draw(img)
+        draw.rectangle((40, 50, 180, 64), fill=(55, 50, 38))
+        # Vivid blue ballpoint circle on top of warm-tinted paper should still be erased cleanly.
+        draw.ellipse((210, 30, 270, 90), outline=(25, 70, 235), width=4)
+
+        rgb = np.asarray(img, dtype=np.uint8)
+        cleaned = remove_colored_annotations(rgb)
+        erased_pct = 100.0 * float(np.mean(np.any(cleaned != rgb, axis=2)))
+        self.assertLess(erased_pct, 8.0)
+        # Printed dark text on warm paper stays intact.
+        self.assertLess(int(cleaned[56, 100].mean()), 80)
+        # Vivid blue pen circle is erased.
+        self.assertGreater(int(cleaned[31, 240].mean()), 230)
+
     def test_deskew_detects_tilted_text_lines_and_leaves_straight_pages_unchanged(self):
         straight = np.full((420, 600), 255, dtype=np.uint8)
         for y in range(60, 360, 36):
@@ -412,6 +429,81 @@ class PipelineDiagnosticsAndLocalCliTests(unittest.TestCase):
             self.assertEqual(rc, 0)
             loaded = json.loads(out_json.read_text(encoding="utf-8"))
             self.assertEqual(len(loaded["questions"]), 2)
+
+
+class Pix2TextRichOcrBridgeTests(unittest.TestCase):
+    def test_convert_pix2text_markdown_to_katex_unwraps_options_and_strips_figures(self):
+        from worker.rich_ocr_bridge import convert_pix2text_markdown_to_katex
+
+        raw = (
+            "![](figures/1-4-FIGURE.jpg)\n"
+            "Cẳu 7: Trong không gian Oxyz, cho mặt cầu $(S): x^{2}+y^{2}+z^{2}-2x+4y-2z-3=0.$\n"
+            "$$\n\\begin{array}{l} \\mathbf{A}. (1;-2;1). \\\\ \\mathbf{C}. (-2;4;-2). \\end{array}\n$$\n"
+            "$$\\mathbf{B}. (2;-4;2).$$ $$\\mathbb{D}. (-1;2;-1).$$\n"
+            "Câu ll: Tập xác định của $y = (x-1)^{\\frac{3}{2}}$ với $z = 2 0 2 4 - 2 i$\n"
+        )
+        cleaned = convert_pix2text_markdown_to_katex(raw)
+        self.assertNotIn("FIGURE.jpg", cleaned)
+        self.assertIn("Câu 7:", cleaned)
+        self.assertIn("Câu 11:", cleaned)
+        self.assertIn(r"\((S): x^{2}+y^{2}+z^{2}-2x+4y-2z-3=0.\)", cleaned)
+        self.assertIn(r"A. \((1;-2;1).\)", cleaned)
+        self.assertIn(r"B. \((2;-4;2).\)", cleaned)
+        self.assertIn(r"C. \((-2;4;-2).\)", cleaned)
+        self.assertIn(r"D. \((-1;2;-1).\)", cleaned)
+        self.assertIn(r"\(z = 2024 - 2i\)", cleaned)
+
+    def test_pix2text_runner_sorts_elements_strictly_by_reading_order_and_drops_figures(self):
+        from types import SimpleNamespace
+        from worker.pix2text_runner import _elements_to_reading_order_text
+
+        elements = [
+            SimpleNamespace(type="FIGURE", text="graph noise", box=[900, 300, 1100, 500]),
+            SimpleNamespace(type="TEXT", text="nón có diện tích đáy $B=8$", box=[240, 620, 900, 660]),
+            SimpleNamespace(type="TEXT", text="Câu 1: Cho số phức $z=1+2i$", box=[50, 100, 800, 140]),
+            SimpleNamespace(type="TEXT", text="Câu 6: Cho khối", box=[50, 622, 230, 658]),
+            SimpleNamespace(type="ABANDON", text="Trang 1/5", box=[50, 1600, 400, 1640]),
+        ]
+        ordered = _elements_to_reading_order_text(elements)
+        lines = ordered.splitlines()
+        self.assertEqual(len(lines), 2)
+        self.assertIn("Câu 1:", lines[0])
+        self.assertEqual(lines[1], "Câu 6: Cho khối nón có diện tích đáy $B=8$")
+        self.assertNotIn("graph noise", ordered)
+        self.assertNotIn("Trang 1/5", ordered)
+
+    def test_exam_builder_prefers_pix2text_when_available_and_falls_back_to_tesseract_on_error(self):
+        buf = io.BytesIO()
+        Image.new("RGB", (400, 500), (255, 255, 255)).save(buf, format="PNG")
+        png_bytes = buf.getvalue()
+
+        p2t_text = (
+            "Mã đề: 102\n"
+            r"Câu 10: Trong không gian Oxyz, cho đường thẳng \(d: \frac{x-2}{-1}=\frac{y-5}{2}=\frac{z+1}{3}\)." + "\n"
+            "A. Điểm N(2;5;-1). B. Điểm P(-2;-5;1). C. Điểm M(-1;2;3). D. Điểm Q(1;3;2).\n"
+        )
+        with patch.dict(os.environ, {"GEMINI_API_KEY": ""}, clear=False):
+            with patch("worker.exam_builder.is_rich_ocr_available", return_value=True):
+                with patch("worker.exam_builder.recognize_pages_with_pix2text", return_value=[p2t_text]):
+                    res = analyze_from_uploads([png_bytes], [], subject="math", exam_code="102")
+
+        self.assertEqual(res["summary"]["extractor"], "pix2text_ocr")
+        self.assertEqual(res["summary"]["fallback_reason"], "")
+        self.assertEqual(res["summary"]["question_count"], 1)
+        self.assertIn(r"\frac{x-2}{-1}", res["package"]["questions"][0]["stem"])
+
+        # Subprocess failure must cleanly fall back to Tesseract without crashing!
+        with patch.dict(os.environ, {"GEMINI_API_KEY": ""}, clear=False):
+            with patch("worker.exam_builder.is_rich_ocr_available", return_value=True):
+                with patch("worker.exam_builder.recognize_pages_with_pix2text", side_effect=RuntimeError("boom")):
+                    with patch("worker.exam_builder.engine", return_value="tesseract-mock"):
+                        with patch(
+                            "worker.exam_builder.recognize_with_layout",
+                            return_value=("Mã đề: 102\nCâu 1: 1 + 1 bằng\nA. 1 B. 2 C. 3 D. 4", []),
+                        ):
+                            fb = analyze_from_uploads([png_bytes], [], subject="math", exam_code="102")
+        self.assertEqual(fb["summary"]["extractor"], "tesseract_ocr")
+        self.assertEqual(fb["summary"]["question_count"], 1)
 
 
 if __name__ == "__main__":

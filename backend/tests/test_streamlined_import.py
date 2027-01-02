@@ -787,6 +787,8 @@ class StreamlinedAdminApiTests(unittest.TestCase):
             self.assertNotIn("synthetic-secret-key", cap_res.text)
             caps = cap_res.json()
             self.assertEqual(caps["vision_fallback_models"], ["gemini-2.5-flash", "gemini-2.5-flash-lite"])
+            self.assertIn("rich_offline_ocr_enabled", caps)
+            self.assertIn("rich_offline_ocr_engine", caps)
             self.assertTrue(caps["local_layout_ocr"]["opencv"])
             self.assertTrue(caps["local_draft_import_supported"])
 

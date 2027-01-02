@@ -170,10 +170,14 @@ def admin_router(sessions, clock):
     def crawl_capabilities():
         from worker.gemini_vision import gemini_model_name, gemini_model_waterfall, is_gemini_configured
         from worker.layout_ocr import local_ocr_capabilities
+        from worker.rich_ocr_bridge import RICH_OCR_ENGINE_LABEL, is_rich_ocr_available
+        rich_ocr = is_rich_ocr_available()
         return {
             "vision_ai_enabled": is_gemini_configured(),
             "vision_model": gemini_model_name(),
             "vision_fallback_models": gemini_model_waterfall(),
+            "rich_offline_ocr_enabled": rich_ocr,
+            "rich_offline_ocr_engine": RICH_OCR_ENGINE_LABEL if rich_ocr else "",
             "local_layout_ocr": local_ocr_capabilities(),
             "local_draft_import_supported": True,
             "docx_supported": True,

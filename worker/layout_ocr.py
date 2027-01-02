@@ -31,12 +31,15 @@ def _has_module(name: str) -> bool:
 
 def local_ocr_capabilities() -> dict[str, bool]:
     """Report installed local layout/OCR accelerators without triggering downloads."""
+    from .rich_ocr_bridge import is_rich_ocr_available
+
     return {
         "opencv": True,
         "rapidocr_det": _has_module("rapidocr") or _has_module("rapidocr_onnxruntime"),
         "onnxruntime": _has_module("onnxruntime"),
         "vietocr": _has_module("vietocr"),
         "rapid_latex_ocr": _has_module("rapid_latex_ocr"),
+        "pix2text_rich_ocr": is_rich_ocr_available(),
     }
 
 
@@ -45,28 +48,39 @@ def _pil_to_rgb_np(image: Image.Image) -> np.ndarray:
 
 
 def remove_colored_annotations(rgb: np.ndarray) -> np.ndarray:
-    """Erase saturated ballpoint/highlighter pen marks (blue/red/green) while keeping black print."""
+    """Erase saturated ballpoint/highlighter pen marks (blue/red/green) while keeping black print & warm-lit paper."""
     if rgb.ndim != 3 or rgb.shape[2] != 3:
         return rgb
-    hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
+
+    # White-balance relative to bright paper background first so warm indoor lighting
+    # (yellowish/cream paper tint) is neutral instead of triggering false saturation hits.
+    flat = rgb.reshape(-1, 3)
+    step = max(1, flat.shape[0] // 20000)
+    sample = flat[::step]
+    paper_bg = np.percentile(sample, 80, axis=0).astype(np.float32)
+    paper_bg = np.maximum(paper_bg, 80.0)
+    wb = np.clip((rgb.astype(np.float32) / paper_bg) * 245.0, 0, 255).astype(np.uint8)
+
+    hsv = cv2.cvtColor(wb, cv2.COLOR_RGB2HSV)
     sat = hsv[:, :, 1]
     val = hsv[:, :, 2]
-    ch_max = rgb.max(axis=2).astype(np.int16)
-    ch_min = rgb.min(axis=2).astype(np.int16)
+    ch_max = wb.max(axis=2).astype(np.int16)
+    ch_min = wb.min(axis=2).astype(np.int16)
     chroma = ch_max - ch_min
 
-    # Strictly target chromatic ink (pen circles/underlines), never dark neutral printed ink.
-    pen_mask = (sat >= 65) & (val >= 40) & (chroma >= 35)
-    if not np.any(pen_mask):
+    # Strictly target vivid chromatic pen ink (blue/red/green ballpoint), never neutral paper or black ink.
+    pen_mask = (sat >= 85) & (val >= 40) & (chroma >= 45)
+    pen_ratio = float(np.count_nonzero(pen_mask)) / float(max(1, pen_mask.size))
+    # Safety guard: student pen circles never cover >12% of a page; abort if background tint leaked through.
+    if pen_ratio == 0.0 or pen_ratio > 0.12:
         return rgb
 
-    # Guard against erasing solid colored graphic fills by limiting dilation to thin strokes.
     mask_u8 = pen_mask.astype(np.uint8) * 255
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
     dilated = cv2.dilate(mask_u8, kernel, iterations=1)
 
-    # Protect very dark neutral printed pixels that touch a colored circle so letters stay intact.
-    dark_neutral = (ch_max < 95) & (chroma < 28)
+    # Protect dark neutral printed ink touching a colored circle so letters stay intact.
+    dark_neutral = (ch_max < 95) & (chroma < 30)
     erase_mask = (dilated > 0) & (~dark_neutral)
     out = rgb.copy()
     out[erase_mask] = 255
