@@ -38,6 +38,8 @@ def migrate(engine):
     for index in Base.metadata.tables["exam_versions"].indexes:
         if index.name == "ix_exam_versions_subject":
             index.create(engine, checkfirst=True)
+    for index in Base.metadata.tables["study_sessions"].indexes:
+        index.create(engine, checkfirst=True)
 
     feedback_columns = {column["name"] for column in inspect(engine).get_columns("exam_feedback")}
     if "criteria_ratings" not in feedback_columns:

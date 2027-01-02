@@ -13,7 +13,8 @@ export function backendUrl(origin, path, query = {}) {
   const questionReportApi = route === 'question-reports'
   const metaApi = route === 'meta/subjects'
   const assetApi = /^assets\/[a-f0-9]{64}$/.test(route)
-  if ((!crawlPage && !crawlApi && !managementApi && !feedbackApi && !questionReportApi && !metaApi && !assetApi && !/^(exams|attempts|auth|me|health)(\/[^?#\\]*)?$/.test(route))
+  const studySessionsApi = /^study-sessions(?:\/[a-zA-Z0-9-]+(?:\/check)?)?$/.test(route)
+  if ((!crawlPage && !crawlApi && !managementApi && !feedbackApi && !questionReportApi && !metaApi && !assetApi && !studySessionsApi && !/^(exams|attempts|auth|me|health)(\/[^?#\\]*)?$/.test(route))
       || route.split('/').some(x => x === '.' || x === '..' || /%|\x00/.test(x))) {
     throw new Error('Unsupported public API route')
   }
