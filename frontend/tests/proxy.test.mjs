@@ -145,3 +145,12 @@ test('question-reports API allows only /question-reports and admin/question-repo
     assert.throws(() => backendUrl('https://api.example.com', bad))
   }
 })
+
+test('study-sessions API allows only create, get, and single-question check routes', () => {
+  assert.equal(backendUrl('https://api.example.com', 'study-sessions').pathname, '/api/study-sessions')
+  assert.equal(backendUrl('https://api.example.com', 'study-sessions/sess-123').pathname, '/api/study-sessions/sess-123')
+  assert.equal(backendUrl('https://api.example.com', 'study-sessions/sess-123/check').pathname, '/api/study-sessions/sess-123/check')
+  for (const bad of ['study-sessions/sess-123/other', 'study-sessions/sess-123/check/extra', 'study-sessions/../admin']) {
+    assert.throws(() => backendUrl('https://api.example.com', bad))
+  }
+})

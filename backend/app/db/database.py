@@ -108,6 +108,19 @@ class Attempt(Base):
     rhythm_eligible_since: Mapped[float | None] = mapped_column(Float(53), nullable=True)
 
 
+class StudySession(Base):
+    """Untimed per-question instant study sessions isolated from timed attempts/stats."""
+    __tablename__ = "study_sessions"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    owner_hash: Mapped[str] = mapped_column(String(64), index=True)
+    user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
+    version_id: Mapped[str] = mapped_column(ForeignKey("exam_versions.id"))
+    created_at: Mapped[float] = mapped_column(Float(53))
+    updated_at: Mapped[float] = mapped_column(Float(53))
+    configuration: Mapped[dict] = mapped_column(JSON)
+    checks: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
 class WithdrawnExam(Base):
     """Logical exam withdrawal preserves immutable versions and owned attempts."""
     __tablename__ = "withdrawn_exams"

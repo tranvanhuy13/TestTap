@@ -29,6 +29,7 @@ from .learner.topic_analytics import enrich_weak_area_recommendations
 from .learner.study_rhythm import rhythm_router
 from .exams.discovery import discovery_router
 from .exams.wrong_questions import wrong_questions_router
+from .exams.study_mode import study_mode_router
 from .learner.feedback import feedback_router
 from .learner.question_reports import question_reports_router
 
@@ -68,6 +69,7 @@ def create_app(factory=None, clock=time.time, secure_cookie=True, limiter=None):
     app.include_router(feedback_router(sessions, clock))
     app.include_router(question_reports_router(sessions, clock))
     app.include_router(wrong_questions_router(sessions, clock, secure_cookie))
+    app.include_router(study_mode_router(sessions, clock, secure_cookie))
     # Register the literal /exams/popular before the generic /exams/{exam_id}.
     app.include_router(discovery_router(sessions, clock))
     register_auth(app, sessions, clock, secure_cookie)

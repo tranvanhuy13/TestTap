@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight, Clock3, Shuffle } from 'lucide-react'
 import { api, ApiError } from '../lib/api'
+import { StudyModeEntry } from '../features/study-mode/StudyModeEntry'
 import type { Exam, PracticeMinutes } from '../types'
 
 export function QuickPracticePanel({ exam, preferQuick, refresh }: { exam: Exam; preferQuick: boolean; refresh: () => void }) {
@@ -69,5 +70,6 @@ export function QuickPracticePanel({ exam, preferQuick, refresh }: { exam: Exam;
     <p className="practice-fixed-note">Bộ câu và thứ tự được giữ nguyên khi tải lại trang. Đáp án và lời giải chỉ hiện sau khi nộp.</p>
     {error ? <p className="inline-error" role="alert">{error}</p> : null}
     {stale ? <button className="button button-secondary full-width" onClick={refresh}>Tải lại cấu hình đề</button> : <button className="button button-primary full-width" onClick={() => void start()} disabled={busy || count === 0}>{busy ? 'Đang mở bài…' : minutes === null ? 'Bắt đầu làm bài' : 'Bắt đầu luyện nhanh'}<ArrowRight size={17} aria-hidden="true" /></button>}
+    <StudyModeEntry exam={exam} disabled={busy || stale} />
   </aside>
 }
