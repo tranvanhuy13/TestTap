@@ -18,10 +18,8 @@ DAY = 86400
 
 class FeedbackTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        db_path = Path(self.tmp.name) / "feedback.sqlite"
-        self.engine, self.factory = database(f"sqlite:///{db_path.as_posix()}")
-        migrate(self.engine)
+        from db_test_utils import open_test_database
+        self.engine, self.factory = open_test_database(clean=True)
         self.exam = fixture()
         publish(self.factory, self.exam)
         self.now = [1_767_000_000.0]
@@ -29,8 +27,8 @@ class FeedbackTests(unittest.TestCase):
         self.client = TestClient(self.app)
 
     def tearDown(self):
+        self.client.close()
         self.engine.dispose()
-        self.tmp.cleanup()
 
     def _complete_attempt(self, client: TestClient) -> str:
         started = client.post("/api/attempts", json={"examId": self.exam["exam"]["id"]})
@@ -273,7 +271,7 @@ class FeedbackTests(unittest.TestCase):
             )
             self.assertEqual(fb.contact_email, "hocsinh@example.com")
 
-    def test_additive_migration_and_readiness_on_existing_sqlite(self):
+    def test_additive_migration_and_readiness_on_existing_database(self):
         with self.engine.begin() as conn:
             conn.execute(text("DROP TABLE exam_feedback"))
             conn.execute(text("DROP TABLE feedback_prompt_states"))

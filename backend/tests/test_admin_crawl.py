@@ -7,7 +7,8 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.core.auth import digest
-from app.db.database import Base, AuthSession, User, database
+from app.db.database import Base, AuthSession, User
+from db_test_utils import open_test_database
 from sqlalchemy import delete
 from uuid import uuid4
 from worker.admin_jobs import JobQueue
@@ -21,9 +22,8 @@ class AdminCrawlTests(unittest.TestCase):
                               IMPORT_DATA_ROOT=self.temp.name)
         self.env.start()
         self.addCleanup(self.env.stop)
-        self.engine, self.factory = database(os.environ.get('TEST_DATABASE_URL') or f'sqlite:///{self.temp.name}/admin.sqlite')
+        self.engine, self.factory = open_test_database()
         self.addCleanup(self.engine.dispose)
-        Base.metadata.create_all(self.engine)
         self.now = 1000.0
         self.admin_id, self.user_id = str(uuid4()), str(uuid4())
         self.admin_token, self.user_token = str(uuid4()), str(uuid4())

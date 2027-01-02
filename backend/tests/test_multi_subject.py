@@ -2,6 +2,7 @@ import base64
 import copy
 import io
 import os
+from pathlib import Path
 import tempfile
 import unittest
 from uuid import uuid4
@@ -13,7 +14,8 @@ from app.db.database import Base, ExamAsset, ExamVersion, database
 from app.exams.importer import content_hash, publish
 from app.main import create_app
 from app.db.migrations import migrate
-from app.db.sqlite_transfer import copy_snapshot
+from app.db.postgres_transfer import transfer_sqlite_to_postgres
+from app.db.database import is_postgres_url
 
 
 SAFE_SVG = (
@@ -118,13 +120,11 @@ def math_package(exam_id=None):
 
 class MultiSubjectTests(unittest.TestCase):
     def setUp(self):
+        from db_test_utils import open_test_database
         self.temp = tempfile.TemporaryDirectory()
-        self.engine, self.factory = database(
-            os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{self.temp.name}/test.sqlite"
-        )
+        self.engine, self.factory = open_test_database()
         self.addCleanup(self.temp.cleanup)
         self.addCleanup(self.engine.dispose)
-        migrate(self.engine)
         self.app = create_app(self.factory, clock=lambda: 2000.0, secure_cookie=False)
         self.client = TestClient(self.app)
         self.addCleanup(self.client.close)
@@ -228,18 +228,24 @@ class MultiSubjectTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             publish(self.factory, dangling)
 
-    def test_sqlite_transfer_handles_binary_exam_assets(self):
-        pkg = math_package()
-        self.created_exam_ids.append(pkg["exam"]["id"])
-        publish(self.factory, pkg)
-        target_engine, _ = database(f"sqlite:///{self.temp.name}/copy.sqlite")
+    @unittest.skipUnless(is_postgres_url(os.environ.get("TEST_DATABASE_URL", "")),
+                         "SQLite -> PostgreSQL binary transfer runs in PostgreSQL CI")
+    def test_postgres_transfer_handles_binary_exam_assets(self):
+        from sqlalchemy import create_engine
+        from sqlalchemy.orm import sessionmaker
+        from db_test_utils import isolated_schema_database, test_database_url
+        sqlite_path = Path(self.temp.name) / "legacy-assets.sqlite"
+        source_engine = create_engine("sqlite:///" + sqlite_path.as_posix())
         try:
-            migrate(target_engine)
-            with self.engine.connect() as source:
-                report = copy_snapshot(source, target_engine)
-            self.assertGreaterEqual(report["exam_assets"]["rows"], 2)
+            Base.metadata.create_all(source_engine)
+            source_factory = sessionmaker(source_engine, expire_on_commit=False)
+            pkg = math_package()
+            publish(source_factory, pkg)
         finally:
-            target_engine.dispose()
+            source_engine.dispose()
+        with isolated_schema_database():
+            report = transfer_sqlite_to_postgres(sqlite_path, test_database_url())
+            self.assertGreaterEqual(report["exam_assets"]["rows"], 2)
 
 
 if __name__ == "__main__":

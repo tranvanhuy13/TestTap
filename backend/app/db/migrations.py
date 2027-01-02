@@ -6,16 +6,17 @@ from .database import Base
 
 def migrate(engine):
     Base.metadata.create_all(engine)
+    float_type = "DOUBLE PRECISION" if engine.dialect.name == "postgresql" else "DOUBLE"
     columns = {column["name"] for column in inspect(engine).get_columns("attempts")}
     if "configuration" not in columns:
         with engine.begin() as connection:
             connection.execute(text("ALTER TABLE attempts ADD COLUMN configuration JSON NULL"))
     if "rhythm_completed_at" not in columns:
         with engine.begin() as connection:
-            connection.execute(text("ALTER TABLE attempts ADD COLUMN rhythm_completed_at DOUBLE NULL"))
+            connection.execute(text(f"ALTER TABLE attempts ADD COLUMN rhythm_completed_at {float_type} NULL"))
     if "rhythm_eligible_since" not in columns:
         with engine.begin() as connection:
-            connection.execute(text("ALTER TABLE attempts ADD COLUMN rhythm_eligible_since DOUBLE NULL"))
+            connection.execute(text(f"ALTER TABLE attempts ADD COLUMN rhythm_eligible_since {float_type} NULL"))
     if "user_id" not in columns:
         # MySQL DDL commits implicitly. Separate steps can be safely resumed after interruption.
         with engine.begin() as connection:

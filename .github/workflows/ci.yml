@@ -78,9 +78,23 @@ jobs:
       - run: npm ci
       - run: npm run test:coverage
   backend:
-    name: Backend checks (SQLite)
+    name: Backend checks (PostgreSQL)
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: testtap_test
+          POSTGRES_USER: testtap
+          POSTGRES_PASSWORD: isolated-test-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U testtap -d testtap_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -97,10 +111,11 @@ jobs:
           uv run --locked python -m unittest discover -s infra/oracle/tests -v
       - name: Check Vercel API proxy policy
         run: node --test frontend/tests/proxy.test.mjs
-      - name: Backend unit tests with SQLite fixtures
+      - name: Backend unit and integration tests against PostgreSQL 17
         working-directory: backend
         env:
           PYTHONPATH: ..
+          TEST_DATABASE_URL: postgresql+psycopg://testtap:isolated-test-password@127.0.0.1:5432/testtap_test
         run: uv run --locked python -m unittest discover -s tests -v
       - name: Install local OCR engine for real integration tests
         env:
@@ -111,6 +126,8 @@ jobs:
             -o Acquire::Retries=3 -o Acquire::http::Timeout=30 \
             tesseract-ocr tesseract-ocr-vie fonts-dejavu-core
       - name: Worker PDF and crawler tests
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://testtap:isolated-test-password@127.0.0.1:5432/testtap_test
         run: |
           uv run --locked python -m unittest discover -s worker/tests -v
   mysql:
@@ -183,7 +200,9 @@ jobs:
         env:
           TEST_DATABASE_URL: mysql+pymysql://testtap:isolated-test-password@127.0.0.1:3306/testtap_test
         run: uv run --locked python scripts/admin_management_acceptance.py
-      - name: Discovery UI against real FastAPI and isolated SQLite
+      - name: Discovery UI against real FastAPI and MySQL
+        env:
+          TEST_DATABASE_URL: mysql+pymysql://testtap:isolated-test-password@127.0.0.1:3306/testtap_test
         run: uv run --locked python scripts/discovery_acceptance.py
       - name: Account UI with synthetic API fixtures
         run: uv run --locked python scripts/account_ui_acceptance.py
@@ -276,7 +295,7 @@ jobs:
           retention-days: 14
           path: artifacts/document-review/
   vps:
-    name: VPS deployment checks (SQLite and no database)
+    name: VPS deployment checks (Neon Postgres and no database)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -287,10 +306,10 @@ jobs:
         run: |
           bash -n deploy/vps/ci-entrypoint.sh
           bash -n deploy/vps/tests/caddy_switch.sh
-          bash -n deploy/vps/tests/sqlite_gateway.sh
+          bash -n deploy/vps/tests/db_gateway.sh
           python3 -m unittest discover -s deploy/vps/tests -v
           bash deploy/vps/tests/caddy_switch.sh
-          bash deploy/vps/tests/sqlite_gateway.sh
+          bash deploy/vps/tests/db_gateway.sh
       - name: Validate no-database Compose and public gateway
         run: |
           shared=$(mktemp -d)
@@ -338,4 +357,4 @@ jobs:
             test "$TEST" = skipped
           fi
           printf 'Scope: %s; frontend: %s; build: %s; test: %s\n' "$SCOPE" "$FRONTEND" "$BUILD" "$TEST" >> "$GITHUB_STEP_SUMMARY"
-          printf 'Backend (SQLite): %s; MySQL: %s\n' "$BACKEND" "$MYSQL" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Backend (PostgreSQL): %s; MySQL: %s\n' "$BACKEND" "$MYSQL" >> "$GITHUB_STEP_SUMMARY"

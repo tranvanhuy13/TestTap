@@ -31,12 +31,9 @@ def stamp(value):
 
 class DiscoveryTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.engine, self.factory = database(os.environ.get("TEST_DATABASE_URL") or
-            "sqlite:///" + Path(self.temp.name, "discovery.sqlite").as_posix())
+        from db_test_utils import open_test_database
+        self.engine, self.factory = open_test_database()
         self.addCleanup(self.engine.dispose)
-        migrate(self.engine)
         self.prefix = "discovery-" + uuid4().hex[:16]
         self.now = stamp("2027-01-04T05:00:00Z")
         self.users = [str(uuid4()), str(uuid4())]
@@ -362,16 +359,14 @@ class DiscoveryTests(unittest.TestCase):
 
 class LegacyDiscoveryMigrationTests(unittest.TestCase):
     def test_pre_auth_schema_gets_columns_before_new_indexes_without_losing_attempt(self):
-        with tempfile.TemporaryDirectory() as temp:
-            engine, factory = database("sqlite:///" + Path(temp, "legacy.sqlite").as_posix())
-            try:
-                with engine.begin() as connection:
-                    connection.execute(text("CREATE TABLE attempts (id VARCHAR(36) PRIMARY KEY, owner_hash VARCHAR(64), version_id VARCHAR(36), started_at DOUBLE, ends_at DOUBLE, answers JSON, result JSON)"))
-                    connection.execute(text("INSERT INTO attempts (id, owner_hash, version_id, started_at, ends_at, answers) VALUES ('legacy', 'synthetic', 'legacy-version', 0, 1, '{}')"))
-                migrate(engine)
-                migrate(engine)
-                with factory() as session:
-                    self.assertIsNotNone(session.get(Attempt, "legacy"))
-                self.assertTrue({"recent_exam_views", "archived_exam_starts"}.issubset(inspect(engine).get_table_names()))
-            finally:
-                engine.dispose()
+        from db_test_utils import float_sql_type, isolated_schema_database
+        with isolated_schema_database() as (engine, factory):
+            ftype = float_sql_type(engine)
+            with engine.begin() as connection:
+                connection.execute(text(f"CREATE TABLE attempts (id VARCHAR(36) PRIMARY KEY, owner_hash VARCHAR(64), version_id VARCHAR(36), started_at {ftype}, ends_at {ftype}, answers JSON, result JSON)"))
+                connection.execute(text("INSERT INTO attempts (id, owner_hash, version_id, started_at, ends_at, answers) VALUES ('legacy', 'synthetic', 'legacy-version', 0, 1, '{}')"))
+            migrate(engine)
+            migrate(engine)
+            with factory() as session:
+                self.assertIsNotNone(session.get(Attempt, "legacy"))
+            self.assertTrue({"recent_exam_views", "archived_exam_starts"}.issubset(inspect(engine).get_table_names()))

@@ -9,7 +9,7 @@ import sys
 import time
 from uuid import uuid4
 
-from offline_migrate import DB_PATH, upgrade_sqlite_schema, verify_db
+from postgres_migrate import apply_postgres_migration, is_valid_postgres_tls_url, verify_postgres_schema
 from smoke_gateway import probe
 
 EDGE = 'testtap-vps-web-caddy-1'
@@ -35,8 +35,8 @@ def env_values(path):
 
 
 def render(release, container, revision, database_ready=False):
-    main = (release / 'deploy/vps' / ('Caddyfile.sqlite.web' if database_ready else 'Caddyfile.web')).read_text()
-    gateway = (release / 'deploy/vps' / ('gateway.sqlite.caddy' if database_ready else 'gateway.caddy')).read_text()
+    main = (release / 'deploy/vps' / ('Caddyfile.db.web' if database_ready else 'Caddyfile.web')).read_text()
+    gateway = (release / 'deploy/vps' / ('gateway.db.caddy' if database_ready else 'gateway.caddy')).read_text()
     main = main.replace('admin off', 'admin ' + SOCKET)
     main = main.replace('api:8000', container + ':8000')
     gateway = gateway.replace('api:8000', container + ':8000')
@@ -86,10 +86,9 @@ class Deployer:
                     except subprocess.CalledProcessError as error:
                         raise RuntimeError(
                             'Candidate database readiness failed; traffic unchanged. '
-                            'Check database connectivity and schema. For a schema upgrade, '
-                            'stop writers, back up SQLite and run the tested migration offline '
-                            'before retrying deploy; see docs/engineering/sqlite-temporary.md. '
-                            'The deploy pipeline does not migrate automatically.'
+                            'Check Neon PostgreSQL connectivity, TLS settings and schema '
+                            '(run deploy/vps/postgres_migrate.py before retrying deploy; '
+                            'see docs/engineering/neon-postgres.md).'
                         ) from error
                 return
             if not state.get('Running'):
@@ -114,27 +113,24 @@ class Deployer:
         self.journal.unlink()
         run('docker', 'rm', '-f', pending['candidate'])
 
-    def ensure_sqlite_schema(self, old):
+    def ensure_postgres_schema(self):
+        env_file = self.shared / 'app.env'
         try:
-            verify_db(self.image, DB_PATH, runner=run)
+            verify_postgres_schema(self.image, env_file, runner=run)
             return
         except subprocess.CalledProcessError:
             pass
-        api_container = old['container'] if old.get('database_ready', False) else None
-        result = upgrade_sqlite_schema(
-            self.image,
-            api_container,
-            label='cd-' + self.sha[:12],
-            dry_run=False,
-            runner=run,
-        )
-        print(f"Applied QA-verified additive SQLite migration; backup={result['backup']}")
+        apply_postgres_migration(self.image, env_file, runner=run)
+        print('Applied verified additive Neon PostgreSQL migration')
 
     def deploy(self):
         app = env_values(self.shared / 'app.env')
         url = app.get('DATABASE_URL', '').strip()
-        if url not in {'', 'sqlite:////var/lib/testtap/testtap.sqlite'}:
-            raise RuntimeError('Only no-database or the persistent SQLite path is supported')
+        if url and not is_valid_postgres_tls_url(url):
+            raise RuntimeError('Only no-database or a TLS PostgreSQL (Neon) DATABASE_URL is supported')
+        direct_url = app.get('DIRECT_DATABASE_URL', '').strip()
+        if direct_url and not is_valid_postgres_tls_url(direct_url):
+            raise RuntimeError('DIRECT_DATABASE_URL must be a TLS PostgreSQL (Neon) URL')
         self.database_ready = bool(url)
         if app.get('APP_ORIGIN') != 'https://testtap.io.vn' or app.get('COOKIE_SECURE') != 'true':
             raise RuntimeError('Production origin and secure cookies are required')
@@ -155,7 +151,7 @@ class Deployer:
         if metadata['Config']['Labels'].get('org.opencontainers.image.revision') != self.sha:
             raise RuntimeError('Image revision does not match tested commit')
         if self.database_ready:
-            self.ensure_sqlite_schema(old)
+            self.ensure_postgres_schema()
         previous_main = (self.edge / 'Caddyfile').read_text()
         previous_gateway = (self.edge / 'sites/gateway.caddy').read_text()
         switched = False

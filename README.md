@@ -1,16 +1,16 @@
 # TestTap
 
-> Cập nhật 26/12/2026: chủ dự án yêu cầu dùng **SQLite tạm thời**, chuyển dữ liệu MySQL local. Quyết định này thay giới hạn MySQL-only/chưa DB bên dưới; MySQL vẫn được hỗ trợ. Xem [runbook SQLite](docs/engineering/sqlite-temporary.md).
+> Cập nhật 02/01/2027: chủ dự án yêu cầu thay toàn bộ phần SQLite ứng dụng sang **Neon PostgreSQL** và chuyển dữ liệu VPS qua Neon; MySQL 8.0 vẫn được hỗ trợ. Xem [runbook Neon PostgreSQL](docs/engineering/neon-postgres.md).
 
 Website luyện thi THPT đa môn: vào trang, chọn đề, làm bài (toàn bộ hoặc luyện tập nhanh có tùy chọn xáo trộn) và xem kết quả kèm lời giải ngay, không bắt buộc đăng nhập. Tài khoản Google dùng để lưu lịch sử làm bài trên server, xem thống kê cá nhân, theo dõi nhịp học và gửi phản hồi đề thi.
 
 ## Trạng thái
 
-- **Backend (`backend/app/`):** FastAPI + SQLAlchemy hỗ trợ cả **SQLite tạm thời** và **MySQL 8.0**, tổ chức theo mô hình nền tảng + miền nghiệp vụ (`core/`, `db/`, `exams/`, `learner/`, `admin/`), giữ hai entrypoint chuẩn `backend/app/main.py` và `backend/app/cli.py`. Đã có phiên khách, luyện tập nhanh, khám phá đề, Google OIDC, lịch sử/thống kê, nhịp học, phản hồi sau nộp bài, quản trị thành viên/audit, quản trị crawl/OCR và tài nguyên hình ảnh/LaTeX đa môn. Xem [hướng dẫn backend](backend/README.md) và [cấu hình OAuth](docs/engineering/google-auth.md).
+- **Backend (`backend/app/`):** FastAPI + SQLAlchemy hỗ trợ **Neon PostgreSQL** (`psycopg`) và **MySQL 8.0** (`PyMySQL`), tổ chức theo mô hình nền tảng + miền nghiệp vụ (`core/`, `db/`, `exams/`, `learner/`, `admin/`), giữ hai entrypoint chuẩn `backend/app/main.py` và `backend/app/cli.py`. Đã có phiên khách, luyện tập nhanh, khám phá đề, Google OIDC, lịch sử/thống kê, nhịp học, phản hồi sau nộp bài, quản trị thành viên/audit, quản trị crawl/OCR và tài nguyên hình ảnh/LaTeX đa môn. Xem [hướng dẫn backend](backend/README.md) và [cấu hình OAuth](docs/engineering/google-auth.md).
 - **Frontend (`frontend/`):** React + TypeScript + Vite (`frontend/src/pages/`, `frontend/src/features/`, `frontend/src/components/`, `frontend/src/lib/`), ưu tiên PC và có responsive; proxy server-side trên Vercel tại `frontend/api/proxy.mjs`. Hỗ trợ đa môn, hiển thị công thức toán KaTeX, hình minh họa câu hỏi, lưu lịch sử khách cục bộ và khu vực quản trị. API mẫu giữ RAM tại `frontend/mock/` chỉ chạy khi bật `TESTTAP_API_MODE=mock`, không thay backend sản phẩm.
 - **Worker (`worker/`):** Pipeline crawl theo domain adapter (`adapters.py`, `site_adapters.py`, `sources/`), safe fetcher (`crawler.py`), staging SQLite (`crawl_store.py`), parser đa môn (`parser.py`, `xlsx_answers.py`), OCR (`ocr.py`) và tạo gói đề (`exam_builder.py`). Không tự xuất bản. Xem [hướng dẫn worker](worker/README.md).
 - **Triển khai & hạ tầng (`deploy/`, `infra/`):** Đích backend hiện hành là VPS (`deploy/vps/`), frontend là Vercel (`frontend/`). Xem [hướng dẫn VPS](deploy/vps/README.md) và [trạng thái triển khai VPS](docs/engineering/vps-deployment.md). Cấu hình Terraform OCI tại `infra/oracle/` được giữ làm phương án lịch sử.
-- **Kiểm thử & CI (`.github/workflows/ci.yml`):** Chạy dependency theo lockfile, frontend build/typecheck/test, API mẫu, kiểm tra VPS/Oracle/DOCX và hai job backend độc lập: `Backend checks (SQLite)` (unit test SQLite, worker/OCR và policy) và `MySQL integration and acceptance` (MySQL 8.0.46, coverage và browser acceptance). `CI summary` yêu cầu toàn bộ các kiểm tra bắt buộc thành công.
+- **Kiểm thử & CI (`.github/workflows/ci.yml`):** Chạy dependency theo lockfile, frontend build/typecheck/test, API mẫu, kiểm tra VPS/Oracle/DOCX và hai job backend độc lập: `Backend checks (PostgreSQL)` (unit/integration test PostgreSQL 17, worker/OCR và policy) và `MySQL integration and acceptance` (MySQL 8.0.46, coverage và browser acceptance). `CI summary` yêu cầu toàn bộ các kiểm tra bắt buộc thành công.
 
 Repository: https://github.com/tranvanhuy13/TestTap
 
@@ -21,7 +21,7 @@ Cấu trúc thư mục chi tiết và bảng tổng hợp đầy đủ các thay
 - `backend/app/` đã được tách khỏi cấu trúc phẳng thành 5 gói con: `core/`, `db/`, `exams/`, `learner/`, `admin/` (kèm `admin/templates/admin_crawl.html`), giữ nguyên `main.py` và `cli.py` ở gốc `backend/app/`.
 - `frontend/` bổ sung khu vực tính năng `frontend/src/features/admin/`, proxy Vercel `frontend/api/proxy.mjs`, ảnh cục bộ `frontend/public/images/` và mở rộng bộ kiểm thử tại `frontend/tests/`.
 - `worker/` bổ sung domain adapter đa môn (`adapters.py`, `crawl_store.py`, `exam_builder.py`, `xlsx_answers.py`), 15 hồ sơ nguồn tại `worker/sources/` và bộ test tại `worker/tests/`.
-- `contracts/exams/`, `deploy/vps/offline_migrate.py`, các script bàn giao PR (`scripts/update_handoff_docx.py`, `scripts/publish_pr_artifact.py`, `scripts/render_evidence_image.py`) và cấu hình đồng bộ 3 agent (`CLAUDE.md`, `.claude/`, `.antigravity/prompts/`, `.agent/rules/karpathy-guidelines.md`) đã được bổ sung vào repository.
+- `contracts/exams/`, `deploy/vps/postgres_migrate.py`, các script bàn giao PR (`scripts/update_handoff_docx.py`, `scripts/publish_pr_artifact.py`, `scripts/render_evidence_image.py`) và cấu hình đồng bộ 3 agent (`CLAUDE.md`, `.claude/`, `.antigravity/prompts/`, `.agent/rules/karpathy-guidelines.md`) đã được bổ sung vào repository.
 
 ## Tài liệu cần duyệt
 
@@ -34,7 +34,7 @@ Cấu trúc thư mục chi tiết và bảng tổng hợp đầy đủ các thay
 - [Hướng dẫn cho coding agent](AGENTS.md) và [cấu hình Claude Code](CLAUDE.md)
 - [Kế hoạch triển khai](ROADMAP.md)
 - [Quyết định đã chốt và điều kiện nghiệm thu](REVIEW.md)
-- [Hướng dẫn backend](backend/README.md) và [runbook SQLite tạm thời](docs/engineering/sqlite-temporary.md)
+- [Hướng dẫn backend](backend/README.md) và [runbook Neon PostgreSQL](docs/engineering/neon-postgres.md)
 - [Hướng dẫn worker](worker/README.md)
 - [Hướng dẫn triển khai VPS](deploy/vps/README.md) và [trạng thái VPS](docs/engineering/vps-deployment.md)
 - [Skill nội bộ và nguồn prompt](.agent/README.md), [Antigravity](.antigravity/README.md) và [Codex](.codex/README.md)

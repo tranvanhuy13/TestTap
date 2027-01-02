@@ -1,4 +1,6 @@
-# SQLite tạm thời và chuyển dữ liệu MySQL local
+# SQLite tạm thời và chuyển dữ liệu MySQL local (Lịch sử — đã thay bằng Neon PostgreSQL)
+
+> **Cập nhật 02/01/2027:** Giai đoạn SQLite tạm thời đã kết thúc và được thay thế bằng **Neon PostgreSQL**. Mọi cấu hình runtime, triển khai VPS và quy trình chuyển dữ liệu từ snapshot SQLite VPS sang Neon nằm tại [runbook Neon PostgreSQL](neon-postgres.md). Tài liệu này chỉ được giữ làm lịch sử đối chiếu các lần nâng schema ngày 26–27/12/2026.
 
 Ngày 26/12/2026, chủ dự án yêu cầu dùng SQLite tạm thời và chuyển dữ liệu MySQL local. Chỉ dẫn này thay quyết định MySQL-only và giai đoạn chưa DB trước đó. Không tạo Aiven, MySQL production hoặc dịch vụ trả phí.
 

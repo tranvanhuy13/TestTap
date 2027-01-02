@@ -111,13 +111,9 @@ class StudyModeConfigureTests(unittest.TestCase):
 
 class StudyModeApiTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.engine, self.factory = database(
-            os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{self.temp.name}/study.sqlite"
-        )
-        self.addCleanup(self.temp.cleanup)
+        from db_test_utils import open_test_database
+        self.engine, self.factory = open_test_database()
         self.addCleanup(self.engine.dispose)
-        migrate(self.engine)
         self.package = multi_question_fixture(4)
         self.exam_id = self.package["exam"]["id"]
         self.version_id = publish(self.factory, self.package)
@@ -432,28 +428,22 @@ class StudyModeApiTests(unittest.TestCase):
                     200,
                 )
 
-    def test_sqlite_migration_idempotency_for_study_sessions(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            engine, factory = database(f"sqlite:///{Path(tmp, 'mig.sqlite').as_posix()}")
-            try:
+    def test_database_migration_idempotency_for_study_sessions(self):
+        from db_test_utils import isolated_schema_database
+        with isolated_schema_database() as (engine, factory):
+            migrate(engine)
+            with engine.begin() as connection:
+                connection.execute(text("DROP TABLE study_sessions"))
+            with TestClient(create_app(factory, secure_cookie=False)) as client:
+                self.assertEqual(client.get("/api/health/ready").status_code, 503)
                 migrate(engine)
-                with engine.begin() as connection:
-                    connection.execute(text("DROP TABLE study_sessions"))
-                with TestClient(create_app(factory, secure_cookie=False)) as client:
-                    self.assertEqual(client.get("/api/health/ready").status_code, 503)
-                    migrate(engine)
-                    migrate(engine)
-                    self.assertEqual(client.get("/api/health/ready").status_code, 200)
-                inspector = inspect(engine)
-                self.assertIn("study_sessions", inspector.get_table_names())
-                index_names = {idx["name"] for idx in inspector.get_indexes("study_sessions")}
-                self.assertIn("ix_study_sessions_owner_hash", index_names)
-                self.assertIn("ix_study_sessions_user_id", index_names)
-                with engine.connect() as connection:
-                    self.assertEqual(connection.execute(text("PRAGMA integrity_check")).scalar(), "ok")
-                    self.assertEqual(connection.execute(text("PRAGMA foreign_key_check")).fetchall(), [])
-            finally:
-                engine.dispose()
+                migrate(engine)
+                self.assertEqual(client.get("/api/health/ready").status_code, 200)
+            inspector = inspect(engine)
+            self.assertIn("study_sessions", inspector.get_table_names())
+            index_names = {idx["name"] for idx in inspector.get_indexes("study_sessions")}
+            self.assertIn("ix_study_sessions_owner_hash", index_names)
+            self.assertIn("ix_study_sessions_user_id", index_names)
 
 
 if __name__ == "__main__":

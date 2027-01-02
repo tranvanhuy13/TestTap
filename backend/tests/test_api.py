@@ -12,6 +12,7 @@ from app.db.database import Attempt, Base, database
 from app.exams.importer import content_hash, publish
 from app.main import create_app
 from app.exams.service import expire_attempts
+from db_test_utils import open_test_database
 
 
 def fixture():
@@ -28,13 +29,8 @@ def fixture():
 
 class ApiTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.engine, self.factory = database(os.environ.get("TEST_DATABASE_URL") or
-                                             f"sqlite:///{self.temp.name}/test.sqlite")
-        self.addCleanup(self.temp.cleanup)
+        self.engine, self.factory = open_test_database()
         self.addCleanup(self.engine.dispose)
-        # TEST_DATABASE_URL must point to a dedicated disposable test database.
-        Base.metadata.create_all(self.engine)
         self.package = fixture()
         from uuid import uuid4
         self.package["exam"]["id"] = f"test-{uuid4()}"
@@ -54,7 +50,6 @@ class ApiTests(unittest.TestCase):
             session.execute(delete(ExamVersion).where(ExamVersion.exam_id == self.package["exam"]["id"]))
         self.client.close()
         self.engine.dispose()
-        self.temp.cleanup()
 
     def start(self):
         response = self.client.post("/api/attempts", json={"examId": self.package["exam"]["id"]})

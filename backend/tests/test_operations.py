@@ -13,12 +13,9 @@ from app.core.operations import RequestLimiter
 
 class OperationsTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.engine, self.factory = database(os.environ.get('TEST_DATABASE_URL') or
-                                             f'sqlite:///{self.temp.name}/ops.sqlite')
-        self.addCleanup(self.temp.cleanup)
+        from db_test_utils import open_test_database
+        self.engine, self.factory = open_test_database()
         self.addCleanup(self.engine.dispose)
-        Base.metadata.create_all(self.engine)
         self.now = 0.0
         self.limiter = RequestLimiter(limits={'attempts':2,'oauth':2,'admin':2},
                                       clock=lambda:self.now, max_keys=3)

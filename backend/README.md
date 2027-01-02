@@ -1,10 +1,10 @@
 # Backend TestTap
 
-SQLite tạm thời được hỗ trợ từ 26/12/2026 theo yêu cầu chủ dự án. Xem [migration và vận hành](../docs/engineering/sqlite-temporary.md). Ví dụ: `DATABASE_URL=sqlite:////var/lib/testtap/testtap.sqlite`; chạy `python -m backend.app.cli migrate` với API/worker đã dừng. Không tự fallback khi thiếu cấu hình. Các lệnh MySQL bên dưới vẫn áp dụng cho engine MySQL.
+Neon PostgreSQL được sử dụng làm cơ sở dữ liệu chính từ 02/01/2027 theo yêu cầu chủ dự án (thay thế hoàn toàn SQLite tạm thời). Xem [runbook Neon PostgreSQL & chuyển dữ liệu VPS](../docs/engineering/neon-postgres.md). Ví dụ: `DATABASE_URL=postgresql://...@ep-xxx-pooler.ap-southeast-1.aws.neon.tech/testtap?sslmode=require`; không tự fallback khi thiếu cấu hình. Driver MySQL/PyMySQL vẫn được hỗ trợ song song.
 
 Google OAuth và phiên tài khoản: xem [cấu hình, migration và contract](../docs/engineering/google-auth.md). Từ root, database cũ phải chạy `python -m backend.app.cli migrate` trước khi chạy phiên bản này. Chưa có Google OAuth client trong workspace; đăng nhập Google thật chưa được xác minh. Khách vẫn làm bài/xem kết quả; lịch sử và thống kê bắt buộc đăng nhập.
 
-FastAPI + SQLAlchemy; hỗ trợ cả **SQLite tạm thời** và **MySQL 8.0**. Đã có luồng khách, luyện tập nhanh, khám phá đề, Google OAuth, phiên tài khoản, lịch sử/thống kê, nhịp học, phản hồi sau nộp bài, quản trị thành viên/audit và quản trị crawl/OCR. Worker crawl/PDF được quản lý riêng tại `worker/`.
+FastAPI + SQLAlchemy; hỗ trợ **Neon PostgreSQL** (`psycopg`) và **MySQL 8.0** (`PyMySQL`). Đã có luồng khách, luyện tập nhanh, khám phá đề, Google OAuth, phiên tài khoản, lịch sử/thống kê, nhịp học, phản hồi sau nộp bài, quản trị thành viên/audit và quản trị crawl/OCR. Worker crawl/PDF được quản lý riêng tại `worker/`.
 
 ## Cấu trúc thư mục `backend/app/`
 
@@ -22,10 +22,10 @@ backend/app/
 │   ├── operations.py            # RequestLimiter giới hạn tần suất trong process
 │   └── subjects.py              # Danh mục môn học, chuẩn hóa mã môn và nhóm mặc định
 ├── db/                          # Cơ sở dữ liệu, nâng schema và bảo trì
-│   ├── database.py              # SQLAlchemy Base, toàn bộ ORM model và engine/session factory (MySQL/SQLite)
+│   ├── database.py              # SQLAlchemy Base, toàn bộ ORM model và engine/session factory (Neon PostgreSQL/MySQL)
 │   ├── migrations.py            # Migration cộng thêm bảo toàn dữ liệu hiện có
 │   ├── retention.py             # Dọn lượt làm khách quá 7 ngày (dry-run / --apply)
-│   └── sqlite_transfer.py       # CLI chuyển snapshot kiểm chứng từ MySQL sang SQLite (`python -m backend.app.db.sqlite_transfer`)
+│   └── postgres_transfer.py     # CLI chuyển snapshot kiểm chứng từ SQLite VPS sang Neon PostgreSQL (`python -m backend.app.db.postgres_transfer`)
 ├── exams/                       # Miền đề thi, nhập xuất bản và làm bài
 │   ├── catalog.py               # Lọc đề đang niêm yết và gỡ đề khỏi thư viện (`withdrawn_exams`)
 │   ├── discovery.py             # API đề phổ biến, đề vừa xem và lượt đang làm
@@ -58,7 +58,7 @@ uv run --locked python -m backend.app.cli init-db
 uv run --locked python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-Tạo database MySQL 8 và tài khoản local trước bằng công cụ quản trị (hoặc trỏ `DATABASE_URL` sang file SQLite theo `docs/engineering/sqlite-temporary.md`). `init-db` chỉ tạo bảng còn thiếu, không phải migration nâng cấp schema. `.env.example` là mẫu; ứng dụng đọc biến môi trường, không tự nạp file `.env`. Không đưa thông tin kết nối thật vào Git.
+Tạo Project Neon PostgreSQL (hoặc database PostgreSQL/MySQL local) trước rồi trỏ `DATABASE_URL` theo `docs/engineering/neon-postgres.md`. `init-db` chỉ tạo bảng còn thiếu, không phải migration nâng cấp schema. `.env.example` là mẫu; ứng dụng đọc biến môi trường, không tự nạp file `.env`. Không đưa thông tin kết nối thật vào Git.
 
 Terminal thứ hai cùng môi trường: `uv run --locked python -m backend.app.cli worker`. Worker chấm các lượt hết hạn mỗi 5 giây cả khi tab đóng. Cần giám sát/restart process khi triển khai sau này; không có worker thì API chỉ chốt hết hạn khi có request tiếp theo.
 
@@ -107,16 +107,17 @@ CLI `python -m backend.app.cli cleanup-guests` từ root mặc định dry-run, 
 ## Kiểm thử backend
 
 ```powershell
-# Từ root repository:
+# Từ root repository (yêu cầu TEST_DATABASE_URL trỏ tới DB PostgreSQL hoặc MySQL QA riêng):
 $env:PYTHONPATH='backend;.'
+$env:TEST_DATABASE_URL='postgresql+psycopg://testtap:test-password@127.0.0.1:5432/testtap_test'
 uv run --locked python -m unittest discover -s backend/tests -v
 
-# Database MySQL riêng chỉ dùng cho test:
+# Hoặc với database MySQL QA riêng:
 $env:TEST_DATABASE_URL='mysql+pymysql://testtap:test-password@127.0.0.1:3306/testtap_test'
 uv run --locked python -m unittest discover -s backend/tests -v
 ```
 
-Mặc định dùng SQLite tạm để kiểm tra contract/quyền/chấm điểm và lưu dữ liệu qua session mới; không thay thế kiểm chứng lock MySQL. Test nộp đồng thời chỉ chạy với MySQL. Test tạo đề ID ngẫu nhiên và chỉ xóa dữ liệu của test đó. CI có MySQL riêng; kết quả local không phải CI remote.
+Toàn bộ bộ kiểm thử backend (kể cả đồng thời `SELECT FOR UPDATE`, migration cộng thêm và chuyển dữ liệu `postgres_transfer`) chạy trên PostgreSQL 17 hoặc MySQL 8.0 thật. CI chạy cả hai job `Backend checks (PostgreSQL)` và `MySQL integration and acceptance`; kết quả local không phải CI remote.
 
 ## Nhịp học
 

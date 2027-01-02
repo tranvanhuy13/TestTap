@@ -150,11 +150,9 @@ class WrongQuestionsUnitTests(unittest.TestCase):
 
 class WrongQuestionsApiTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.engine, self.factory = database(
-            os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{self.temp.name}/wrong.sqlite"
-        )
-        Base.metadata.create_all(self.engine)
+        from db_test_utils import open_test_database
+        self.engine, self.factory = open_test_database()
+        self.addCleanup(self.engine.dispose)
         self.now = 1_700_000_000.0
         self.limiter = RequestLimiter(limits={"attempts": 50, "oauth": 10, "admin": 60, "feedback": 20})
         self.app = create_app(self.factory, clock=lambda: self.now, secure_cookie=False, limiter=self.limiter)
@@ -179,7 +177,6 @@ class WrongQuestionsApiTests(unittest.TestCase):
                 session.execute(delete(AuthSession).where(AuthSession.user_id.in_(self.created_user_ids)))
                 session.execute(delete(User).where(User.id.in_(self.created_user_ids)))
         self.engine.dispose()
-        self.temp.cleanup()
 
     def publish_exam(self, **kwargs):
         pkg = make_exam_package(**kwargs)

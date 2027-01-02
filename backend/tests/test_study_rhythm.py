@@ -171,7 +171,6 @@ class RhythmTests(test_api.ApiTests):
         self.assertEqual(self.report(2026)['summary']['best'], 1)
         self.assertEqual(self.report(2027)['days'], [])
 
-    @unittest.skipUnless(os.environ.get('TEST_DATABASE_URL', '').startswith('mysql'), 'MySQL row-lock check')
     def test_concurrent_heartbeats_distinct_attempts_and_duplicate(self):
         aids = [self.start(), self.start()]
         cookies = dict(self.client.cookies)
@@ -202,17 +201,16 @@ class CalendarTests(unittest.TestCase):
         self.assertEqual((result['streak'], result['best']), (0, 3))
 
     def test_additive_migration_preserves_legacy_results(self):
-        import tempfile
-        from app.db.database import database
-        with tempfile.TemporaryDirectory() as tmp:
-            engine, factory = database(f'sqlite:///{tmp}/migration.sqlite')
-            try:
-                with engine.begin() as connection:
-                    connection.execute(text('CREATE TABLE attempts (id VARCHAR(36) PRIMARY KEY, owner_hash VARCHAR(64), result JSON, version_id VARCHAR(36), started_at DOUBLE, ends_at DOUBLE)'))
-                    connection.execute(text('INSERT INTO attempts (id, owner_hash, result) VALUES (:id, :owner, :result)'), {'id':'legacy','owner':'old','result':'{"elapsedSeconds":100}'})
-                migrate(engine)
-                migrate(engine)
-                with engine.connect() as connection:
-                    self.assertEqual(connection.execute(text('SELECT owner_hash, result, rhythm_completed_at FROM attempts')).one(), ('old', '{"elapsedSeconds":100}', None))
-            finally:
-                engine.dispose()
+        import json
+        from db_test_utils import float_sql_type, isolated_schema_database
+        with isolated_schema_database() as (engine, _):
+            ftype = float_sql_type(engine)
+            with engine.begin() as connection:
+                connection.execute(text(f'CREATE TABLE attempts (id VARCHAR(36) PRIMARY KEY, owner_hash VARCHAR(64), result JSON, version_id VARCHAR(36), started_at {ftype}, ends_at {ftype})'))
+                connection.execute(text('INSERT INTO attempts (id, owner_hash, result) VALUES (:id, :owner, :result)'), {'id':'legacy','owner':'old','result':'{"elapsedSeconds":100}'})
+            migrate(engine)
+            migrate(engine)
+            with engine.connect() as connection:
+                owner, result_val, completed_at = connection.execute(text('SELECT owner_hash, result, rhythm_completed_at FROM attempts')).one()
+                parsed = json.loads(result_val) if isinstance(result_val, str) else result_val
+                self.assertEqual((owner, parsed, completed_at), ('old', {'elapsedSeconds': 100}, None))

@@ -17,12 +17,9 @@ from test_api import fixture
 
 class RetentionTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.engine, self.factory = database(os.environ.get('TEST_DATABASE_URL') or
-                                             f'sqlite:///{self.temp.name}/retention.sqlite')
-        self.addCleanup(self.temp.cleanup)
+        from db_test_utils import open_test_database
+        self.engine, self.factory = open_test_database()
         self.addCleanup(self.engine.dispose)
-        Base.metadata.create_all(self.engine)
         self.prefix = uuid4().hex[:24]
         self.package = fixture()
         self.package['exam']['id'] = 'retention-' + self.prefix
@@ -128,8 +125,6 @@ class RetentionTests(unittest.TestCase):
         self.assertEqual(json.loads(output.getvalue())['deleted'], 0)
         self.assertTrue(self.exists(aid))
 
-    @unittest.skipUnless(os.environ.get('TEST_DATABASE_URL', '').startswith('mysql'),
-                         'Concurrent row locks require MySQL')
     def test_two_cleanup_workers_do_not_double_delete(self):
         aids = [self.attempt(i, self.cutoff-1) for i in range(60,63)]
         def clean(_):

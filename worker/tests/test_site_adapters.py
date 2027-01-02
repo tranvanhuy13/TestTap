@@ -64,26 +64,43 @@ class SiteAdapterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             extract_article('zim-english-2024', ZIM_URL, zim_html().replace('Câu 40-50', 'Câu 31-39'))
 
+    def _open_db(self):
+        import os
+        from backend.app.db.database import database
+        url = os.environ.get('TEST_DATABASE_URL', '').strip()
+        if not url:
+            self.skipTest('TEST_DATABASE_URL is required for DB-backed site adapter tests')
+        db, factory = database(url)
+        Base.metadata.create_all(db)
+        return db, factory
+
     def test_download_errors_are_durable_and_do_not_invent_ocr(self):
+        from sqlalchemy import delete
         with tempfile.TemporaryDirectory() as directory:
-            db = create_engine('sqlite://')
-            Base.metadata.create_all(db)
-            factory = sessionmaker(db)
-            job = {'id': '00000000-0000-4000-8000-000000000001',
-                   'request': {'source_id': 'government-english-2023', 'page_url': GOV_URL}, 'config': {}}
-            with patch('worker.site_import.Crawler') as crawler:
-                crawler.return_value.fetch.side_effect = [(government_html().encode(), 'text/html')] + [ValueError('robots denied')] * 5
-                run_site(job, directory, factory, lambda: None)
-                crawler.return_value.close.assert_called_once()
-            self.assertEqual(job['status'], 'partial_failed')
-            with factory() as session:
-                stored = session.get(OcrJob, job['id'])
-                self.assertEqual(len(stored.content['errors']), 5)
-                self.assertEqual(stored.content['pages'], [])
-                self.assertEqual(len(stored.content['site_import']['article_sha256']), 64)
-            db.dispose()
+            db, factory = self._open_db()
+            job_id = '00000000-0000-4000-8000-000000000001'
+            try:
+                with factory.begin() as session:
+                    session.execute(delete(OcrJob).where(OcrJob.id == job_id))
+                job = {'id': job_id,
+                       'request': {'source_id': 'government-english-2023', 'page_url': GOV_URL}, 'config': {}}
+                with patch('worker.site_import.Crawler') as crawler:
+                    crawler.return_value.fetch.side_effect = [(government_html().encode(), 'text/html')] + [ValueError('robots denied')] * 5
+                    run_site(job, directory, factory, lambda: None)
+                    crawler.return_value.close.assert_called_once()
+                self.assertEqual(job['status'], 'partial_failed')
+                with factory() as session:
+                    stored = session.get(OcrJob, job['id'])
+                    self.assertEqual(len(stored.content['errors']), 5)
+                    self.assertEqual(stored.content['pages'], [])
+                    self.assertEqual(len(stored.content['site_import']['article_sha256']), 64)
+            finally:
+                with factory.begin() as session:
+                    session.execute(delete(OcrJob).where(OcrJob.id == job_id))
+                db.dispose()
 
     def test_real_site_pipeline_engine_with_owned_images(self):
+        from sqlalchemy import delete
         try:
             engine()
         except Exception as error:
@@ -100,24 +117,30 @@ class SiteAdapterTests(unittest.TestCase):
         image.save(output, format='PNG')
         image.close()
         with tempfile.TemporaryDirectory() as directory:
-            db = create_engine('sqlite://')
-            Base.metadata.create_all(db)
-            factory = sessionmaker(db)
-            job = {'id': '00000000-0000-4000-8000-000000000002',
-                   'request': {'source_id': 'zim-english-2024', 'page_url': ZIM_URL}, 'config': {}}
-            snapshots = []
-            with patch('worker.site_import.Crawler') as crawler:
-                crawler.return_value.fetch.side_effect = [(zim_html().encode(), 'text/html')] + [(output.getvalue(), 'image/png')] * 5
-                run_site(job, directory, factory, lambda: snapshots.append(copy.deepcopy(job)))
-            self.assertEqual(job['status'], 'needs_review')
-            self.assertEqual(job['progress'], {'stage': 'ocr', 'completed': 5, 'total': 5, 'unit': 'page'})
-            with factory() as session:
-                content = session.get(OcrJob, job['id']).content
-                self.assertEqual(len(content['pages']), 5)
-                for page in content['pages']:
-                    self.assertIn('English practice test', page['original_text'])
-                    self.assertIn('Tiếng Việt', page['original_text'])
-                    self.assertFalse(page['confirmed'])
+            db, factory = self._open_db()
+            job_id = '00000000-0000-4000-8000-000000000002'
+            try:
+                with factory.begin() as session:
+                    session.execute(delete(OcrJob).where(OcrJob.id == job_id))
+                job = {'id': job_id,
+                       'request': {'source_id': 'zim-english-2024', 'page_url': ZIM_URL}, 'config': {}}
+                snapshots = []
+                with patch('worker.site_import.Crawler') as crawler:
+                    crawler.return_value.fetch.side_effect = [(zim_html().encode(), 'text/html')] + [(output.getvalue(), 'image/png')] * 5
+                    run_site(job, directory, factory, lambda: snapshots.append(copy.deepcopy(job)))
+                self.assertEqual(job['status'], 'needs_review')
+                self.assertEqual(job['progress'], {'stage': 'ocr', 'completed': 5, 'total': 5, 'unit': 'page'})
+                with factory() as session:
+                    content = session.get(OcrJob, job['id']).content
+                    self.assertEqual(len(content['pages']), 5)
+                    for page in content['pages']:
+                        self.assertIn('English practice test', page['original_text'])
+                        self.assertIn('Tiếng Việt', page['original_text'])
+                        self.assertFalse(page['confirmed'])
+            finally:
+                with factory.begin() as session:
+                    session.execute(delete(OcrJob).where(OcrJob.id == job_id))
+                db.dispose()
                 self.assertIsNone(content['site_import']['normalized_package'])
             self.assertTrue(any(s['progress']['total'] is None for s in snapshots))
             db.dispose()

@@ -34,10 +34,8 @@ def two_question_exam():
 
 class QuestionReportTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        db_path = Path(self.tmp.name) / "question-reports.sqlite"
-        self.engine, self.factory = database(f"sqlite:///{db_path.as_posix()}")
-        migrate(self.engine)
+        from db_test_utils import open_test_database
+        self.engine, self.factory = open_test_database(clean=True)
         self.exam = two_question_exam()
         publish(self.factory, self.exam)
         self.now = [1_767_000_000.0]
@@ -47,7 +45,6 @@ class QuestionReportTests(unittest.TestCase):
     def tearDown(self):
         self.client.close()
         self.engine.dispose()
-        self.tmp.cleanup()
 
     def _create_user_client(self, *, email: str, name: str) -> tuple[str, TestClient]:
         user_id = str(uuid4())
@@ -422,7 +419,7 @@ class QuestionReportTests(unittest.TestCase):
                 404,
             )
 
-    def test_sqlite_migration_idempotency_readiness_and_check_constraint(self):
+    def test_database_migration_idempotency_readiness_and_check_constraint(self):
         with self.engine.begin() as conn:
             conn.execute(text("DROP TABLE question_reports"))
         self.assertEqual(self.client.get("/api/health/ready").status_code, 503)
@@ -436,9 +433,6 @@ class QuestionReportTests(unittest.TestCase):
         self.assertTrue(
             {"ix_question_reports_status_created", "ix_question_reports_exam_question"}.issubset(index_names)
         )
-        with self.engine.connect() as conn:
-            self.assertEqual(conn.execute(text("PRAGMA integrity_check")).scalar(), "ok")
-            self.assertEqual(conn.execute(text("PRAGMA foreign_key_check")).fetchall(), [])
 
         # CheckConstraint rejects invalid status at DB layer.
         with self.assertRaises(IntegrityError), self.factory.begin() as session:
