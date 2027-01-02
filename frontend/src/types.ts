@@ -37,7 +37,7 @@ export interface PracticeOption {
   available: boolean; reason?: string
 }
 export interface Practice {
-  mode: 'full' | 'quick'; durationSeconds: number; originalQuestionCount: number
+  mode: 'full' | 'quick' | 'retry_wrong'; durationSeconds: number; originalQuestionCount: number
   selectedQuestionCount: number; percentage: number; shuffleQuestions: boolean; shuffleOptions: boolean
 }
 export interface StartOptions {

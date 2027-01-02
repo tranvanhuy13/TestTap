@@ -24,5 +24,9 @@ export function practiceLabel(practice: Practice | undefined, questionCount: num
   if (practice?.mode === 'quick') {
     return `Luyện nhanh · ${practice.durationSeconds / 60} phút · ${practice.selectedQuestionCount}/${practice.originalQuestionCount} câu`
   }
+  if (practice?.mode === 'retry_wrong') {
+    const minutes = Math.max(1, Math.round(practice.durationSeconds / 60))
+    return `Ôn câu sai · ${minutes} phút · ${practice.selectedQuestionCount}/${practice.originalQuestionCount} câu`
+  }
   return `Nguyên đề · ${questionCount} câu`
 }

@@ -27,6 +27,7 @@ from .core.operations import RequestLimiter
 from .learner.statistics import account_results, summarize
 from .learner.study_rhythm import rhythm_router
 from .exams.discovery import discovery_router
+from .exams.wrong_questions import wrong_questions_router
 from .learner.feedback import feedback_router
 from .learner.question_reports import question_reports_router
 
@@ -65,6 +66,7 @@ def create_app(factory=None, clock=time.time, secure_cookie=True, limiter=None):
     app.include_router(rhythm_router(sessions, clock))
     app.include_router(feedback_router(sessions, clock))
     app.include_router(question_reports_router(sessions, clock))
+    app.include_router(wrong_questions_router(sessions, clock, secure_cookie))
     # Register the literal /exams/popular before the generic /exams/{exam_id}.
     app.include_router(discovery_router(sessions, clock))
     register_auth(app, sessions, clock, secure_cookie)
