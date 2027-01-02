@@ -36,6 +36,11 @@ class PublishPackageBody(BaseModel):
     confirmed_review: bool = True
 
 
+class ImportDraftBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=2, max_length=8_000_000)
+
+
 class AnalyzeUrlBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     url: str = Field(min_length=1, max_length=2000)
@@ -162,10 +167,14 @@ def admin_router(sessions, clock):
 
     @router.get("/api/admin/crawl/capabilities", dependencies=[Depends(authorize)])
     def crawl_capabilities():
-        from worker.gemini_vision import gemini_model_name, is_gemini_configured
+        from worker.gemini_vision import gemini_model_name, gemini_model_waterfall, is_gemini_configured
+        from worker.layout_ocr import local_ocr_capabilities
         return {
             "vision_ai_enabled": is_gemini_configured(),
             "vision_model": gemini_model_name(),
+            "vision_fallback_models": gemini_model_waterfall(),
+            "local_layout_ocr": local_ocr_capabilities(),
+            "local_draft_import_supported": True,
             "docx_supported": True,
             "xlsx_supported": True,
         }
@@ -340,6 +349,19 @@ def admin_router(sessions, clock):
             raise HTTPException(422, "Dữ liệu ảnh base64 không hợp lệ.") from None
         except Exception as error:
             raise HTTPException(500, f"Không thể phân tích ảnh ({type(error).__name__}).") from None
+
+    @router.post("/api/admin/crawl/import-draft", dependencies=[Depends(authorize)])
+    def import_local_draft(body: ImportDraftBody):
+        import json
+        from jsonschema.exceptions import ValidationError
+        from worker.exam_builder import summarize_imported_draft_package
+
+        try:
+            raw_package = json.loads(body.text)
+            result = summarize_imported_draft_package(raw_package)
+            return materialize_preview_assets(result)
+        except (ValueError, KeyError, TypeError, ValidationError) as error:
+            raise HTTPException(422, f"Bản nháp JSON không hợp lệ: {error}") from None
 
     @router.post("/api/admin/crawl/publish", status_code=201)
     def publish_direct(body: PublishPackageBody, admin: dict = Depends(authorize)):

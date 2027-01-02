@@ -7,8 +7,10 @@ import tempfile
 from pathlib import Path
 from uuid import uuid4
 
-from PIL import Image, ImageFilter, ImageOps
+from PIL import Image
 import pypdfium2 as pdfium
+
+from .layout_ocr import preprocess_for_local_ocr
 
 MAX_FILES = 10
 MAX_BYTES = 10 * 1024 * 1024
@@ -59,8 +61,11 @@ def images(path):
                     page = document[index]
                     try:
                         width, height = page.get_size()
-                        bounded(int(width * 2) + 1, int(height * 2) + 1)
-                        bitmap = page.render(scale=2)
+                        render_scale = 3
+                        if (int(width * render_scale) + 1) * (int(height * render_scale) + 1) > MAX_PIXELS:
+                            render_scale = 2
+                        bounded(int(width * render_scale) + 1, int(height * render_scale) + 1)
+                        bitmap = page.render(scale=render_scale)
                         try:
                             yield bitmap.to_pil().convert("RGB"), None
                         finally:
@@ -78,16 +83,21 @@ def images(path):
             yield image.convert("RGB"), None
 
 
-def preprocess_for_ocr(image: Image.Image) -> tuple[Image.Image, float]:
-    """Upscale and enhance contrast for sharper math symbols and subscripts without exceeding MAX_PIXELS."""
-    gray = ImageOps.autocontrast(image.convert("L"), cutoff=1)
-    width, height = gray.size
-    scale = 1.0
-    if width < 1700 and int(width * 1.5) * int(height * 1.5) <= MAX_PIXELS // 2:
-        scale = 1.5
-        gray = gray.resize((int(round(width * scale)), int(round(height * scale))), Image.Resampling.LANCZOS)
-    gray = gray.filter(ImageFilter.SHARPEN)
-    return gray, scale
+def preprocess_for_ocr(
+    image: Image.Image,
+    *,
+    mask_figures: bool = False,
+    strip_colored_pen: bool = True,
+    strip_vertical_rules: bool = True,
+) -> tuple[Image.Image, float]:
+    """Deskew, remove colored pen marks, normalize lighting, and upscale for sharper math/Vietnamese OCR."""
+    processed, scale, _meta = preprocess_for_local_ocr(
+        image,
+        mask_figures=mask_figures,
+        strip_colored_pen=strip_colored_pen,
+        strip_vertical_rules=strip_vertical_rules,
+    )
+    return processed, scale
 
 
 def recognize(image, executable, *, psm=None, lang="vie+eng"):
@@ -105,9 +115,9 @@ def recognize(image, executable, *, psm=None, lang="vie+eng"):
         return result.stdout.decode("utf-8")
 
 
-def recognize_with_layout(image, executable, *, psm=None, lang="vie+eng"):
-    """Run Tesseract once in TSV mode to return both extracted text and original-image line bounding boxes."""
-    processed, scale = preprocess_for_ocr(image)
+def recognize_with_layout(image, executable, *, psm=None, lang="vie+eng", mask_figures=True):
+    """Run layout-first preprocessing + Tesseract TSV mode for extracted text and original-image line boxes."""
+    processed, scale = preprocess_for_ocr(image, mask_figures=mask_figures)
     with tempfile.TemporaryDirectory(prefix="testtap-ocr-") as directory:
         source = Path(directory) / "page.png"
         processed.save(source)

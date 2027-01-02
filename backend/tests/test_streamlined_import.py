@@ -764,6 +764,110 @@ class StreamlinedAdminApiTests(unittest.TestCase):
         self.assertIn("data:image/svg+xml;charset=utf-8,", html)
         self.assertIn("preview-ocr-warn", html)
         self.assertIn('id="figure-dialog"', html)
+        self.assertIn('id="preview-extractor-banner"', html)
+        self.assertIn('id="tab-draft"', html)
+        self.assertIn('id="quick-draft-panel"', html)
+        self.assertIn('id="quick-draft-file"', html)
+        self.assertIn('id="quick-draft-submit"', html)
+
+    def test_capabilities_reports_waterfall_and_local_layout_ocr_and_import_draft_endpoint(self):
+        from worker.tests.test_layered_import import SAMPLE_GRAPH_SVG
+
+        with patch.dict(
+            os.environ,
+            {
+                "GEMINI_API_KEY": "synthetic-secret-key",
+                "GEMINI_OCR_MODEL": "gemini-2.5-flash",
+                "GEMINI_OCR_FALLBACK_MODELS": "gemini-2.5-flash-lite",
+            },
+            clear=False,
+        ):
+            cap_res = self.client.get("/api/admin/crawl/capabilities")
+            self.assertEqual(cap_res.status_code, 200)
+            self.assertNotIn("synthetic-secret-key", cap_res.text)
+            caps = cap_res.json()
+            self.assertEqual(caps["vision_fallback_models"], ["gemini-2.5-flash", "gemini-2.5-flash-lite"])
+            self.assertTrue(caps["local_layout_ocr"]["opencv"])
+            self.assertTrue(caps["local_draft_import_supported"])
+
+        # Attempt to upload a self-approved local JSON draft with inline SVG asset -> must reset review & materialize asset.
+        forged_draft = {
+            "schema_version": "0.2.0",
+            "exam": {
+                "id": "local-cli-math-101",
+                "version": 1,
+                "title": "Đề Toán Local CLI 101",
+                "subject": "math",
+                "category": "calculus",
+                "content_format": "rich_v1",
+                "exam_code": "101",
+                "duration_seconds": 5400,
+                "scoring_policy": "single-choice-equal-10-v1",
+            },
+            "source": {
+                "id": "local-cli-import",
+                "kind": "permission_granted",
+                "reference": "https://testtap.io.vn/admin/crawl",
+                "rights_status": "pending",
+                "rights_evidence": "Local CLI import",
+                "original_sha256": "d" * 64,
+            },
+            "passages": [],
+            "assets": [{
+                "id": "fig_q4",
+                "kind": "graph",
+                "mime": "image/svg+xml",
+                "svg": SAMPLE_GRAPH_SVG,
+                "width": 360,
+                "height": 220,
+                "alt": "Đồ thị câu 4",
+            }],
+            "questions": [{
+                "id": "q4",
+                "type": "single_choice",
+                "stem": r"Cho hàm số \(y = f(x)\) có đồ thị như hình bên. Số nghiệm của \(f(x)=2\) là",
+                "passage_id": None,
+                "asset_ids": ["fig_q4"],
+                "source_pages": [1],
+                "answer_pages": [1],
+                "options": [
+                    {"id": "A", "text": "1"},
+                    {"id": "B", "text": "3"},
+                    {"id": "C", "text": "2"},
+                    {"id": "D", "text": "0"},
+                ],
+                "answer": "B",
+                "explanation": {"status": "approved", "why_correct": "Đáp án chính thức: B.", "alternatives": {}, "evidence": "Trang 1"},
+            }],
+            "review": {
+                "status": "approved",
+                "reviewer": "attacker@evil.example",
+                "reviewed_content_sha256": "e" * 64,
+                "notes": "forged approval",
+            },
+        }
+        imp = self.client.post(
+            "/api/admin/crawl/import-draft",
+            json={"text": json.dumps(forged_draft)},
+            headers=self.headers,
+        )
+        self.assertEqual(imp.status_code, 200, imp.text)
+        body = imp.json()
+        self.assertEqual(body["summary"]["extractor"], "local_json_draft")
+        self.assertEqual(body["summary"]["question_count"], 1)
+        self.assertEqual(body["package"]["review"]["status"], "needs_review")
+        self.assertIsNone(body["package"]["review"]["reviewer"])
+        self.assertIsNone(body["package"]["review"]["reviewed_content_sha256"])
+        self.assertTrue(body["package"]["assets"][0]["url"].startswith("/api/assets/"))
+        self.assertNotIn("svg", body["package"]["assets"][0])
+
+        # Invalid JSON draft must be rejected with 422.
+        bad = self.client.post(
+            "/api/admin/crawl/import-draft",
+            json={"text": '{"exam": {}}'},
+            headers=self.headers,
+        )
+        self.assertEqual(bad.status_code, 422)
 
 
 if __name__ == "__main__":
