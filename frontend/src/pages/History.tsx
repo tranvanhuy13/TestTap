@@ -4,6 +4,7 @@ import type { Result } from '../types'
 import { ReportLoading } from '../components/ReportLoading'
 import { Link } from 'react-router-dom'
 import { StudyRhythm } from '../features/study-rhythm/StudyRhythm'
+import { WrongQuestionsSection } from '../features/wrong-questions/WrongQuestionsSection'
 import { practiceLabel } from '../lib/practice'
 import { api, timeLabel } from '../lib/api'
 import { useResource } from '../lib/useResource'
@@ -39,6 +40,7 @@ export function HistoryPage() {
   const { data, error, retry } = useResource(loader)
   return <main id="main" className="page-container account-page"><PageHeading eyebrow="NHÌN LẠI CHẶNG ĐƯỜNG" title="Lịch sử làm bài" description="Những bài đã hoàn thành, được lưu theo tài khoản của bạn." action={<Link className="button button-primary" to="/">Làm bài mới</Link>} />
     <ReportFilters {...filters} subjects={data?.availableSubjects ?? []} />
+    {!error ? <WrongQuestionsSection subject={filters.subject} /> : null}
     <div className="history-search-row"><form className="history-toolbar" onSubmit={event => { event.preventDefault(); filters.change('search', String(new FormData(event.currentTarget).get('search') ?? '').trim()) }}>
       <div className="search-field"><Search size={18} aria-hidden="true" /><input key={filters.search} name="search" aria-label="Tìm bài theo tên đề" placeholder="Tìm bài theo tên đề…" maxLength={200} defaultValue={filters.search} /></div><button className="button button-secondary" type="submit">Tìm kiếm</button>
     </form>

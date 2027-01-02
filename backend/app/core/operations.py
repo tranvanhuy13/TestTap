@@ -17,7 +17,11 @@ class RequestLimiter:
         self.lock = Lock()
 
     def retry_after(self, method, path, peer):
-        if method == 'POST' and path == '/api/attempts':
+        if method == 'POST' and (
+            path == '/api/attempts'
+            or path == '/api/me/wrong-questions/retry'
+            or (path.startswith('/api/attempts/') and path.endswith('/retry-wrong'))
+        ):
             group = 'attempts'
         elif method == 'GET' and path == '/api/auth/google/start':
             group = 'oauth'
