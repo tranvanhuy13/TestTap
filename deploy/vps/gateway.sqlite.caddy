@@ -9,7 +9,7 @@ api.testtap.io.vn {
  }
  @blocked {
   path /admin /admin/* /api/admin /api/admin/*
-  not path /admin/crawl /api/admin/crawl /api/admin/crawl/* /api/admin/users /api/admin/users/* /api/admin/attempts /api/admin/attempts/* /api/admin/audit
+  not path /admin/crawl /api/admin/crawl /api/admin/crawl/* /api/admin/users /api/admin/users/* /api/admin/attempts /api/admin/attempts/* /api/admin/audit /api/admin/feedback /api/admin/question-reports /api/admin/question-reports/*
  }
  handle @blocked {
   respond 404

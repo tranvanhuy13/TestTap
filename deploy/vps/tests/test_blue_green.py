@@ -233,5 +233,98 @@ class BlueGreenTests(unittest.TestCase):
         self.assertLess(self.events.index(withdraw_cmd), self.events.index(reload_cmd))
         self.assertLess(self.events.index(publish_cmd), self.events.index(reload_cmd))
 
+    def test_sqlite_schema_already_compatible_skips_migration_zero_downtime(self):
+        path = self.shared / 'app.env'
+        path.write_text(path.read_text().replace('DATABASE_URL=',
+                        'DATABASE_URL=sqlite:////var/lib/testtap/testtap.sqlite'))
+        self.old['database_ready'] = True
+        (self.shared / 'active-api.json').write_text(json.dumps(self.old))
+        self.deployer.deploy()
+        # Only read-only verify_db ran; no migrate or pre-switch stop of old container.
+        self.assertFalse(any('migrate' in event for event in self.events))
+        stop_idx = next(i for i, e in enumerate(self.events) if e[:2] == ('docker', 'stop'))
+        reload_idx = next(i for i, e in enumerate(self.events) if 'reload' in e)
+        self.assertGreater(stop_idx, reload_idx)
+
+    def test_sqlite_schema_upgrade_runs_qa_then_backup_migrate_verify_before_candidate(self):
+        path = self.shared / 'app.env'
+        path.write_text(path.read_text().replace('DATABASE_URL=',
+                        'DATABASE_URL=sqlite:////var/lib/testtap/testtap.sqlite'))
+        self.old['database_ready'] = True
+        (self.shared / 'active-api.json').write_text(json.dumps(self.old))
+        verify_calls = 0
+
+        def fail_first_verify(args):
+            nonlocal verify_calls
+            if args[:2] == ('docker', 'run') and 'readonly' in str(args) and args[-1] == bg.DB_PATH:
+                verify_calls += 1
+                return verify_calls == 1
+            return False
+
+        self.fail = fail_first_verify
+        self.deployer.deploy()
+
+        qa_migrate = [i for i, e in enumerate(self.events) if 'migrate' in e and 'migration-qa-cd-' in str(e)]
+        runtime_migrate = [i for i, e in enumerate(self.events) if 'migrate' in e and f'DATABASE_URL=sqlite:///{bg.DB_PATH}' in e]
+        stop_old = self.events.index(('docker', 'stop', '--timeout', '30', self.old['container']))
+        start_old = self.events.index(('docker', 'start', self.old['container']))
+        backup_runtime = next(i for i, e in enumerate(self.events) if 'before-cd-' in str(e))
+        start_candidate = next(i for i, e in enumerate(self.events) if e[:4] == ('docker', 'run', '-d', '--name'))
+        self.assertEqual(len(qa_migrate), 2)
+        self.assertEqual(len(runtime_migrate), 1)
+        self.assertLess(qa_migrate[-1], stop_old)
+        self.assertLess(stop_old, backup_runtime)
+        self.assertLess(backup_runtime, runtime_migrate[0])
+        self.assertLess(runtime_migrate[0], start_old)
+        self.assertLess(start_old, start_candidate)
+        self.assertEqual(json.loads((self.shared / 'active-api.json').read_text())['sha'], SHA)
+
+    def test_sqlite_qa_dry_run_failure_aborts_without_stopping_old_api(self):
+        path = self.shared / 'app.env'
+        path.write_text(path.read_text().replace('DATABASE_URL=',
+                        'DATABASE_URL=sqlite:////var/lib/testtap/testtap.sqlite'))
+        self.old['database_ready'] = True
+        (self.shared / 'active-api.json').write_text(json.dumps(self.old))
+
+        def fail_verify_and_qa(args):
+            if args[:2] == ('docker', 'run') and 'readonly' in str(args):
+                return True
+            if 'migrate' in args and 'migration-qa-cd-' in str(args):
+                return True
+            return False
+
+        self.fail = fail_verify_and_qa
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.deployer.deploy()
+        self.assertFalse(any(e[:2] == ('docker', 'stop') for e in self.events))
+        self.assertFalse(any(e[:4] == ('docker', 'run', '-d', '--name') for e in self.events))
+        self.assertFalse(any('reload' in e for e in self.events))
+        self.assertTrue(any('rm' in e and 'migration-qa-cd-' in str(e) for e in self.events))
+
+    def test_sqlite_runtime_migration_failure_restarts_old_api_and_never_switches(self):
+        path = self.shared / 'app.env'
+        path.write_text(path.read_text().replace('DATABASE_URL=',
+                        'DATABASE_URL=sqlite:////var/lib/testtap/testtap.sqlite'))
+        self.old['database_ready'] = True
+        (self.shared / 'active-api.json').write_text(json.dumps(self.old))
+        verify_calls = 0
+
+        def fail_initial_and_runtime_migrate(args):
+            nonlocal verify_calls
+            if args[:2] == ('docker', 'run') and 'readonly' in str(args) and args[-1] == bg.DB_PATH:
+                verify_calls += 1
+                return verify_calls == 1
+            if 'migrate' in args and f'DATABASE_URL=sqlite:///{bg.DB_PATH}' in args:
+                return True
+            return False
+
+        self.fail = fail_initial_and_runtime_migrate
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.deployer.deploy()
+        self.assertIn(('docker', 'stop', '--timeout', '30', self.old['container']), self.events)
+        self.assertIn(('docker', 'start', self.old['container']), self.events)
+        self.assertFalse(any(e[:4] == ('docker', 'run', '-d', '--name') for e in self.events))
+        self.assertFalse(any('reload' in e for e in self.events))
+
 
 if __name__ == '__main__': unittest.main()

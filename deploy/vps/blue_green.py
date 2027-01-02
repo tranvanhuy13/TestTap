@@ -9,6 +9,7 @@ import sys
 import time
 from uuid import uuid4
 
+from offline_migrate import DB_PATH, upgrade_sqlite_schema, verify_db
 from smoke_gateway import probe
 
 EDGE = 'testtap-vps-web-caddy-1'
@@ -113,6 +114,22 @@ class Deployer:
         self.journal.unlink()
         run('docker', 'rm', '-f', pending['candidate'])
 
+    def ensure_sqlite_schema(self, old):
+        try:
+            verify_db(self.image, DB_PATH, runner=run)
+            return
+        except subprocess.CalledProcessError:
+            pass
+        api_container = old['container'] if old.get('database_ready', False) else None
+        result = upgrade_sqlite_schema(
+            self.image,
+            api_container,
+            label='cd-' + self.sha[:12],
+            dry_run=False,
+            runner=run,
+        )
+        print(f"Applied QA-verified additive SQLite migration; backup={result['backup']}")
+
     def deploy(self):
         app = env_values(self.shared / 'app.env')
         url = app.get('DATABASE_URL', '').strip()
@@ -137,6 +154,8 @@ class Deployer:
             raise RuntimeError('Expected linux/amd64 image')
         if metadata['Config']['Labels'].get('org.opencontainers.image.revision') != self.sha:
             raise RuntimeError('Image revision does not match tested commit')
+        if self.database_ready:
+            self.ensure_sqlite_schema(old)
         previous_main = (self.edge / 'Caddyfile').read_text()
         previous_gateway = (self.edge / 'sites/gateway.caddy').read_text()
         switched = False

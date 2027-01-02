@@ -232,16 +232,20 @@ jobs:
   documents:
     name: Render DOCX handoff
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
       # Project owner approved standalone headless LibreOffice in CI.
       - name: Install headless document renderer
+        env:
+          DEBIAN_FRONTEND: noninteractive
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libreoffice-writer poppler-utils fonts-liberation
+          sudo apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30
+          sudo apt-get install -y --no-install-recommends \
+            -o Acquire::Retries=3 -o Acquire::http::Timeout=30 \
+            libreoffice-writer-nogui poppler-utils fonts-liberation
       - name: Render handoff and rasterize every page
         run: |
           mkdir -p artifacts/document-review

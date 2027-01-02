@@ -57,6 +57,11 @@ for path, token, expected in [
     ('/api/admin/users', False, 404), ('/api/admin/users', True, 401),
     ('/api/admin/users/qa/status', True, 401),
     ('/api/admin/attempts', True, 401), ('/api/admin/audit', True, 401),
+    ('/api/admin/feedback', False, 404), ('/api/admin/feedback', True, 401),
+    ('/api/admin/question-reports', False, 404), ('/api/admin/question-reports', True, 401),
+    ('/api/admin/question-reports/rep-123', True, 401),
+    ('/api/question-reports', True, 200),
+    ('/api/study-sessions', True, 200),
 ]:
     try:
         response = urlopen(Request(origin + path, headers={

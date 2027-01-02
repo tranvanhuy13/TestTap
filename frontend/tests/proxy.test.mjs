@@ -60,8 +60,8 @@ test('only crawl page and crawl API are forwarded, with private responses', () =
 test("embedded workspace uses the protected crawl API",()=>{assert.equal(backendUrl("https://api.example.com","admin/crawl/workspace").pathname,"/api/admin/crawl/workspace")})
 
 test('management API is explicitly allowlisted without allowing arbitrary admin paths', () => {
-  for (const path of ['admin/users', 'admin/users/qa-123', 'admin/users/qa-123/status', 'admin/attempts', 'admin/attempts/qa-123', 'admin/audit']) assert.equal(backendUrl('https://api.example.com', path).pathname, '/api/' + path)
-  for (const path of ['admin/users/qa/role', 'admin/users/qa/status/extra', 'admin/audit/extra', 'admin/attempts/qa/delete']) assert.throws(() => backendUrl('https://api.example.com', path))
+  for (const path of ['admin/users', 'admin/users/qa-123', 'admin/users/qa-123/status', 'admin/attempts', 'admin/attempts/qa-123', 'admin/audit', 'admin/feedback']) assert.equal(backendUrl('https://api.example.com', path).pathname, '/api/' + path)
+  for (const path of ['admin/users/qa/role', 'admin/users/qa/status/extra', 'admin/audit/extra', 'admin/feedback/extra', 'admin/attempts/qa/delete']) assert.throws(() => backendUrl('https://api.example.com', path))
 })
 
 test('feedback API allows only /feedback, /feedback/eligibility and /feedback/dismiss', () => {
