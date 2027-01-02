@@ -27,7 +27,7 @@ function requireReportSubjects<T extends { availableSubjects: string[] }>(data: 
   return data
 }
 
-function requireStatistics(data: Statistics): Statistics {
+export function requireStatistics(data: Statistics): Statistics {
   requireReportSubjects(data)
   if (![data.incorrectCount, data.unansweredCount].every(count => Number.isSafeInteger(count) && count >= 0)) {
     throw new ApiError(reportUnavailable, 502)
@@ -55,9 +55,35 @@ export const api = {
 }
 
 export interface User { id: string; name: string; email: string; role: 'admin' | 'user' }
+export interface RecommendedExam {
+  id: string
+  title: string
+  subject: string
+  category: string
+  questionCount: number
+  durationSeconds: number
+}
+export interface CategoryStat {
+  subject: string
+  category: string
+  submittedCount: number
+  totalQuestions: number
+  correctCount: number
+  incorrectCount: number
+  unansweredCount: number
+  accuracyPercent: number
+  averageScore: number
+  avgSecondsPerQuestion: number | null
+}
+export interface WeakArea extends CategoryStat {
+  recommendedExams: RecommendedExam[]
+}
 export interface Statistics {
   submittedCount: number; averageScore: number | null; totalSeconds: number; totalQuestions: number; correctCount: number; incorrectCount: number; unansweredCount: number; availableSubjects: string[]
+  avgSecondsPerQuestion?: number | null
   bySubject: { subject: string; submittedCount: number; averageScore: number }[]
+  byCategory?: CategoryStat[]
+  weakAreas?: WeakArea[]
   recentAttempts: { id: string; title: string; score: number; submittedAt: string }[]
 }
 

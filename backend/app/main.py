@@ -25,6 +25,7 @@ from .admin.crawl import admin_router
 from .admin.management import admin_management_router
 from .core.operations import RequestLimiter
 from .learner.statistics import account_results, summarize
+from .learner.topic_analytics import enrich_weak_area_recommendations
 from .learner.study_rhythm import rhythm_router
 from .exams.discovery import discovery_router
 from .exams.wrong_questions import wrong_questions_router
@@ -286,6 +287,7 @@ def create_app(factory=None, clock=time.time, secure_cookie=True, limiter=None):
             user = require_user(session, request, clock())
             rows = session.scalars(account_results(user.id, clock(), period, subject)).all()
             result = summarize(rows)
+            result["weakAreas"] = enrich_weak_area_recommendations(session, result["weakAreas"])
             result["availableSubjects"] = sorted(set(session.scalars(select(
                 Attempt.result["exam"]["subject"].as_string()).where(
                     Attempt.user_id == user.id, Attempt.result.is_not(None)))))

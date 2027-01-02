@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy import select, func
 
 from ..db.database import Attempt
+from .topic_analytics import analyze_topics
 
 
 REPORT_TIMEZONE = timezone(timedelta(hours=7))
@@ -36,6 +37,7 @@ def summarize(rows):
     subjects = {}
     for row in rows:
         subjects.setdefault(row["exam"]["subject"], []).append(row["score"])
+    analytics = analyze_topics(rows)
     return {
         "submittedCount": len(rows),
         "averageScore": round(sum(r["score"] for r in rows) / len(rows), 2) if rows else None,
@@ -44,9 +46,12 @@ def summarize(rows):
         "correctCount": sum(r["correct"] for r in rows),
         "incorrectCount": sum(r["incorrect"] for r in rows),
         "unansweredCount": sum(r["unanswered"] for r in rows),
+        "avgSecondsPerQuestion": analytics["avgSecondsPerQuestion"],
         "bySubject": [{"subject": subject, "submittedCount": len(values),
                        "averageScore": round(sum(values) / len(values), 2)}
                       for subject, values in sorted(subjects.items())],
+        "byCategory": analytics["byCategory"],
+        "weakAreas": analytics["weakAreas"],
         "recentAttempts": [{"id": r["id"], "title": r["exam"]["title"], "score": r["score"],
                             "submittedAt": r["submittedAt"]} for r in reversed(rows[:8])],
     }
