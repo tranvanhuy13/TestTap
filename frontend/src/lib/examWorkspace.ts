@@ -1,7 +1,36 @@
 const MARKED_STORAGE_PREFIX = 'testtap:marked:'
+const MARKED_INDEX_KEY = 'testtap:marked:index'
+export const MAX_MARKED_ATTEMPTS = 30
+
+type MarkedWriteStorage = Pick<Storage, 'setItem' | 'removeItem'> & Partial<Pick<Storage, 'getItem'>>
+type MarkedClearStorage = Pick<Storage, 'removeItem'> & Partial<Pick<Storage, 'getItem' | 'setItem'>>
 
 function storageKey(attemptId: string): string {
   return `${MARKED_STORAGE_PREFIX}${attemptId}`
+}
+
+function readMarkedIndex(storage: Partial<Pick<Storage, 'getItem'>>): string[] {
+  if (typeof storage.getItem !== 'function') return []
+  try {
+    const raw = storage.getItem(MARKED_INDEX_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return [...new Set(parsed.filter((item): item is string => typeof item === 'string' && item.length > 0))]
+  } catch {
+    return []
+  }
+}
+
+function writeMarkedIndex(
+  index: string[],
+  storage: Partial<Pick<Storage, 'setItem' | 'removeItem'>>,
+): void {
+  if (index.length === 0) {
+    storage.removeItem?.(MARKED_INDEX_KEY)
+  } else {
+    storage.setItem?.(MARKED_INDEX_KEY, JSON.stringify(index))
+  }
 }
 
 export function loadMarkedQuestions(attemptId: string, storage: Pick<Storage, 'getItem'> | undefined = typeof window !== 'undefined' ? window.localStorage : undefined): string[] {
@@ -17,20 +46,44 @@ export function loadMarkedQuestions(attemptId: string, storage: Pick<Storage, 'g
   }
 }
 
-export function saveMarkedQuestions(attemptId: string, marked: string[], storage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = typeof window !== 'undefined' ? window.localStorage : undefined): void {
+export function saveMarkedQuestions(
+  attemptId: string,
+  marked: string[],
+  storage: MarkedWriteStorage | undefined = typeof window !== 'undefined' ? window.localStorage : undefined,
+  maxAttempts = MAX_MARKED_ATTEMPTS,
+): void {
   if (!attemptId || !storage) return
   try {
-    if (!marked.length) storage.removeItem(storageKey(attemptId))
-    else storage.setItem(storageKey(attemptId), JSON.stringify([...new Set(marked)]))
+    const unique = [...new Set(marked.filter((item): item is string => typeof item === 'string' && item.length > 0))]
+    if (!unique.length) {
+      storage.removeItem(storageKey(attemptId))
+      if (typeof storage.getItem === 'function') {
+        writeMarkedIndex(readMarkedIndex(storage).filter(id => id !== attemptId), storage)
+      }
+      return
+    }
+    storage.setItem(storageKey(attemptId), JSON.stringify(unique))
+    if (typeof storage.getItem === 'function') {
+      const limit = Math.max(1, maxAttempts)
+      const nextIndex = [attemptId, ...readMarkedIndex(storage).filter(id => id !== attemptId)]
+      const kept = nextIndex.slice(0, limit)
+      for (const evicted of nextIndex.slice(limit)) {
+        storage.removeItem(storageKey(evicted))
+      }
+      writeMarkedIndex(kept, storage)
+    }
   } catch {
     // Ignore storage quota / private mode failures.
   }
 }
 
-export function clearMarkedQuestions(attemptId: string, storage: Pick<Storage, 'removeItem'> | undefined = typeof window !== 'undefined' ? window.localStorage : undefined): void {
+export function clearMarkedQuestions(attemptId: string, storage: MarkedClearStorage | undefined = typeof window !== 'undefined' ? window.localStorage : undefined): void {
   if (!attemptId || !storage) return
   try {
     storage.removeItem(storageKey(attemptId))
+    if (typeof storage.getItem === 'function') {
+      writeMarkedIndex(readMarkedIndex(storage).filter(id => id !== attemptId), storage)
+    }
   } catch {
     // Ignore storage failures.
   }
