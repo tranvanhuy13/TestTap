@@ -114,32 +114,45 @@ def main():
         wait_for("!!document.querySelector('dialog[open]')")
         click_button("Nộp bài ngay")
         wait_for("location.pathname.startsWith('/results/') && document.querySelector('.feedback-card.is-initial') !== null")
+        initial_check = call(
+            "eval",
+            """(() => ({
+              hasBlockingBackdrop: document.querySelector('.feedback-modal-backdrop') !== null,
+              bodyOverflow: document.body.style.overflow,
+              hasResultSummary: document.querySelector('.result-summary') !== null,
+              hasReviewWorkspace: document.querySelector('.review-workspace') !== null,
+              hasReportButton: document.querySelector('.question-report-trigger') !== null,
+            }))()""",
+        )["result"]
+        assert not initial_check["hasBlockingBackdrop"], initial_check
+        assert initial_check["bodyOverflow"] != "hidden", initial_check
+        assert initial_check["hasResultSummary"] and initial_check["hasReviewWorkspace"], initial_check
+        assert initial_check["hasReportButton"], initial_check
         call("screenshot", str(output / "feedback-initial-1280.png"), "--full")
-        checks.append({"step": "first_submission_initial_1280", "passed": True})
+        checks.append({"step": "first_submission_initial_1280", "passed": True, **initial_check})
 
-        # 2. Expand at 1440px by clicking 4 stars, pick tags, radio, comment
+        # 2. Expand inline at 1440px by clicking 4 stars, fill criteria comment + optional email
         call("set", "viewport", "1440", "1000")
         call("eval", "document.querySelectorAll('.feedback-star')[3].click()")
         wait_for("document.querySelector('.feedback-card.is-expanded') !== null")
         call(
             "eval",
             """(() => {
-              const chips = [...document.querySelectorAll('.feedback-chip')];
-              chips[0].click();
-              chips[2].click();
-              document.querySelector('.feedback-radio input[value=\"definitely\"]').click();
-              const input = document.querySelector('.feedback-comment-field input');
+              const inputs = [...document.querySelectorAll('.feedback-criterion-field input')];
               const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-              setter.call(input, 'Lời giải rõ ràng, dễ theo dõi.');
-              input.dispatchEvent(new Event('input', { bubbles: true }));
-              return true;
+              setter.call(inputs[2], 'Lời giải rõ ràng, dễ theo dõi.');
+              inputs[2].dispatchEvent(new Event('input', { bubbles: true }));
+              const emailInput = document.querySelector('.feedback-email-field input');
+              setter.call(emailInput, 'student@example.com');
+              emailInput.dispatchEvent(new Event('input', { bubbles: true }));
+              return inputs.length === 4;
             })()""",
         )
         time.sleep(0.2)
         call("screenshot", str(output / "feedback-expanded-1440.png"), "--full")
         checks.append({"step": "expanded_positive_1440", "passed": True})
 
-        # 3. Switch to 2 stars & mobile 390px: verify low-rating branch + no horizontal overflow
+        # 3. Switch to 2 stars & mobile 390px: verify low-rating class + no horizontal overflow
         call("set", "viewport", "390", "844")
         call("eval", "document.querySelectorAll('.feedback-star')[1].click()")
         wait_for("document.querySelector('.feedback-card.is-low-rating') !== null")
@@ -147,14 +160,13 @@ def main():
             "eval",
             """(() => ({
               noOverflow: document.documentElement.scrollWidth <= window.innerWidth + 1,
-              selectedChipsAfterSwitch: document.querySelectorAll('.feedback-chip.is-selected').length,
-              hasLowBranchText: document.body.innerText.includes('Bạn gặp khó khăn ở điểm nào?')
+              criteriaCount: document.querySelectorAll('.feedback-criterion-field input').length,
+              caption: document.querySelector('.feedback-card-caption')?.textContent?.trim() || '',
             }))()""",
         )["result"]
         assert mobile_check["noOverflow"], mobile_check
-        assert mobile_check["selectedChipsAfterSwitch"] == 0, mobile_check
-        assert mobile_check["hasLowBranchText"], mobile_check
-        call("eval", "document.querySelectorAll('.feedback-chip')[0].click()")
+        assert mobile_check["criteriaCount"] == 4, mobile_check
+        assert "2/5 sao" in mobile_check["caption"], mobile_check
         time.sleep(0.2)
         call("screenshot", str(output / "feedback-low-rating-390.png"), "--full")
         checks.append({"step": "low_rating_mobile_390", "passed": True, **mobile_check})
@@ -163,11 +175,10 @@ def main():
         call("set", "viewport", "1440", "1000")
         call("eval", "document.querySelectorAll('.feedback-star')[4].click()")
         wait_for("!document.querySelector('.feedback-card.is-low-rating')")
-        call("eval", "document.querySelectorAll('.feedback-chip')[0].click()")
         call(
             "eval",
             """(() => {
-              const btn = [...document.querySelectorAll('.feedback-submit-actions button')].find(b => b.textContent.includes('Gửi đánh giá'));
+              const btn = [...document.querySelectorAll('.feedback-card-actions button')].find(b => b.textContent.includes('Xác nhận'));
               btn.click();
               return true;
             })()""",
@@ -181,6 +192,7 @@ def main():
             fb = session.scalar(select(ExamFeedback))
             state = session.scalar(select(FeedbackPromptState))
             assert fb is not None and fb.rating == 5, fb
+            assert fb.contact_email == "student@example.com", fb.contact_email
             assert state is not None and state.last_action == "submitted", state
 
         # Reload page -> prompt must stay hidden (cooldown active)

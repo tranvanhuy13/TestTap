@@ -49,3 +49,6 @@ def migrate(engine):
     if "contact_email" not in feedback_columns:
         with engine.begin() as connection:
             connection.execute(text("ALTER TABLE exam_feedback ADD COLUMN contact_email VARCHAR(254) NULL"))
+
+    for index in Base.metadata.tables["question_reports"].indexes:
+        index.create(engine, checkfirst=True)

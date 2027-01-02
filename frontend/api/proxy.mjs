@@ -8,11 +8,12 @@ export function backendUrl(origin, path, query = {}) {
   const route = parts.join('/')
   const crawlPage = route === 'crawl-page'
   const crawlApi = /^admin\/crawl(?:\/[^?#\\]*)?$/.test(route)
-  const managementApi = /^admin\/(?:users(?:\/[a-zA-Z0-9-]+(?:\/status)?)?|attempts(?:\/[a-zA-Z0-9-]+)?|audit)$/.test(route)
+  const managementApi = /^admin\/(?:users(?:\/[a-zA-Z0-9-]+(?:\/status)?)?|attempts(?:\/[a-zA-Z0-9-]+)?|audit|question-reports(?:\/[a-zA-Z0-9-]+)?)$/.test(route)
   const feedbackApi = /^feedback(?:\/(?:dismiss|eligibility))?$/.test(route)
+  const questionReportApi = route === 'question-reports'
   const metaApi = route === 'meta/subjects'
   const assetApi = /^assets\/[a-f0-9]{64}$/.test(route)
-  if ((!crawlPage && !crawlApi && !managementApi && !feedbackApi && !metaApi && !assetApi && !/^(exams|attempts|auth|me|health)(\/[^?#\\]*)?$/.test(route))
+  if ((!crawlPage && !crawlApi && !managementApi && !feedbackApi && !questionReportApi && !metaApi && !assetApi && !/^(exams|attempts|auth|me|health)(\/[^?#\\]*)?$/.test(route))
       || route.split('/').some(x => x === '.' || x === '..' || /%|\x00/.test(x))) {
     throw new Error('Unsupported public API route')
   }
