@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import io
+import json
 import re
 import tempfile
 from pathlib import Path
 from typing import Callable
 from urllib.parse import urlsplit
 
+from jsonschema import Draft202012Validator
 from PIL import Image, ImageOps
 from pypdf import PdfReader
 
@@ -22,7 +25,9 @@ from .gemini_vision import (
     extract_answers_with_gemini,
     extract_exam_with_gemini,
     is_gemini_configured,
+    reread_suspect_questions_with_gemini,
 )
+from .layout_ocr import recognize_page_with_optional_onnx
 from .ocr import MAX_BYTES, MAX_FILES, MAX_PAGES, MAX_TOTAL, engine, images, recognize, recognize_with_layout, signature
 from .parser import CODE, extract_answers_for_code, split_bundled_pages
 from .xlsx_answers import parse_xlsx_answers
@@ -555,15 +560,25 @@ def _find_question_matches(full_text: str) -> list[re.Match]:
 
 
 def _ocr_suspect_reasons(stem: str, options: list[dict]) -> list[str]:
-    """Explain why an OCR-extracted question likely contains OCR recognition errors."""
+    """Explain why an extracted question likely contains OCR or Vision recognition errors."""
     reasons: list[str] = []
-    missing = [o["id"] for o in options if o["text"].startswith("[Kiểm tra")]
+    missing = [o["id"] for o in options if str(o.get("text") or "").startswith("[Kiểm tra")]
     if missing:
         reasons.append(f"không tách trọn vẹn phương án {', '.join(missing)}")
+    valid_opt_texts = [
+        str(o.get("text") or "").strip()
+        for o in options
+        if str(o.get("text") or "").strip() and not str(o.get("text") or "").startswith("[Kiểm tra")
+    ]
+    if len(valid_opt_texts) >= 2 and len(set(valid_opt_texts)) < len(valid_opt_texts):
+        reasons.append("có phương án A–D bị trùng nội dung")
+    full_texts = [stem, *(str(o.get("text") or "") for o in options)]
+    if any(t.count(r"\(") != t.count(r"\)") or t.count(r"\[") != t.count(r"\]") for t in full_texts):
+        reasons.append("công thức LaTeX thiếu dấu đóng/mở \\(…\\)")
     plain_stem = re.sub(r"\\\(.*?\\\)|\\\[.*?\\\]", " ", stem)
     if len(OPTION_MARKER_IN_STEM_RE.findall(plain_stem)) >= 2:
         reasons.append("phương án A–D bị lẫn vào đề bài")
-    combined = " ".join([plain_stem, *(o["text"] for o in options)])
+    combined = " ".join([plain_stem, *(str(o.get("text") or "") for o in options)])
     if OCR_NOISE_RE.search(combined):
         reasons.append("ký tự nhiễu hoặc công thức bị OCR đọc sai")
     if len(OCR_GIBBERISH_TOKEN_RE.findall(combined)) >= 2:
@@ -603,6 +618,8 @@ def build_exam_package(
     embedded_question_images: dict[int, list[dict]] | None = None,
     extractor: str = "tesseract_ocr",
     vision_api_calls: int = 0,
+    vision_ai_configured: bool | None = None,
+    fallback_reason: str = "",
 ) -> dict:
     """Parse OCR/PDF/DOCX text from exam pages and answer pages into a preview-ready exam package."""
     resolved_subject = normalize_subject_key(subject)
@@ -760,6 +777,11 @@ def build_exam_package(
     if ocr_suspects:
         suspect_nums = [item["number"] for item in ocr_suspects]
         warnings.append(
+            f"Cần rà soát lại {len(suspect_nums)} câu ({suspect_nums[:10]}) có dấu hiệu lỗi ký tự/công thức hoặc thiếu phương án."
+        )
+    if ocr_suspects:
+        suspect_nums = [item["number"] for item in ocr_suspects]
+        warnings.append(
             f"Nghi lỗi nhận dạng OCR ở {len(suspect_nums)} câu ({suspect_nums[:10]}): "
             "chữ, công thức toán học hoặc hình vẽ bị OCR đọc sai từ ảnh (không phải lỗi trình bày giao diện). "
             "Hãy đối chiếu đề gốc để sửa tay, tải file .docx/PDF có sẵn chữ, hoặc bật Gemini Vision AI."
@@ -820,6 +842,11 @@ def build_exam_package(
             "duration_seconds": duration_seconds,
             "exam_code": detected_code,
             "extractor": extractor,
+            "vision_ai_configured": bool(is_gemini_configured() if vision_ai_configured is None else vision_ai_configured),
+            "fallback_reason": fallback_reason,
+            "vision_models_used": [],
+            "failed_vision_pages": [],
+            "reread_questions": [],
             "vision_api_calls": int(vision_api_calls),
         },
         "warnings": warnings,
@@ -841,6 +868,8 @@ def build_exam_package_from_structured(
     reference_answers: dict[str, str] | None = None,
     vision_api_calls: int = 1,
     extra_warnings: list[str] | None = None,
+    reread_questions: list[int] | None = None,
+    failed_vision_pages: list[int] | None = None,
 ) -> dict:
     """Assemble a schema 0.2.0 exam package from structured Gemini Vision output and clean reconstructed vector SVGs."""
     resolved_subject = normalize_subject_key(subject)
@@ -864,6 +893,7 @@ def build_exam_package_from_structured(
     ordered_nums: list[int] = []
     missing_answers: list[int] = []
     invalid_options: list[int] = []
+    ocr_suspects: list[dict] = []
     questions_needing_figures: list[int] = []
 
     for item in structured.get("questions") or []:
@@ -874,6 +904,9 @@ def build_exam_package_from_structured(
         options = item.get("options") or [{"id": c, "text": f"[Kiểm tra phương án {c}]"} for c in "ABCD"]
         if any(str(o.get("text") or "").startswith("[Kiểm tra") for o in options):
             invalid_options.append(num)
+        reasons = _ocr_suspect_reasons(stem, options)
+        if reasons:
+            ocr_suspects.append({"number": num, "reasons": reasons})
         ans = answers.get(num)
         if ans is None and str(num) in ref_map:
             ans = ref_map[str(num)]
@@ -950,6 +983,11 @@ def build_exam_package_from_structured(
         warnings.append(f"Thiếu đáp án tự động ở {len(missing_answers)} câu ({missing_answers[:10]}); đang đặt tạm A để bạn chỉnh nhanh trước khi xuất bản.")
     if invalid_options:
         warnings.append(f"Có {len(invalid_options)} câu tách phương án A–D chưa trọn vẹn ({invalid_options[:10]}); nên kiểm tra lại trong bản xem trước.")
+    if ocr_suspects:
+        suspect_nums = [item["number"] for item in ocr_suspects]
+        warnings.append(
+            f"Cần rà soát lại {len(suspect_nums)} câu ({suspect_nums[:10]}) có dấu hiệu lỗi ký tự/công thức hoặc thiếu phương án."
+        )
 
     clean_title = (title or "").strip() or f"Đề thi {subject_meta['label']} — Mã đề {detected_code}"
     slug = re.sub(r"[^a-z0-9]+", "-", f"{source_id}-{resolved_subject}-{detected_code}".lower()).strip("-")[:96] or "exam-import"
@@ -1001,14 +1039,19 @@ def build_exam_package_from_structured(
             "missing_answers": missing_answers,
             "missing_numbers": missing_numbers,
             "invalid_options": invalid_options,
-            "ocr_suspect_questions": [],
+            "ocr_suspect_questions": ocr_suspects,
             "figures_count": len(assets),
             "questions_needing_figures": questions_needing_figures,
             "passages_count": len(passages),
             "duration_seconds": duration_seconds,
             "exam_code": detected_code,
             "extractor": "gemini_vision",
+            "vision_ai_configured": True,
+            "fallback_reason": "",
             "vision_model": str(structured.get("model") or ""),
+            "vision_models_used": list(structured.get("models_used") or ([str(structured.get("model"))] if structured.get("model") else [])),
+            "failed_vision_pages": list(failed_vision_pages or []),
+            "reread_questions": list(reread_questions or []),
             "vision_api_calls": int(vision_api_calls),
         },
         "warnings": warnings,
@@ -1075,6 +1118,9 @@ def _extract_pages_from_bytes(
     *,
     is_answer: bool = False,
     keep_images: bool = False,
+    subject: str = "math",
+    line_recognizer: Callable[[Image.Image], str] | None = None,
+    math_recognizer: Callable[[Image.Image], str] | None = None,
     on_progress: ProgressCallback | None = None,
     progress_start: int = 0,
     progress_end: int = 100,
@@ -1121,6 +1167,29 @@ def _extract_pages_from_bytes(
                                 entry["image"] = rendered_imgs[page_idx]
                             pages.append(entry)
                         continue
+            if not is_answer and line_recognizer is not None:
+                for img, err in images(path):
+                    if len(pages) >= MAX_PAGES:
+                        if img is not None:
+                            img.close()
+                        raise ValueError(f"Tổng số trang vượt giới hạn {MAX_PAGES} trang.")
+                    if img is None:
+                        raise ValueError(err or "Không đọc được ảnh/trang PDF.")
+                    try:
+                        onnx_res = recognize_page_with_optional_onnx(
+                            img,
+                            subject=subject,
+                            line_recognizer=line_recognizer,
+                            math_recognizer=math_recognizer,
+                        )
+                        txt, page_lines = (onnx_res[0], onnx_res[1]) if onnx_res is not None else ("", [])
+                        entry = {"page": len(pages) + 1, "text": txt, "lines": page_lines, "used_ocr": True, "ocr_engine": "local_onnx"}
+                        if keep_images:
+                            entry["image"] = img.copy()
+                        pages.append(entry)
+                    finally:
+                        img.close()
+                continue
             if tesseract_exe is None:
                 tesseract_exe = engine()
             for img, err in images(path):
@@ -1139,7 +1208,7 @@ def _extract_pages_from_bytes(
                     pages.append({"page": len(pages) + 1, "text": txt, "used_ocr": True})
                 else:
                     try:
-                        txt, page_lines = recognize_with_layout(img, tesseract_exe, psm=6)
+                        txt, page_lines = recognize_with_layout(img, tesseract_exe, psm=3, mask_figures=True)
                         entry = {"page": len(pages) + 1, "text": txt, "lines": page_lines, "used_ocr": True}
                         if keep_images:
                             entry["image"] = img.copy()
@@ -1392,9 +1461,13 @@ def _analyze_blobs_layered(
             _close_page_images(exam_pages)
 
     clean_text_pdf = _is_clean_text_pdf_group(exam_blobs)
-    use_gemini_layer = is_gemini_configured() and not (clean_text_pdf and resolved_subject not in RICH_MATH_SUBJECTS)
+    gemini_configured = is_gemini_configured()
+    use_gemini_layer = gemini_configured and not (clean_text_pdf and resolved_subject not in RICH_MATH_SUBJECTS)
+    fallback_reason = ""
+    if not gemini_configured and not clean_text_pdf:
+        fallback_reason = "Chưa cấu hình GEMINI_API_KEY trên máy chủ."
 
-    # Layer 2: Optional batched Gemini Vision (1-2 RPD/exam, zero retries on HTTP 429).
+    # Layer 2 & 2.5: Optional batched Gemini Vision (2-phase Text+LaTeX / SVG, model waterfall, per-page recovery).
     if use_gemini_layer:
         page_images: list[Image.Image] = []
         try:
@@ -1407,6 +1480,88 @@ def _analyze_blobs_layered(
                 progress_start=exam_progress_start + 5,
                 progress_end=exam_progress_end,
             )
+            extra_warnings.extend(structured.get("notes") or [])
+            total_vision_calls = int(structured.get("api_calls") or 1)
+
+            # Partial page recovery: if individual pages failed in Gemini, fall back to local layout OCR ONLY for those pages.
+            failed_page_nums: list[int] = []
+            if structured.get("failed_pages"):
+                existing_nums = {int(q["number"]) for q in (structured.get("questions") or [])}
+                tesseract_exe: str | None = None
+                for fp in structured["failed_pages"]:
+                    pg_num = int(fp.get("page") or 0)
+                    if not (1 <= pg_num <= len(page_images)):
+                        continue
+                    failed_page_nums.append(pg_num)
+                    try:
+                        if tesseract_exe is None:
+                            tesseract_exe = engine()
+                        fb_txt, _fb_lines = recognize_with_layout(page_images[pg_num - 1], tesseract_exe, psm=3, mask_figures=True)
+                        fb_txt = _strip_vertical_rules(_strip_exam_footers(fb_txt))
+                        fb_matches = _find_question_matches(fb_txt)
+                        for m_idx, match in enumerate(fb_matches):
+                            qnum = int(match.group(1))
+                            if not (1 <= qnum <= 200) or qnum in existing_nums:
+                                continue
+                            end = fb_matches[m_idx + 1].start() if m_idx + 1 < len(fb_matches) else len(fb_txt)
+                            body = fb_txt[match.end() : end].strip()
+                            stem, opts = _parse_options(body, subject=resolved_subject)
+                            structured["questions"].append({
+                                "number": qnum,
+                                "page": pg_num,
+                                "stem": stem or f"Câu {qnum}",
+                                "options": opts,
+                                "has_figure": bool(FIGURE_CUE_RE.search(stem)),
+                                "figure_kind": _infer_asset_kind(stem),
+                                "figure_svg": None,
+                                "figure_width": None,
+                                "figure_height": None,
+                            })
+                            existing_nums.add(qnum)
+                    except Exception:
+                        continue
+                structured["questions"].sort(key=lambda item: int(item["number"]))
+                extra_warnings.append(
+                    f"Trang {failed_page_nums} gặp lỗi trên Gemini Vision nên đã dùng OCR nội bộ riêng cho các trang này; các trang khác vẫn dùng Gemini Vision."
+                )
+
+            # Targeted Pass 2 re-read: only re-check questions flagged with clear recognition anomalies.
+            reread_nums: list[int] = []
+            suspect_targets: list[dict] = []
+            for item in structured.get("questions") or []:
+                s_reasons = _ocr_suspect_reasons(str(item.get("stem") or ""), item.get("options") or [])
+                if s_reasons:
+                    suspect_targets.append({
+                        "number": int(item["number"]),
+                        "page": int(item.get("page") or 1),
+                        "reasons": s_reasons,
+                    })
+            if suspect_targets and page_images:
+                _notify(on_progress, f"Đang kiểm định lại {len(suspect_targets)} câu nghi ngờ bằng ảnh nét…", exam_progress_end)
+                repaired_map, rr_calls, rr_notes = reread_suspect_questions_with_gemini(
+                    page_images,
+                    suspect_targets,
+                    subject=resolved_subject,
+                )
+                total_vision_calls += rr_calls
+                extra_warnings.extend(rr_notes)
+                if repaired_map:
+                    for idx_q, item in enumerate(structured["questions"]):
+                        num = int(item["number"])
+                        candidate = repaired_map.get(num)
+                        if candidate is None:
+                            continue
+                        old_score = len(_ocr_suspect_reasons(str(item.get("stem") or ""), item.get("options") or []))
+                        new_score = len(_ocr_suspect_reasons(str(candidate.get("stem") or ""), candidate.get("options") or []))
+                        if new_score < old_score:
+                            # Keep any already-reconstructed SVG if present.
+                            if item.get("figure_svg") and not candidate.get("figure_svg"):
+                                candidate["figure_svg"] = item["figure_svg"]
+                                candidate["figure_width"] = item.get("figure_width")
+                                candidate["figure_height"] = item.get("figure_height")
+                            structured["questions"][idx_q] = candidate
+                            reread_nums.append(num)
+
             detected_code = exam_code.strip() or structured.get("exam_code") or ""
             answer_pages, pre_parsed, ans_warns, ans_calls = _parse_answer_blobs(
                 answer_blobs,
@@ -1440,14 +1595,18 @@ def _analyze_blobs_layered(
                 original_sha256=original_sha256,
                 duration_seconds=duration_seconds,
                 reference_answers=reference_answers,
-                vision_api_calls=int(structured.get("api_calls") or 1) + ans_calls,
+                vision_api_calls=total_vision_calls + ans_calls,
                 extra_warnings=extra_warnings,
+                reread_questions=reread_nums,
+                failed_vision_pages=failed_page_nums,
             )
         except GeminiQuotaError:
+            fallback_reason = "Gemini API chạm giới hạn hạn mức (HTTP 429) trên tất cả model dự phòng."
             extra_warnings.append(
-                "Gemini API chạm giới hạn hạn mức (HTTP 429); đã dừng gọi AI (không retry) và chuyển sang bộ đọc nội bộ (0 RPD)."
+                "Gemini API chạm giới hạn hạn mức (HTTP 429); đã dừng gọi AI và chuyển sang bộ đọc nội bộ (0 RPD)."
             )
         except GeminiVisionError as err:
+            fallback_reason = f"Gemini Vision lỗi: {err}"
             extra_warnings.append(f"Gemini Vision tạm thời không khả dụng ({err}); đã tự động chuyển sang bộ đọc nội bộ (0 RPD).")
         finally:
             for img in page_images:
@@ -1456,11 +1615,12 @@ def _analyze_blobs_layered(
                 except Exception:
                     pass
 
-    # Layer 1b (clean text PDF) & Layer 3 (local pypdf / Tesseract fallback) — 0 RPD.
+    # Layer 1b (clean text PDF) & Layer 3 (local layout-first pypdf / Tesseract fallback) — 0 RPD.
     exam_pages = _extract_pages_from_bytes(
         exam_blobs,
         is_answer=False,
         keep_images=False,
+        subject=resolved_subject,
         on_progress=on_progress,
         progress_start=exam_progress_start,
         progress_end=exam_progress_end if answer_blobs else max(exam_progress_end, 90),
@@ -1488,6 +1648,8 @@ def _analyze_blobs_layered(
 
         _notify(on_progress, "Đang tách câu hỏi, hình minh họa và ghép đáp án…", 95)
         extractor_name = "tesseract_ocr" if any(p.get("used_ocr") for p in exam_pages) else "pdf_text_direct"
+        if extractor_name == "pdf_text_direct":
+            fallback_reason = ""
         result = build_exam_package(
             exam_pages,
             answer_pages,
@@ -1502,12 +1664,89 @@ def _analyze_blobs_layered(
             pre_parsed_answers=pre_parsed,
             extractor=extractor_name,
             vision_api_calls=0,
+            vision_ai_configured=gemini_configured,
+            fallback_reason=fallback_reason,
         )
         if extra_warnings:
             result["warnings"] = extra_warnings + result["warnings"]
         return result
     finally:
         _close_page_images(exam_pages)
+
+
+def summarize_imported_draft_package(raw_package: dict) -> dict:
+    """Validate a local-CLI generated exam JSON draft (without granting approval) for /admin/crawl Step 2 preview."""
+    if not isinstance(raw_package, dict):
+        raise ValueError("Bản nháp JSON phải là một đối tượng hợp lệ.")
+    package = copy.deepcopy(raw_package)
+    # Never allow an uploaded JSON draft to self-approve.
+    package["review"] = {
+        "status": "needs_review",
+        "reviewer": None,
+        "reviewed_content_sha256": None,
+        "notes": str((package.get("review") or {}).get("notes") or "Nạp bản nháp JSON từ công cụ local; cần xem trước trước khi xuất bản."),
+    }
+    schema_path = Path(__file__).resolve().parents[1] / "contracts/schemas/exam-import.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    Draft202012Validator(schema).validate(package)
+
+    exam = package["exam"]
+    resolved_subject = normalize_subject_key(exam.get("subject"))
+    questions = package.get("questions") or []
+    ordered_nums: list[int] = []
+    invalid_options: list[int] = []
+    ocr_suspects: list[dict] = []
+    questions_needing_figures: list[int] = []
+    for idx, q in enumerate(questions, 1):
+        m = re.match(r"^q(\d+)$", str(q.get("id") or ""), re.I)
+        num = int(m.group(1)) if m else idx
+        ordered_nums.append(num)
+        opts = q.get("options") or []
+        if any(str(o.get("text") or "").startswith("[Kiểm tra") for o in opts):
+            invalid_options.append(num)
+        reasons = _ocr_suspect_reasons(str(q.get("stem") or ""), opts)
+        if reasons:
+            ocr_suspects.append({"number": num, "reasons": reasons})
+        if FIGURE_CUE_RE.search(str(q.get("stem") or "")) and not (q.get("asset_ids") or []):
+            questions_needing_figures.append(num)
+
+    ordered_nums.sort()
+    missing_numbers = _find_missing_numbers(ordered_nums)
+    warnings: list[str] = []
+    if missing_numbers:
+        warnings.append(f"Thiếu {len(missing_numbers)} số câu ({missing_numbers[:10]}) so với Câu {ordered_nums[-1]}.")
+    if ocr_suspects:
+        suspect_nums = [item["number"] for item in ocr_suspects]
+        warnings.append(f"Cần rà soát {len(suspect_nums)} câu ({suspect_nums[:10]}) có dấu hiệu nghi lỗi nhận dạng trong bản nháp local.")
+    if questions_needing_figures:
+        warnings.append(f"Các câu {questions_needing_figures[:10]} có nhắc hình vẽ/đồ thị nhưng chưa đính kèm hình minh họa.")
+
+    return {
+        "package": package,
+        "summary": {
+            "subject": resolved_subject,
+            "content_format": exam.get("content_format") or "plain",
+            "question_count": len(questions),
+            "answered_count": sum(1 for q in questions if q.get("answer") in {"A", "B", "C", "D"}),
+            "missing_answers": [],
+            "missing_numbers": missing_numbers,
+            "invalid_options": invalid_options,
+            "ocr_suspect_questions": ocr_suspects,
+            "figures_count": len(package.get("assets") or []),
+            "questions_needing_figures": questions_needing_figures,
+            "passages_count": len(package.get("passages") or []),
+            "duration_seconds": int(exam.get("duration_seconds") or 3000),
+            "exam_code": str(exam.get("exam_code") or "LOCAL"),
+            "extractor": "local_json_draft",
+            "vision_ai_configured": is_gemini_configured(),
+            "fallback_reason": "",
+            "vision_models_used": [],
+            "failed_vision_pages": [],
+            "reread_questions": [],
+            "vision_api_calls": 0,
+        },
+        "warnings": warnings,
+    }
 
 
 def analyze_from_uploads(

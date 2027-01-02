@@ -43,7 +43,12 @@ button.secondary:hover:not(:disabled){background:#eef5f1}
 .pill{background:#edf6f1;color:#0b5d45;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600}
 .pill.warn{background:#fff8e6;color:#7c4a03;border:1px solid #f2d493}
 .cap-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:10px;font-size:12.5px;font-weight:600;margin:0 0 14px;background:#eef6f1;color:#0b5d45;border:1px solid #cde2d6}
-.cap-badge.local{background:#f4f6f5;color:#415249;border-color:#d7e0db}
+.cap-badge.local{background:#fff8e6;color:#7c4a03;border-color:#f0cf80}
+.extractor-banner{border-radius:10px;padding:11px 14px;font-size:13.5px;line-height:1.5;margin:0 0 12px;border:1px solid #cde2d6;background:#eef6f1;color:#0f5132}
+.extractor-banner.fallback{border-color:#f2b8b5;background:#fef2f2;color:#8a1f17}
+.extractor-banner.local{border-color:#d7e0db;background:#f4f7f5;color:#274035}
+.extractor-banner strong{font-weight:700}
+.cli-hint{margin-top:10px;padding:10px 12px;border-radius:8px;background:#f3f6f4;border:1px solid #d7e0db;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;color:#233129;overflow-x:auto;white-space:pre-wrap}
 .progress-wrap{margin-top:12px}
 .progress-track{height:8px;background:#e5ece8;border-radius:999px;overflow:hidden;margin-top:6px}
 .progress-fill{height:100%;background:#0b6b50;width:0%;transition:width .25s ease}
@@ -140,6 +145,7 @@ dialog::backdrop{background:rgba(16,32,24,.35)}
       <div class="mode-tabs" role="tablist" aria-label="Cách nhập đề">
         <button type="button" role="tab" id="tab-url" class="mode-tab" aria-selected="true">Từ đường dẫn chính thống</button>
         <button type="button" role="tab" id="tab-images" class="mode-tab" aria-selected="false">Tải DOCX / PDF / ảnh đề &amp; đáp án</button>
+        <button type="button" role="tab" id="tab-draft" class="mode-tab" aria-selected="false">Nạp bản nháp JSON (local CLI)</button>
       </div>
       <div id="crawl-capability-badge" class="cap-badge local" hidden></div>
 
@@ -230,6 +236,20 @@ dialog::backdrop{background:rgba(16,32,24,.35)}
         </div>
       </div>
 
+      <!-- TAB 3: NẠP BẢN NHÁP JSON TỪ CÔNG CỤ LOCAL CLI -->
+      <div id="quick-draft-panel" hidden>
+        <div class="drop-box">
+          <h3>Nạp gói đề JSON đã tách layout/OCR từ máy local (0 RAM VPS)</h3>
+          <p>Chạy OCR chuyên layout &amp; Toán trên máy tính cá nhân để xuất file <code>exam-draft.json</code> chuẩn schema, rồi nạp trực tiếp vào Bước 2 để xem trước KaTeX, kiểm tra hình và xuất bản.</p>
+          <label for="quick-draft-file">Chọn file bản nháp (.json)</label>
+          <input id="quick-draft-file" type="file" accept=".json,application/json">
+          <div class="cli-hint">uv run --locked python -m worker.local_import --exam page1.png page2.png --answers ans.png --subject math --code 101 --out exam-draft.json</div>
+        </div>
+        <div style="margin-top:14px">
+          <button type="button" id="quick-draft-submit" disabled style="width:100%">Nạp bản nháp &amp; Xem trước</button>
+        </div>
+      </div>
+
       <div id="quick-progress-wrap" class="progress-wrap" hidden>
         <p id="quick-status" class="muted" role="status" aria-live="polite" style="margin:0"></p>
         <div class="progress-track"><div id="quick-progress-fill" class="progress-fill"></div></div>
@@ -239,6 +259,7 @@ dialog::backdrop{background:rgba(16,32,24,.35)}
     <!-- BƯỚC 2: XEM TRƯỚC TRỰC QUAN & XUẤT BẢN NGAY -->
     <section class="card" id="quick-preview" hidden>
       <h2>Bước 2 · Xem trước &amp; Xuất bản đề ngay</h2>
+      <div id="preview-extractor-banner" class="extractor-banner" hidden></div>
       <div class="summary-bar" id="preview-pills"></div>
       <div id="preview-warnings" class="warn-banner" hidden></div>
 
@@ -353,8 +374,11 @@ function clearState() {
   el('quick-publish-feedback').textContent = '';
   el('quick-exam-files').value = '';
   el('quick-answer-files').value = '';
+  if (el('quick-draft-file')) el('quick-draft-file').value = '';
   el('quick-url-submit').disabled = true;
   el('quick-img-submit').disabled = true;
+  if (el('quick-draft-submit')) el('quick-draft-submit').disabled = true;
+  if (el('preview-extractor-banner')) el('preview-extractor-banner').hidden = true;
   setProgress('', 0, false);
 }
 
@@ -380,6 +404,9 @@ function setBusy(state, btn) {
   if (btn) btn.disabled = state;
   el('quick-url-submit').disabled = state || !validateQuickUrl();
   el('quick-img-submit').disabled = state || !authorized || !(el('quick-exam-files').files || []).length;
+  if (el('quick-draft-submit')) {
+    el('quick-draft-submit').disabled = state || !authorized || !(el('quick-draft-file').files || []).length;
+  }
   el('quick-publish-btn').disabled = state;
 }
 
@@ -398,20 +425,26 @@ async function act(btn, fn) {
     setBusy(false, btn);
     validateQuickUrl();
     validateQuickImages();
+    validateQuickDraft();
   }
 }
 
-// --- Mode tabs (URL vs Images) ---
+// --- Mode tabs (URL vs Images vs Local JSON Draft) ---
 function switchMode(mode) {
   const isUrl = mode === 'url';
+  const isImages = mode === 'images';
+  const isDraft = mode === 'draft';
   el('tab-url').setAttribute('aria-selected', String(isUrl));
-  el('tab-images').setAttribute('aria-selected', String(!isUrl));
+  el('tab-images').setAttribute('aria-selected', String(isImages));
+  if (el('tab-draft')) el('tab-draft').setAttribute('aria-selected', String(isDraft));
   el('quick-url-panel').hidden = !isUrl;
-  el('quick-images-panel').hidden = isUrl;
+  el('quick-images-panel').hidden = !isImages;
+  if (el('quick-draft-panel')) el('quick-draft-panel').hidden = !isDraft;
   setProgress('', 0, false);
 }
 el('tab-url').onclick = () => switchMode('url');
 el('tab-images').onclick = () => switchMode('images');
+if (el('tab-draft')) el('tab-draft').onclick = () => switchMode('draft');
 
 el('subject-select').onchange = () => {
   const preset = SUBJECT_DEFAULTS[el('subject-select').value];
@@ -482,6 +515,13 @@ function validateQuickImages() {
 }
 el('quick-exam-files').onchange = validateQuickImages;
 el('quick-answer-files').onchange = validateQuickImages;
+
+function validateQuickDraft() {
+  if (!el('quick-draft-file') || !el('quick-draft-submit')) return;
+  const hasDraft = (el('quick-draft-file').files || []).length > 0;
+  el('quick-draft-submit').disabled = !authorized || busy || !hasDraft;
+}
+if (el('quick-draft-file')) el('quick-draft-file').onchange = validateQuickDraft;
 
 function bytesToBase64(bytes) {
   let bin = '';
@@ -664,13 +704,66 @@ function extractorLabel(summary) {
   const ext = (summary && summary.extractor) || '';
   const calls = Number((summary && summary.vision_api_calls) || 0);
   if (ext === 'gemini_vision') {
-    const model = summary.vision_model ? ` (${summary.vision_model})` : '';
+    const models = Array.isArray(summary.vision_models_used) && summary.vision_models_used.length
+      ? summary.vision_models_used.join(' → ')
+      : (summary.vision_model || '');
+    const model = models ? ` (${models})` : '';
     return `Gemini Vision${model} · ${calls} RPD`;
   }
   if (ext === 'docx_direct') return 'DOCX trực tiếp · 0 RPD';
   if (ext === 'pdf_text_direct') return 'PDF text · 0 RPD';
-  if (ext === 'tesseract_ocr') return 'Tesseract OCR · 0 RPD';
+  if (ext === 'local_json_draft') return 'Bản nháp JSON local · 0 RPD';
+  if (ext === 'local_onnx_ocr') return 'Local ONNX OCR · 0 RPD';
+  if (ext === 'tesseract_ocr') return 'Tesseract OCR (Layout-First) · 0 RPD';
   return '';
+}
+
+function renderExtractorBanner(result) {
+  const banner = el('preview-extractor-banner');
+  if (!banner) return;
+  const s = (result && result.summary) || {};
+  const ext = s.extractor || '';
+  if (!ext) {
+    banner.hidden = true;
+    banner.textContent = '';
+    return;
+  }
+  banner.hidden = false;
+  if (ext === 'gemini_vision') {
+    banner.className = 'extractor-banner';
+    const models = Array.isArray(s.vision_models_used) && s.vision_models_used.length
+      ? s.vision_models_used.join(' → ')
+      : (s.vision_model || 'gemini-2.5-flash');
+    const extras = [];
+    if (Array.isArray(s.reread_questions) && s.reread_questions.length) {
+      extras.push(`đã kiểm định lại ${s.reread_questions.length} câu nghi ngờ (${s.reread_questions.join(', ')})`);
+    }
+    if (Array.isArray(s.failed_vision_pages) && s.failed_vision_pages.length) {
+      extras.push(`riêng trang ${s.failed_vision_pages.join(', ')} dùng OCR cục bộ`);
+    }
+    const suffix = extras.length ? ` · ${extras.join(' · ')}.` : '.';
+    banner.textContent = `✓ Đã trích xuất bằng Gemini Vision (${models}, ${Number(s.vision_api_calls || 0)} lượt gọi API — GEMINI_API_KEY đang hoạt động)${suffix}`;
+    return;
+  }
+  if (ext === 'tesseract_ocr') {
+    banner.className = 'extractor-banner fallback';
+    const keyState = s.vision_ai_configured === true
+      ? 'GEMINI_API_KEY đã cấu hình nhưng bị fallback'
+      : 'chưa cấu hình GEMINI_API_KEY trên máy chủ';
+    const reason = s.fallback_reason ? ` Lý do: ${s.fallback_reason}` : '';
+    banner.textContent = `⚠ Đang hiển thị kết quả từ OCR cục bộ (Tesseract + Layout-First, KHÔNG dùng Gemini Vision · ${keyState}).${reason} Với đề Toán/Lý/Hóa chụp ảnh, độ chính xác công thức sẽ thấp hơn Gemini Vision hoặc file .docx.`;
+    return;
+  }
+  banner.className = 'extractor-banner local';
+  if (ext === 'docx_direct') {
+    banner.textContent = '✓ Nguồn trích xuất: File Word (.docx) trực tiếp — giữ nguyên công thức OMML → LaTeX và hình nhúng (0 RPD).';
+  } else if (ext === 'pdf_text_direct') {
+    banner.textContent = '✓ Nguồn trích xuất: PDF có sẵn lớp văn bản chuẩn — đọc trực tiếp không cần OCR (0 RPD).';
+  } else if (ext === 'local_json_draft') {
+    banner.textContent = '✓ Nguồn trích xuất: Bản nháp JSON từ công cụ local CLI (đã kiểm tra schema, chưa tự duyệt xuất bản).';
+  } else {
+    banner.textContent = `✓ Nguồn trích xuất: ${extractorLabel(s)}`;
+  }
 }
 
 function updateSummaryPills(result) {
@@ -724,6 +817,7 @@ function renderPreview(result, preferredSubject) {
   el('preview-subject').value = previewPkg.exam.subject || 'english';
   el('preview-code').value = previewPkg.exam.exam_code || '';
   el('preview-minutes').value = Math.round((previewPkg.exam.duration_seconds || 3000) / 60);
+  renderExtractorBanner(result);
   updateSummaryPills(result);
 
   const warnBox = el('preview-warnings');
@@ -1065,6 +1159,20 @@ el('quick-img-submit').onclick = () => act(el('quick-img-submit'), async () => {
   renderPreview(res, selectedSubject);
 });
 
+if (el('quick-draft-submit')) {
+  el('quick-draft-submit').onclick = () => act(el('quick-draft-submit'), async () => {
+    const files = el('quick-draft-file').files;
+    if (!files || !files.length) throw new Error('Cần chọn 1 file bản nháp JSON.');
+    const file = files[0];
+    if (file.size > 8 * 1024 * 1024) throw new Error('File bản nháp JSON vượt quá 8 MiB.');
+    setProgress('Đang kiểm tra schema bản nháp JSON từ máy local…', 35);
+    const text = await file.text();
+    const res = await api('import-draft', { text });
+    setProgress(`Đã nạp bản nháp local (${res.summary.question_count} câu). Kiểm tra bản xem trước bên dưới rồi bấm Xuất bản đề ngay.`, 100);
+    renderPreview(res);
+  });
+}
+
 // --- Step 2 Action: 1-Click Publish ---
 el('quick-publish-btn').onclick = () => act(el('quick-publish-btn'), async () => {
   const rawText = el('preview-raw-json').value.trim();
@@ -1088,10 +1196,16 @@ async function loadWorkspace() {
     capEl.hidden = false;
     if (caps.vision_ai_enabled) {
       capEl.className = 'cap-badge';
-      capEl.textContent = `Gemini Vision AI đang bật (${caps.vision_model || 'gemini-2.5-flash'}) · DOCX/PDF text dùng 0 RPD, ảnh chụp & đề Toán/Lý/Hóa dùng ~1–2 RPD/đề.`;
+      const chain = Array.isArray(caps.vision_fallback_models) && caps.vision_fallback_models.length > 1
+        ? caps.vision_fallback_models.join(' → ')
+        : (caps.vision_model || 'gemini-2.5-flash');
+      const layoutTag = caps.local_layout_ocr && caps.local_layout_ocr.rapidocr_det
+        ? 'Layout: OpenCV + RapidOCR ONNX'
+        : 'Layout: OpenCV + xóa nét bút màu';
+      capEl.textContent = `✓ Gemini Vision AI đang bật (${chain}) · ${layoutTag} · DOCX/PDF text dùng 0 RPD.`;
     } else {
       capEl.className = 'cap-badge local';
-      capEl.textContent = 'Chế độ nội bộ (0 RPD): DOCX trực tiếp · PDF text · Tesseract OCR (chưa bật GEMINI_API_KEY).';
+      capEl.textContent = '⚠ Chưa cấu hình GEMINI_API_KEY — đang chạy chế độ nội bộ (0 RPD): DOCX trực tiếp · PDF text · Layout-First Tesseract OCR (nên dùng DOCX, bật Gemini Vision, hoặc nạp bản nháp JSON từ máy local cho đề Toán/Lý/Hóa).';
     }
   } else {
     capEl.hidden = true;
@@ -1109,6 +1223,7 @@ async function loadWorkspace() {
     : 'Chưa có trang web chính thống nào hỗ trợ crawl trực tiếp.';
   validateQuickUrl();
   validateQuickImages();
+  validateQuickDraft();
 }
 
 el('reload').onclick = () => act(el('reload'), loadWorkspace);
