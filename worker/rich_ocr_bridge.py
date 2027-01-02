@@ -13,6 +13,8 @@ import os
 import re
 import subprocess
 import tempfile
+import threading
+import time
 from pathlib import Path
 from typing import Callable
 
@@ -24,8 +26,30 @@ JSON_START = "TESTTAP_PIX2TEXT_JSON_START"
 JSON_END = "TESTTAP_PIX2TEXT_JSON_END"
 
 RICH_OCR_ENGINE_LABEL = "Pix2Text (DocLayout-YOLO + EasyOCR vi/en + MFR-1.5 LaTeX)"
+_RICH_OCR_LOCK = threading.Lock()
 
 ProgressCallback = Callable[[str, int], None]
+
+
+def _kill_process_tree(proc: subprocess.Popen[str]) -> None:
+    """Force-terminate the subprocess and any child Python process (essential for Windows venv launcher stubs)."""
+    pid = getattr(proc, "pid", None)
+    if os.name == "nt" and pid:
+        try:
+            subprocess.run(
+                ["taskkill", "/PID", str(pid), "/T", "/F"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=10,
+                check=False,
+            )
+            return
+        except Exception:
+            pass
+    try:
+        proc.kill()
+    except Exception:
+        pass
 
 
 def rich_ocr_python(repo_root: Path | None = None) -> Path | None:
@@ -186,10 +210,11 @@ def recognize_pages_with_pix2text(
     on_progress: ProgressCallback | None = None,
     progress_start: int = 15,
     progress_end: int = 80,
-    timeout_per_page: int = 240,
+    timeout_per_page: int = 180,
+    stall_timeout: int = 90,
     repo_root: Path | None = None,
 ) -> list[str]:
-    """Run isolated Pix2Text OCR on `page_images` in one subprocess call and return KaTeX-ready page texts."""
+    """Run isolated Pix2Text OCR on `page_images` with real watchdog timeout and per-block progress."""
     if not page_images:
         return []
     py_exe = rich_ocr_python(repo_root)
@@ -199,75 +224,141 @@ def recognize_pages_with_pix2text(
         raise RuntimeError(f"Thiếu script runner Pix2Text: {RUNNER_SCRIPT}")
 
     total = len(page_images)
-    with tempfile.TemporaryDirectory(prefix="testtap-p2t-") as tmpdir:
-        tmp = Path(tmpdir)
-        for idx, img in enumerate(page_images, start=1):
-            img.convert("RGB").save(tmp / f"page_{idx:04d}.png", format="PNG")
+    with _RICH_OCR_LOCK:
+        with tempfile.TemporaryDirectory(prefix="testtap-p2t-") as tmpdir:
+            tmp = Path(tmpdir)
+            for idx, img in enumerate(page_images, start=1):
+                img.convert("RGB").save(tmp / f"page_{idx:04d}.png", format="PNG")
 
-        if on_progress is not None:
-            on_progress(f"Đang nạp mô hình Pix2Text (DocLayout + Toán LaTeX) cho {total} trang…", progress_start)
+            if on_progress is not None:
+                on_progress(f"Đang nạp mô hình Pix2Text (DocLayout + Toán LaTeX) cho {total} trang…", progress_start)
 
-        env = os.environ.copy()
-        env["PYTHONIOENCODING"] = "utf-8"
-        env["PYTHONUTF8"] = "1"
-        cmd = [str(py_exe), str(RUNNER_SCRIPT), "--input-dir", str(tmp), "--subject", subject]
-        proc = subprocess.Popen(
-            cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            env=env,
-        )
+            env = os.environ.copy()
+            env["PYTHONIOENCODING"] = "utf-8"
+            env["PYTHONUTF8"] = "1"
+            cmd = [str(py_exe), str(RUNNER_SCRIPT), "--input-dir", str(tmp), "--subject", subject]
+            proc = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                env=env,
+            )
 
-        # Read stderr line-by-line for real-time per-page progress while avoiding pipe deadlock.
-        stderr_lines: list[str] = []
-        assert proc.stderr is not None and proc.stdout is not None
-        import threading
+            assert proc.stderr is not None and proc.stdout is not None
+            stdout_chunks: list[str] = []
+            stderr_lines: list[str] = []
+            state = {
+                "last_activity": time.monotonic(),
+                "device_tag": "",
+            }
+            state_lock = threading.Lock()
 
-        stdout_chunks: list[str] = []
+            def _drain_stdout() -> None:
+                assert proc.stdout is not None
+                stdout_chunks.append(proc.stdout.read())
 
-        def _drain_stdout() -> None:
-            assert proc.stdout is not None
-            stdout_chunks.append(proc.stdout.read())
+            def _drain_stderr() -> None:
+                assert proc.stderr is not None
+                for line in proc.stderr:
+                    stderr_lines.append(line)
+                    stripped = line.strip()
+                    with state_lock:
+                        state["last_activity"] = time.monotonic()
+                        if stripped.startswith("DEVICE:"):
+                            raw_dev = stripped[len("DEVICE:") :].split("|", 1)[0].strip()
+                            state["device_tag"] = "GPU" if raw_dev.startswith("cuda") else "CPU"
+                        dev_tag = state["device_tag"]
 
-        reader_thread = threading.Thread(target=_drain_stdout, daemon=True)
-        reader_thread.start()
+                    m_blk = re.match(r"^PROGRESS:(\d+):(\d+):(\d+):(\d+)$", stripped)
+                    if m_blk and on_progress is not None:
+                        cur_pg, tot_pg = int(m_blk.group(1)), max(1, int(m_blk.group(2)))
+                        cur_blk, tot_blk = int(m_blk.group(3)), max(1, int(m_blk.group(4)))
+                        frac = ((cur_pg - 1) + (cur_blk / tot_blk)) / tot_pg
+                        pct = progress_start + int(frac * max(1, progress_end - progress_start))
+                        tag_str = f" ({dev_tag})" if dev_tag else ""
+                        if cur_blk == 0:
+                            on_progress(
+                                f"Đang tách bố cục Pix2Text{tag_str} trang {cur_pg}/{tot_pg}…",
+                                pct,
+                            )
+                        else:
+                            on_progress(
+                                f"Đang nhận dạng Pix2Text{tag_str} trang {cur_pg}/{tot_pg} · khối {cur_blk}/{tot_blk}…",
+                                pct,
+                            )
+                        continue
 
-        for line in proc.stderr:
-            stderr_lines.append(line)
-            m = re.match(r"^PROGRESS:(\d+):(\d+)\s*$", line.strip())
-            if m and on_progress is not None:
-                cur_pg, tot_pg = int(m.group(1)), max(1, int(m.group(2)))
-                pct = progress_start + int(((cur_pg - 1) / tot_pg) * max(1, progress_end - progress_start))
-                on_progress(
-                    f"Đang nhận dạng Pix2Text (DocLayout + Toán LaTeX) trang {cur_pg}/{tot_pg}…",
-                    pct,
-                )
+                    m_pg = re.match(r"^PROGRESS:(\d+):(\d+)$", stripped)
+                    if m_pg and on_progress is not None:
+                        cur_pg, tot_pg = int(m_pg.group(1)), max(1, int(m_pg.group(2)))
+                        pct = progress_start + int(((cur_pg - 1) / tot_pg) * max(1, progress_end - progress_start))
+                        tag_str = f" ({dev_tag})" if dev_tag else ""
+                        on_progress(
+                            f"Đang nhận dạng Pix2Text{tag_str} trang {cur_pg}/{tot_pg}…",
+                            pct,
+                        )
 
-        try:
-            rc = proc.wait(timeout=max(120, timeout_per_page * total))
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            raise RuntimeError(f"Pix2Text OCR vượt quá thời gian chờ ({timeout_per_page * total}s).") from None
-        finally:
-            reader_thread.join(timeout=5)
+            out_thread = threading.Thread(target=_drain_stdout, daemon=True)
+            err_thread = threading.Thread(target=_drain_stderr, daemon=True)
+            out_thread.start()
+            err_thread.start()
 
-        stdout_text = "".join(stdout_chunks)
-        if rc != 0:
-            tail = "".join(stderr_lines[-12:]).strip()
-            raise RuntimeError(f"Pix2Text OCR lỗi (mã {rc}): {tail[:400]}")
+            start_mono = time.monotonic()
+            max_total_sec = max(1, int(timeout_per_page) * total)
+            max_stall_sec = max(1, int(stall_timeout))
+            timed_out_reason = ""
 
-        start_idx = stdout_text.find(JSON_START)
-        end_idx = stdout_text.find(JSON_END)
-        if start_idx == -1 or end_idx == -1 or end_idx <= start_idx:
-            raise RuntimeError("Pix2Text OCR không trả về dữ liệu JSON hợp lệ.")
+            try:
+                while proc.poll() is None:
+                    now = time.monotonic()
+                    with state_lock:
+                        idle_sec = now - state["last_activity"]
+                    total_sec = now - start_mono
+                    if total_sec > max_total_sec:
+                        timed_out_reason = f"Pix2Text OCR vượt quá tổng thời gian chờ ({max_total_sec}s)."
+                        _kill_process_tree(proc)
+                        break
+                    if idle_sec > max_stall_sec:
+                        timed_out_reason = f"Pix2Text OCR không có tiến triển mới sau {max_stall_sec}s."
+                        _kill_process_tree(proc)
+                        break
+                    time.sleep(0.25)
+                rc = proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                _kill_process_tree(proc)
+                rc = -1
+                if not timed_out_reason:
+                    timed_out_reason = f"Pix2Text OCR vượt quá tổng thời gian chờ ({max_total_sec}s)."
+            finally:
+                out_thread.join(timeout=5)
+                err_thread.join(timeout=5)
+                for pipe in (proc.stdout, proc.stderr):
+                    if pipe is not None:
+                        try:
+                            pipe.close()
+                        except Exception:
+                            pass
 
-        payload_raw = stdout_text[start_idx + len(JSON_START) : end_idx].strip()
-        payload = json.loads(payload_raw)
-        pages = payload.get("pages") or []
-        if len(pages) != total:
-            raise RuntimeError(f"Pix2Text trả về {len(pages)}/{total} trang không khớp.")
+            if timed_out_reason:
+                raise RuntimeError(timed_out_reason)
 
-        return [convert_pix2text_markdown_to_katex(str(item.get("text") or "")) for item in pages]
+            stdout_text = "".join(stdout_chunks)
+            if rc != 0:
+                tail = "".join(stderr_lines[-12:]).strip()
+                raise RuntimeError(f"Pix2Text OCR lỗi (mã {rc}): {tail[:400]}")
+
+            start_idx = stdout_text.find(JSON_START)
+            end_idx = stdout_text.find(JSON_END)
+            if start_idx == -1 or end_idx == -1 or end_idx <= start_idx:
+                raise RuntimeError("Pix2Text OCR không trả về dữ liệu JSON hợp lệ.")
+
+            payload_raw = stdout_text[start_idx + len(JSON_START) : end_idx].strip()
+            payload = json.loads(payload_raw)
+            pages = payload.get("pages") or []
+            if len(pages) != total:
+                raise RuntimeError(f"Pix2Text trả về {len(pages)}/{total} trang không khớp.")
+
+            return [convert_pix2text_markdown_to_katex(str(item.get("text") or "")) for item in pages]

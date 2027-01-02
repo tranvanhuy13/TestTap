@@ -505,6 +505,59 @@ class Pix2TextRichOcrBridgeTests(unittest.TestCase):
         self.assertEqual(fb["summary"]["extractor"], "tesseract_ocr")
         self.assertEqual(fb["summary"]["question_count"], 1)
 
+    def test_pix2text_runner_caps_mfr_decoding_and_uses_safe_batch_size_on_cpu(self):
+        from worker.pix2text_runner import DEFAULT_MFR_REC_CONFIG, resolve_runtime_profile
+
+        self.assertLessEqual(DEFAULT_MFR_REC_CONFIG["max_new_tokens"], 128)
+        self.assertGreaterEqual(DEFAULT_MFR_REC_CONFIG["no_repeat_ngram_size"], 4)
+        cpu_profile = resolve_runtime_profile("cpu")
+        self.assertEqual(cpu_profile["device"], "cpu")
+        self.assertEqual(cpu_profile["mfr_batch_size"], 1)
+        self.assertEqual(cpu_profile["resized_shape"], 768)
+        self.assertEqual(cpu_profile["rec_config"], DEFAULT_MFR_REC_CONFIG)
+
+    def test_rich_ocr_bridge_watchdog_kills_stalled_subprocess_and_reports_block_progress(self):
+        import sys
+        from worker.rich_ocr_bridge import recognize_pages_with_pix2text
+
+        img = Image.new("RGB", (64, 64), (255, 255, 255))
+        self.addCleanup(img.close)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp = Path(tmpdir)
+            # 1. Fake runner emitting DEVICE + block PROGRESS + valid JSON payload.
+            ok_runner = tmp / "fake_ok_runner.py"
+            ok_runner.write_text(
+                "import json, sys\n"
+                "print('DEVICE:cuda:RTX 4050|ort_cuda=True|batch=4|shape=1024', file=sys.stderr, flush=True)\n"
+                "print('PROGRESS:1:1:0:2', file=sys.stderr, flush=True)\n"
+                "print('PROGRESS:1:1:1:2', file=sys.stderr, flush=True)\n"
+                "print('PROGRESS:1:1:2:2', file=sys.stderr, flush=True)\n"
+                "payload = json.dumps({'engine': 'pix2text', 'pages': [{'page': 1, 'text': 'Câu 1: $x^{2}$'}]}, ensure_ascii=False)\n"
+                "print('TESTTAP_PIX2TEXT_JSON_START\\n' + payload + '\\nTESTTAP_PIX2TEXT_JSON_END', flush=True)\n",
+                encoding="utf-8",
+            )
+            progress_events: list[tuple[str, int]] = []
+            with patch.dict(os.environ, {"TESTTAP_RICH_OCR_PYTHON": sys.executable, "TESTTAP_DISABLE_RICH_OCR": ""}, clear=False):
+                with patch("worker.rich_ocr_bridge.RUNNER_SCRIPT", ok_runner):
+                    out = recognize_pages_with_pix2text(
+                        [img],
+                        subject="math",
+                        on_progress=lambda stage, pct: progress_events.append((stage, pct)),
+                    )
+            self.assertEqual(out, [r"Câu 1: \(x^{2}\)"])
+            self.assertTrue(any("GPU" in st and "khối 1/2" in st for st, _ in progress_events))
+            self.assertTrue(any("khối 2/2" in st for st, _ in progress_events))
+
+            # 2. Fake stalled runner must be killed by watchdog without hanging forever.
+            stall_runner = tmp / "fake_stall_runner.py"
+            stall_runner.write_text("import time\ntime.sleep(30)\n", encoding="utf-8")
+            with patch.dict(os.environ, {"TESTTAP_RICH_OCR_PYTHON": sys.executable, "TESTTAP_DISABLE_RICH_OCR": ""}, clear=False):
+                with patch("worker.rich_ocr_bridge.RUNNER_SCRIPT", stall_runner):
+                    with self.assertRaises(RuntimeError) as ctx:
+                        recognize_pages_with_pix2text([img], subject="math", timeout_per_page=10, stall_timeout=1)
+            self.assertIn("tiến triển", str(ctx.exception))
+
 
 if __name__ == "__main__":
     unittest.main()
