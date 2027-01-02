@@ -5,6 +5,7 @@ import { ReportLoading } from '../components/ReportLoading'
 import { Link } from 'react-router-dom'
 import { StudyRhythm } from '../features/study-rhythm/StudyRhythm'
 import { WrongQuestionsSection } from '../features/wrong-questions/WrongQuestionsSection'
+import { PaceHighlight, TopicAnalyticsSection } from '../features/topic-analytics/TopicAnalyticsSection'
 import { practiceLabel } from '../lib/practice'
 import { api, timeLabel } from '../lib/api'
 import { useResource } from '../lib/useResource'
@@ -66,6 +67,7 @@ function ProgressOverview() {
     <ReportFilters {...filters} subjects={data?.availableSubjects ?? []} />
     {error ? <ErrorState message={error} retry={retry} /> : !data ? <ReportLoading /> : !data.submittedCount ? <EmptyState title="Chưa có kết quả trong khoảng này" description="Thử đổi bộ lọc hoặc hoàn thành một bài mới. Chưa có dữ liệu khác với điểm bằng 0." action={<Link className="button button-primary" to="/">Bắt đầu luyện tập</Link>} /> : <>
       <section className="progress-summary" aria-label="Thống kê tài khoản"><div><span>Lượt đã kết thúc</span><strong>{data.submittedCount}<small>lượt</small></strong></div><div><span>Điểm trung bình</span><strong>{data.averageScore?.toLocaleString('vi-VN')}<small>/ 10</small></strong></div><div><span>Tổng thời gian</span><strong>{Math.round(data.totalSeconds / 60)}<small>phút</small></strong></div><div><span>Câu đã luyện</span><strong>{data.totalQuestions}<small>câu</small></strong></div></section>
+      <PaceHighlight avgSecondsPerQuestion={data.avgSecondsPerQuestion} totalQuestions={data.totalQuestions} />
       <div className="report-main-grid">
       <section className="chart-section"><h2>Điểm qua từng bài</h2><p className="muted">Tối đa 8 lượt gần nhất, từ cũ đến mới. Thang điểm 0–10.</p><div className="bar-chart">{data.recentAttempts.map((item, index) => <div className="chart-row" key={item.id}><Link to={`/results/${item.id}`} title={`${item.title} · ${dateLabel(item.submittedAt)}`}><span className="chart-index">{index + 1}</span>{item.title}<small>{dateLabel(item.submittedAt)}</small></Link><div className="chart-track" aria-hidden="true"><div style={{ width: `${item.score * 10}%` }} /></div><strong>{item.score.toLocaleString('vi-VN')} / 10</strong></div>)}</div></section>
       <section className="answer-panel"><h2>Phân bố câu trả lời</h2><p className="muted">Tỷ lệ trên tổng {data.totalQuestions} câu trong các lượt đang xem.</p><div className="answer-distribution">{[
@@ -73,6 +75,7 @@ function ProgressOverview() {
       ].map(item => <div key={item.label}><strong>{item.label}: {item.count} câu ({data.totalQuestions ? (item.count / data.totalQuestions * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) : '0'}%)</strong><progress aria-label={item.label} value={item.count} max={data.totalQuestions || 1} /></div>)}</div><p className="pooled-ratio">Tỷ lệ đúng gộp: {data.totalQuestions ? (data.correctCount / data.totalQuestions * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) : '0'}%.</p></section>
       </div>
       <section className="chart-section"><h2>Kết quả theo môn</h2><div className="table-scroll"><table className="history-table"><thead><tr><th>Môn học</th><th>Bài đã nộp</th><th>Điểm trung bình / 10</th></tr></thead><tbody>{data.bySubject.map(item => <tr key={item.subject}><td><span className="tag subject-tag" data-subject={subjectTheme(item.subject)}>{subjectLabel(item.subject)}</span></td><td>{item.submittedCount}</td><td>{item.averageScore.toLocaleString('vi-VN')}</td></tr>)}</tbody></table></div></section>
+      <TopicAnalyticsSection data={data} />
 
       <section className="report-explanation" aria-label="Cách đọc thống kê"><p>Mỗi lần làm lại tính là một lượt, gồm cả bài tự đóng khi hết giờ. Điểm trung bình là trung bình điểm từng lượt; tỷ lệ đúng gộp tính trên tổng số câu.</p><p>Các đề có số câu và độ khó khác nhau. Điểm trung bình phản ánh bài đã luyện, chưa phải dự đoán điểm thi.</p><Link className="button button-secondary" to={`/history?${new URLSearchParams({ period: filters.period, subject: filters.subject })}`}>Xem lại bài đã làm</Link></section>
     </>}
