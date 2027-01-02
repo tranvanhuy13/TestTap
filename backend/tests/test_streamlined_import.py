@@ -869,6 +869,144 @@ class StreamlinedAdminApiTests(unittest.TestCase):
         )
         self.assertEqual(bad.status_code, 422)
 
+    def test_one_click_offline_mode_and_portable_json_export_roundtrip(self):
+        import io
+        import time
+        from PIL import Image
+        from worker.tests.test_layered_import import SAMPLE_GRAPH_SVG
+
+        # UI includes all 1-click buttons.
+        ws = self.client.get("/api/admin/crawl/workspace")
+        self.assertEqual(ws.status_code, 200)
+        for btn_id in ("quick-img-local-submit", "quick-download-json-btn", "quick-export-exam-select", "quick-export-exam-btn"):
+            self.assertIn(f'id="{btn_id}"', ws.text)
+
+        # Endpoints require admin auth.
+        unauth = TestClient(self.app)
+        self.addCleanup(unauth.close)
+        self.assertEqual(unauth.get("/api/admin/crawl/published-exams").status_code, 401)
+        self.assertEqual(unauth.get("/api/admin/crawl/published-exams/x/export").status_code, 401)
+        self.assertEqual(unauth.post("/api/admin/crawl/export-package", json={"text": "{}"}).status_code, 401)
+
+        # 1. offline_mode=True skips Gemini Vision even when GEMINI_API_KEY is configured.
+        buf = io.BytesIO()
+        Image.new("RGB", (400, 300), (255, 255, 255)).save(buf, format="PNG")
+        png_bytes = buf.getvalue()
+        fake_local_pages = [{
+            "page": 1,
+            "text": "Mã đề: 202\nCâu 1: Giá trị của 2 + 3 là\nA. 4 B. 5 C. 6 D. 7",
+            "used_ocr": True,
+        }]
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "synthetic-key"}):
+            with patch("worker.exam_builder.extract_exam_with_gemini", side_effect=AssertionError("offline_mode must not call Gemini")):
+                with patch("worker.exam_builder._extract_pages_from_bytes", return_value=fake_local_pages):
+                    sess = self.client.post("/api/admin/crawl/analyze-sessions", json={}, headers=self.headers)
+                    sid = sess.json()["session_id"]
+                    self.client.post(
+                        f"/api/admin/crawl/analyze-sessions/{sid}/chunks",
+                        json={"role": "exam", "file_index": 0, "chunk_index": 0, "data": base64.b64encode(png_bytes).decode()},
+                        headers=self.headers,
+                    )
+                    started = self.client.post(
+                        f"/api/admin/crawl/analyze-sessions/{sid}/start",
+                        json={"title": "Đề Offline 202", "subject": "math", "exam_code": "202", "offline_mode": True},
+                        headers=self.headers,
+                    )
+                    self.assertEqual(started.status_code, 202)
+                    task_id = started.json()["task_id"]
+                    state = None
+                    for _ in range(60):
+                        state = self.client.get(f"/api/admin/crawl/analyze-tasks/{task_id}").json()
+                        if state["status"] in {"done", "failed"}:
+                            break
+                        time.sleep(0.05)
+        self.assertEqual(state["status"], "done", state)
+        self.assertEqual(state["result"]["summary"]["extractor"], "tesseract_ocr")
+        self.assertEqual(state["result"]["summary"]["vision_api_calls"], 0)
+        self.assertIn("Layout OCR cục bộ", state["result"]["summary"]["fallback_reason"])
+
+        # 2. Import draft with inline SVG -> materialize -> export-package inlines SVG -> publish -> published-exams export roundtrips!
+        draft = {
+            "schema_version": "0.2.0",
+            "exam": {
+                "id": "portable-sync-math-202",
+                "version": 1,
+                "title": "Đề Toán Đồng Bộ 202",
+                "subject": "math",
+                "category": "calculus",
+                "content_format": "rich_v1",
+                "exam_code": "202",
+                "duration_seconds": 5400,
+                "scoring_policy": "single-choice-equal-10-v1",
+            },
+            "source": {
+                "id": "local-cli-import",
+                "kind": "permission_granted",
+                "reference": "https://testtap.io.vn/admin/crawl",
+                "rights_status": "pending",
+                "rights_evidence": "ok",
+                "original_sha256": "f" * 64,
+            },
+            "passages": [],
+            "assets": [{
+                "id": "fig_q1",
+                "kind": "graph",
+                "mime": "image/svg+xml",
+                "svg": SAMPLE_GRAPH_SVG,
+                "width": 360,
+                "height": 220,
+                "alt": "Đồ thị câu 1",
+            }],
+            "questions": [{
+                "id": "q1",
+                "type": "single_choice",
+                "stem": r"Cho đồ thị \(y=f(x)\) như hình bên.",
+                "passage_id": None,
+                "asset_ids": ["fig_q1"],
+                "source_pages": [1],
+                "answer_pages": [1],
+                "options": [
+                    {"id": "A", "text": "1"},
+                    {"id": "B", "text": "2"},
+                    {"id": "C", "text": "3"},
+                    {"id": "D", "text": "4"},
+                ],
+                "answer": "B",
+                "explanation": {"status": "approved", "why_correct": "Đáp án chính thức: B.", "alternatives": {}, "evidence": "Trang 1"},
+            }],
+            "review": {"status": "needs_review", "reviewer": None, "reviewed_content_sha256": None, "notes": "ok"},
+        }
+        imp = self.client.post("/api/admin/crawl/import-draft", json={"text": json.dumps(draft)}, headers=self.headers)
+        self.assertEqual(imp.status_code, 200)
+        materialized_pkg = imp.json()["package"]
+        self.assertNotIn("svg", materialized_pkg["assets"][0])
+        self.assertIn("sha256", materialized_pkg["assets"][0])
+
+        exp_preview = self.client.post("/api/admin/crawl/export-package", json={"text": json.dumps(materialized_pkg)}, headers=self.headers)
+        self.assertEqual(exp_preview.status_code, 200, exp_preview.text)
+        self.assertEqual(exp_preview.json()["filename"], "portable-sync-math-202.json")
+        self.assertIn("<svg", exp_preview.json()["package"]["assets"][0]["svg"])
+        self.assertNotIn("url", exp_preview.json()["package"]["assets"][0])
+
+        pub = self.client.post("/api/admin/crawl/publish", json={"text": json.dumps(materialized_pkg), "confirmed_review": True}, headers=self.headers)
+        self.assertEqual(pub.status_code, 201)
+
+        listed = self.client.get("/api/admin/crawl/published-exams")
+        self.assertEqual(listed.status_code, 200)
+        self.assertTrue(any(item["id"] == "portable-sync-math-202" for item in listed.json()))
+
+        exp_pub = self.client.get("/api/admin/crawl/published-exams/portable-sync-math-202/export")
+        self.assertEqual(exp_pub.status_code, 200)
+        exported_pkg = exp_pub.json()["package"]
+        self.assertEqual(exported_pkg["review"]["status"], "needs_review")
+        self.assertIsNone(exported_pkg["review"]["reviewer"])
+        self.assertIn("<svg", exported_pkg["assets"][0]["svg"])
+
+        # Re-importing the exported portable package succeeds cleanly.
+        reimp = self.client.post("/api/admin/crawl/import-draft", json={"text": json.dumps(exported_pkg)}, headers=self.headers)
+        self.assertEqual(reimp.status_code, 200)
+        self.assertEqual(reimp.json()["summary"]["question_count"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

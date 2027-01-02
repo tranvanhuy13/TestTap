@@ -1383,6 +1383,7 @@ def _analyze_blobs_layered(
     original_sha256: str = "",
     duration_seconds: int | None = None,
     reference_answers: dict[str, str] | None = None,
+    offline_mode: bool = False,
     on_progress: ProgressCallback | None = None,
     exam_progress_start: int = 15,
     exam_progress_end: int = 75,
@@ -1457,9 +1458,15 @@ def _analyze_blobs_layered(
 
     clean_text_pdf = _is_clean_text_pdf_group(exam_blobs)
     gemini_configured = is_gemini_configured()
-    use_gemini_layer = gemini_configured and not (clean_text_pdf and resolved_subject not in RICH_MATH_SUBJECTS)
+    use_gemini_layer = (
+        not offline_mode
+        and gemini_configured
+        and not (clean_text_pdf and resolved_subject not in RICH_MATH_SUBJECTS)
+    )
     fallback_reason = ""
-    if not gemini_configured and not clean_text_pdf:
+    if offline_mode and not clean_text_pdf:
+        fallback_reason = "Đang chạy chế độ Layout OCR cục bộ (0 API) theo lựa chọn quản trị viên."
+    elif not gemini_configured and not clean_text_pdf:
         fallback_reason = "Chưa cấu hình GEMINI_API_KEY trên máy chủ."
 
     # Layer 2 & 2.5: Optional batched Gemini Vision (2-phase Text+LaTeX / SVG, model waterfall, per-page recovery).
@@ -1610,12 +1617,24 @@ def _analyze_blobs_layered(
                 except Exception:
                     pass
 
-    # Layer 1b (clean text PDF) & Layer 3 (local layout-first pypdf / Tesseract fallback) — 0 RPD.
+    # Layer 1b (clean text PDF) & Layer 3 (local layout-first pypdf / ONNX / Tesseract fallback) — 0 RPD.
+    line_rec = None
+    math_rec = None
+    if offline_mode:
+        try:
+            from .local_import import _load_optional_local_recognizers
+
+            line_rec, math_rec, onnx_notes = _load_optional_local_recognizers()
+            extra_warnings.extend(onnx_notes)
+        except Exception:
+            pass
     exam_pages = _extract_pages_from_bytes(
         exam_blobs,
         is_answer=False,
         keep_images=False,
         subject=resolved_subject,
+        line_recognizer=line_rec,
+        math_recognizer=math_rec,
         on_progress=on_progress,
         progress_start=exam_progress_start,
         progress_end=exam_progress_end if answer_blobs else max(exam_progress_end, 90),
@@ -1642,7 +1661,12 @@ def _analyze_blobs_layered(
                 exam_pages, answer_pages = split_exam, split_ans
 
         _notify(on_progress, "Đang tách câu hỏi, hình minh họa và ghép đáp án…", 95)
-        extractor_name = "tesseract_ocr" if any(p.get("used_ocr") for p in exam_pages) else "pdf_text_direct"
+        if any(p.get("ocr_engine") == "local_onnx" for p in exam_pages):
+            extractor_name = "local_onnx_ocr"
+        elif any(p.get("used_ocr") for p in exam_pages):
+            extractor_name = "tesseract_ocr"
+        else:
+            extractor_name = "pdf_text_direct"
         if extractor_name == "pdf_text_direct":
             fallback_reason = ""
         result = build_exam_package(
@@ -1752,13 +1776,18 @@ def analyze_from_uploads(
     subject: str = "english",
     exam_code: str = "",
     duration_seconds: int | None = None,
+    offline_mode: bool = False,
     on_progress: ProgressCallback | None = None,
 ) -> dict:
     """Analyze separately uploaded exam DOCX/PDF/images and answer-key DOCX/XLSX/PDF/images into a preview package."""
     if not exam_blobs:
         raise ValueError("Cần tải lên ít nhất 1 file DOCX, PDF hoặc ảnh trang đề thi.")
     resolved_subject = normalize_subject_key(subject)
-    _notify(on_progress, "Đang chuẩn bị phân tích tài liệu đề thi…", 10)
+    _notify(
+        on_progress,
+        "Đang chạy Layout OCR cục bộ (0 API)…" if offline_mode else "Đang chuẩn bị phân tích tài liệu đề thi…",
+        10,
+    )
     digest = hashlib.sha256(b"".join(hashlib.sha256(b).digest() for b in exam_blobs + answer_blobs)).hexdigest()
     result = _analyze_blobs_layered(
         exam_blobs,
@@ -1770,6 +1799,7 @@ def analyze_from_uploads(
         source_url="https://testtap.io.vn/admin/crawl",
         original_sha256=digest,
         duration_seconds=duration_seconds,
+        offline_mode=offline_mode,
         on_progress=on_progress,
         exam_progress_start=15,
         exam_progress_end=75 if answer_blobs else 90,

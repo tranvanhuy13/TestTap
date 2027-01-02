@@ -49,6 +49,9 @@ button.secondary:hover:not(:disabled){background:#eef5f1}
 .extractor-banner.local{border-color:#d7e0db;background:#f4f7f5;color:#274035}
 .extractor-banner strong{font-weight:700}
 .cli-hint{margin-top:10px;padding:10px 12px;border-radius:8px;background:#f3f6f4;border:1px solid #d7e0db;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;color:#233129;overflow-x:auto;white-space:pre-wrap}
+.action-row{display:grid;gap:10px;grid-template-columns:1fr 1fr;margin-top:14px}
+.export-row{display:grid;gap:10px;grid-template-columns:1fr auto;align-items:end;margin-top:10px}
+@media(max-width:720px){.action-row,.export-row{grid-template-columns:1fr}}
 .progress-wrap{margin-top:12px}
 .progress-track{height:8px;background:#e5ece8;border-radius:999px;overflow:hidden;margin-top:6px}
 .progress-fill{height:100%;background:#0b6b50;width:0%;transition:width .25s ease}
@@ -145,7 +148,7 @@ dialog::backdrop{background:rgba(16,32,24,.35)}
       <div class="mode-tabs" role="tablist" aria-label="Cách nhập đề">
         <button type="button" role="tab" id="tab-url" class="mode-tab" aria-selected="true">Từ đường dẫn chính thống</button>
         <button type="button" role="tab" id="tab-images" class="mode-tab" aria-selected="false">Tải DOCX / PDF / ảnh đề &amp; đáp án</button>
-        <button type="button" role="tab" id="tab-draft" class="mode-tab" aria-selected="false">Nạp bản nháp JSON (local CLI)</button>
+        <button type="button" role="tab" id="tab-draft" class="mode-tab" aria-selected="false">Đồng bộ &amp; Nạp JSON</button>
       </div>
       <div id="crawl-capability-badge" class="cap-badge local" hidden></div>
 
@@ -231,22 +234,41 @@ dialog::backdrop{background:rgba(16,32,24,.35)}
             <input id="quick-img-minutes" type="number" min="1" max="240" placeholder="50, 60 hoặc 90">
           </div>
         </div>
-        <div style="margin-top:14px">
-          <button type="button" id="quick-img-submit" disabled style="width:100%">Phân tích &amp; Xem trước</button>
+        <div class="action-row">
+          <button type="button" id="quick-img-submit" disabled>Phân tích &amp; Xem trước</button>
+          <button type="button" id="quick-img-local-submit" class="secondary" disabled>Phân tích Layout OCR cục bộ (0 API)</button>
         </div>
       </div>
 
-      <!-- TAB 3: NẠP BẢN NHÁP JSON TỪ CÔNG CỤ LOCAL CLI -->
+      <!-- TAB 3: ĐỒNG BỘ & NẠP BẢN NHÁP JSON (LOCAL <-> PRODUCTION) -->
       <div id="quick-draft-panel" hidden>
         <div class="drop-box">
-          <h3>Nạp gói đề JSON đã tách layout/OCR từ máy local (0 RAM VPS)</h3>
-          <p>Chạy OCR chuyên layout &amp; Toán trên máy tính cá nhân để xuất file <code>exam-draft.json</code> chuẩn schema, rồi nạp trực tiếp vào Bước 2 để xem trước KaTeX, kiểm tra hình và xuất bản.</p>
+          <h3>1. Nạp gói đề JSON vào xem trước (Local ↔ Production)</h3>
+          <p>Chọn file <code>.json</code> đã tải từ Bước 2, xuất từ môi trường khác, hoặc tạo bằng công cụ CLI local để kiểm tra KaTeX, hình minh họa rồi xuất bản.</p>
           <label for="quick-draft-file">Chọn file bản nháp (.json)</label>
           <input id="quick-draft-file" type="file" accept=".json,application/json">
-          <div class="cli-hint">uv run --locked python -m worker.local_import --exam page1.png page2.png --answers ans.png --subject math --code 101 --out exam-draft.json</div>
+          <div style="margin-top:12px">
+            <button type="button" id="quick-draft-submit" disabled style="width:100%">Nạp bản nháp &amp; Xem trước</button>
+          </div>
+          <details style="margin-top:10px">
+            <summary>Lệnh CLI local tuỳ chọn (nếu muốn chạy bằng terminal)</summary>
+            <div class="cli-hint">uv run --locked python -m worker.local_import --exam page1.png page2.png --answers ans.png --subject math --code 101 --out exam-draft.json</div>
+          </details>
         </div>
-        <div style="margin-top:14px">
-          <button type="button" id="quick-draft-submit" disabled style="width:100%">Nạp bản nháp &amp; Xem trước</button>
+        <div class="drop-box" style="margin-top:14px">
+          <h3>2. Xuất JSON từ đề đã xuất bản (đồng bộ sang máy khác)</h3>
+          <p>Tải gói đề đầy đủ (tự nhúng sẵn hình SVG/ảnh minh họa) để nạp sang máy local hoặc production trong 1 click, không kèm dữ liệu người dùng.</p>
+          <div class="export-row">
+            <div>
+              <label for="quick-export-exam-select">Chọn đề đã xuất bản trên máy này</label>
+              <select id="quick-export-exam-select">
+                <option value="">-- Đang tải danh sách đề --</option>
+              </select>
+            </div>
+            <div>
+              <button type="button" id="quick-export-exam-btn" class="secondary" disabled>Tải JSON đề này</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -300,6 +322,7 @@ dialog::backdrop{background:rgba(16,32,24,.35)}
 
       <div class="publish-bar">
         <button type="button" id="quick-publish-btn">Xuất bản đề ngay</button>
+        <button type="button" id="quick-download-json-btn" class="secondary">Tải file JSON gói đề</button>
         <span id="quick-publish-feedback" role="status" aria-live="polite"></span>
       </div>
     </section>
@@ -377,7 +400,9 @@ function clearState() {
   if (el('quick-draft-file')) el('quick-draft-file').value = '';
   el('quick-url-submit').disabled = true;
   el('quick-img-submit').disabled = true;
+  if (el('quick-img-local-submit')) el('quick-img-local-submit').disabled = true;
   if (el('quick-draft-submit')) el('quick-draft-submit').disabled = true;
+  if (el('quick-export-exam-btn')) el('quick-export-exam-btn').disabled = true;
   if (el('preview-extractor-banner')) el('preview-extractor-banner').hidden = true;
   setProgress('', 0, false);
 }
@@ -403,11 +428,19 @@ function setBusy(state, btn) {
   busy = state;
   if (btn) btn.disabled = state;
   el('quick-url-submit').disabled = state || !validateQuickUrl();
-  el('quick-img-submit').disabled = state || !authorized || !(el('quick-exam-files').files || []).length;
+  const noExam = !(el('quick-exam-files').files || []).length;
+  el('quick-img-submit').disabled = state || !authorized || noExam;
+  if (el('quick-img-local-submit')) {
+    el('quick-img-local-submit').disabled = state || !authorized || noExam;
+  }
   if (el('quick-draft-submit')) {
     el('quick-draft-submit').disabled = state || !authorized || !(el('quick-draft-file').files || []).length;
   }
+  if (el('quick-export-exam-btn') && el('quick-export-exam-select')) {
+    el('quick-export-exam-btn').disabled = state || !authorized || !el('quick-export-exam-select').value;
+  }
   el('quick-publish-btn').disabled = state;
+  if (el('quick-download-json-btn')) el('quick-download-json-btn').disabled = state;
 }
 
 async function act(btn, fn) {
@@ -512,6 +545,9 @@ el('quick-url-preset').onchange = () => {
 function validateQuickImages() {
   const hasExam = (el('quick-exam-files').files || []).length > 0;
   el('quick-img-submit').disabled = !authorized || busy || !hasExam;
+  if (el('quick-img-local-submit')) {
+    el('quick-img-local-submit').disabled = !authorized || busy || !hasExam;
+  }
 }
 el('quick-exam-files').onchange = validateQuickImages;
 el('quick-answer-files').onchange = validateQuickImages;
@@ -520,8 +556,25 @@ function validateQuickDraft() {
   if (!el('quick-draft-file') || !el('quick-draft-submit')) return;
   const hasDraft = (el('quick-draft-file').files || []).length > 0;
   el('quick-draft-submit').disabled = !authorized || busy || !hasDraft;
+  if (el('quick-export-exam-btn') && el('quick-export-exam-select')) {
+    el('quick-export-exam-btn').disabled = !authorized || busy || !el('quick-export-exam-select').value;
+  }
 }
 if (el('quick-draft-file')) el('quick-draft-file').onchange = validateQuickDraft;
+if (el('quick-export-exam-select')) el('quick-export-exam-select').onchange = validateQuickDraft;
+
+function triggerJsonDownload(filename, payloadObj) {
+  const jsonText = JSON.stringify(payloadObj, null, 2);
+  const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename || 'exam-draft.json';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 function bytesToBase64(bytes) {
   let bin = '';
@@ -1133,31 +1186,39 @@ el('quick-url-submit').onclick = () => act(el('quick-url-submit'), async () => {
   renderPreview(res, chosenSubject);
 });
 
-el('quick-img-submit').onclick = () => act(el('quick-img-submit'), async () => {
-  const examFiles = el('quick-exam-files').files;
-  const answerFiles = el('quick-answer-files').files;
-  if (!examFiles || !examFiles.length) throw new Error('Cần chọn ít nhất 1 ảnh hoặc PDF trang đề thi.');
+async function runImageAnalysis(btn, offlineMode) {
+  await act(btn, async () => {
+    const examFiles = el('quick-exam-files').files;
+    const answerFiles = el('quick-answer-files').files;
+    if (!examFiles || !examFiles.length) throw new Error('Cần chọn ít nhất 1 ảnh hoặc PDF trang đề thi.');
 
-  const selectedSubject = el('subject-select').value || 'english';
-  setProgress('Đang khởi tạo phiên tải ảnh…', 3);
-  const session = await api('analyze-sessions', {});
-  await uploadGroupChunked(session.session_id, 'exam', examFiles, 'ảnh đề', 5, 25);
-  if (answerFiles && answerFiles.length) {
-    await uploadGroupChunked(session.session_id, 'answer', answerFiles, 'ảnh đáp án', 25, 35);
-  }
-  const presetMinutes = SUBJECT_DEFAULTS[selectedSubject]?.minutes;
-  const mins = el('quick-img-minutes').value ? Number(el('quick-img-minutes').value) * 60 : (presetMinutes ? presetMinutes * 60 : null);
-  setProgress('Đang chạy OCR & phân tích sang JSON…', 38);
-  const started = await api(`analyze-sessions/${session.session_id}/start`, {
-    title: el('quick-img-title').value.trim(),
-    subject: selectedSubject,
-    exam_code: el('quick-img-code').value.trim(),
-    duration_seconds: mins,
+    const selectedSubject = el('subject-select').value || 'english';
+    setProgress('Đang khởi tạo phiên tải ảnh…', 3);
+    const session = await api('analyze-sessions', {});
+    await uploadGroupChunked(session.session_id, 'exam', examFiles, 'ảnh đề', 5, 25);
+    if (answerFiles && answerFiles.length) {
+      await uploadGroupChunked(session.session_id, 'answer', answerFiles, 'ảnh đáp án', 25, 35);
+    }
+    const presetMinutes = SUBJECT_DEFAULTS[selectedSubject]?.minutes;
+    const mins = el('quick-img-minutes').value ? Number(el('quick-img-minutes').value) * 60 : (presetMinutes ? presetMinutes * 60 : null);
+    setProgress(offlineMode ? 'Đang chạy Layout OCR cục bộ (0 API)…' : 'Đang chạy OCR & phân tích sang JSON…', 38);
+    const started = await api(`analyze-sessions/${session.session_id}/start`, {
+      title: el('quick-img-title').value.trim(),
+      subject: selectedSubject,
+      exam_code: el('quick-img-code').value.trim(),
+      duration_seconds: mins,
+      offline_mode: Boolean(offlineMode),
+    });
+    const res = await pollAnalyzeTask(started.task_id);
+    setProgress(`Phân tích xong (${res.summary.question_count} câu · ${res.summary.answered_count} đáp án). Kiểm tra bản xem trước bên dưới rồi bấm Xuất bản đề ngay.`, 100);
+    renderPreview(res, selectedSubject);
   });
-  const res = await pollAnalyzeTask(started.task_id);
-  setProgress(`Phân tích xong (${res.summary.question_count} câu · ${res.summary.answered_count} đáp án). Kiểm tra bản xem trước bên dưới rồi bấm Xuất bản đề ngay.`, 100);
-  renderPreview(res, selectedSubject);
-});
+}
+
+el('quick-img-submit').onclick = () => void runImageAnalysis(el('quick-img-submit'), false);
+if (el('quick-img-local-submit')) {
+  el('quick-img-local-submit').onclick = () => void runImageAnalysis(el('quick-img-local-submit'), true);
+}
 
 if (el('quick-draft-submit')) {
   el('quick-draft-submit').onclick = () => act(el('quick-draft-submit'), async () => {
@@ -1165,15 +1226,26 @@ if (el('quick-draft-submit')) {
     if (!files || !files.length) throw new Error('Cần chọn 1 file bản nháp JSON.');
     const file = files[0];
     if (file.size > 8 * 1024 * 1024) throw new Error('File bản nháp JSON vượt quá 8 MiB.');
-    setProgress('Đang kiểm tra schema bản nháp JSON từ máy local…', 35);
+    setProgress('Đang kiểm tra schema bản nháp JSON…', 35);
     const text = await file.text();
     const res = await api('import-draft', { text });
-    setProgress(`Đã nạp bản nháp local (${res.summary.question_count} câu). Kiểm tra bản xem trước bên dưới rồi bấm Xuất bản đề ngay.`, 100);
+    setProgress(`Đã nạp bản nháp (${res.summary.question_count} câu). Kiểm tra bản xem trước bên dưới rồi bấm Xuất bản đề ngay.`, 100);
     renderPreview(res);
   });
 }
 
-// --- Step 2 Action: 1-Click Publish ---
+if (el('quick-export-exam-btn')) {
+  el('quick-export-exam-btn').onclick = () => act(el('quick-export-exam-btn'), async () => {
+    const examId = el('quick-export-exam-select').value;
+    if (!examId) throw new Error('Cần chọn 1 đề đã xuất bản để tải JSON.');
+    setProgress(`Đang xuất gói đề ${examId} (nhúng sẵn hình minh họa)…`, 45);
+    const exported = await api(`published-exams/${encodeURIComponent(examId)}/export`);
+    triggerJsonDownload(exported.filename, exported.package);
+    setProgress(`Đã tải xuống ${exported.filename}. Bạn có thể nạp file này ở máy khác qua mục 1 bên trên.`, 100);
+  });
+}
+
+// --- Step 2 Actions: 1-Click Publish & Download Portable JSON ---
 el('quick-publish-btn').onclick = () => act(el('quick-publish-btn'), async () => {
   const rawText = el('preview-raw-json').value.trim();
   if (!rawText) throw new Error('Chưa có dữ liệu xem trước để xuất bản.');
@@ -1181,7 +1253,39 @@ el('quick-publish-btn').onclick = () => act(el('quick-publish-btn'), async () =>
   const fb = el('quick-publish-feedback');
   fb.className = 'ok-banner';
   fb.innerHTML = `Đã xuất bản <strong>${res.title}</strong> (${res.question_count} câu · v${res.version}) lên thư viện! <a target="_parent" href="/">Mở thư viện đề →</a>`;
+  void refreshPublishedExportList();
 });
+
+if (el('quick-download-json-btn')) {
+  el('quick-download-json-btn').onclick = () => act(el('quick-download-json-btn'), async () => {
+    syncPreviewJson();
+    const rawText = el('preview-raw-json').value.trim();
+    if (!rawText) throw new Error('Chưa có dữ liệu xem trước để tải JSON.');
+    const exported = await api('export-package', { text: rawText });
+    triggerJsonDownload(exported.filename, exported.package);
+    const fb = el('quick-publish-feedback');
+    fb.className = 'ok-banner';
+    fb.textContent = `Đã tải file ${exported.filename} (tự nhúng hình minh họa, sẵn sàng nạp lên môi trường khác).`;
+  });
+}
+
+async function refreshPublishedExportList() {
+  const sel = el('quick-export-exam-select');
+  if (!sel) return;
+  const list = await api('published-exams').catch(() => []);
+  if (!Array.isArray(list) || !list.length) {
+    sel.replaceChildren(new Option('-- Chưa có đề đã xuất bản --', ''));
+  } else {
+    sel.replaceChildren(
+      new Option('-- Chọn đề để xuất JSON --', ''),
+      ...list.map(item => {
+        const subj = SUBJECT_DEFAULTS[item.subject]?.label || item.subject;
+        return new Option(`[${subj}] ${item.title} (${item.question_count} câu · v${item.version})`, item.id);
+      })
+    );
+  }
+  validateQuickDraft();
+}
 
 // --- Initial Load ---
 async function loadWorkspace() {
@@ -1224,6 +1328,7 @@ async function loadWorkspace() {
   validateQuickUrl();
   validateQuickImages();
   validateQuickDraft();
+  void refreshPublishedExportList();
 }
 
 el('reload').onclick = () => act(el('reload'), loadWorkspace);
