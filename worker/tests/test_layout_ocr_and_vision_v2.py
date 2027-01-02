@@ -55,6 +55,23 @@ class LayoutOcrPreprocessingTests(unittest.TestCase):
         self.assertGreater(int(cleaned[31, 180].mean()), 240)
         self.assertGreater(int(cleaned[65, 263].mean()), 240)
 
+    def test_remove_colored_annotations_preserves_warm_yellow_lit_paper_and_text(self):
+        # Simulate exam paper photographed under warm indoor yellow lighting (high yellow tint across whole page).
+        img = Image.new("RGB", (320, 140), (225, 205, 145))
+        draw = ImageDraw.Draw(img)
+        draw.rectangle((40, 50, 180, 64), fill=(55, 50, 38))
+        # Vivid blue ballpoint circle on top of warm-tinted paper should still be erased cleanly.
+        draw.ellipse((210, 30, 270, 90), outline=(25, 70, 235), width=4)
+
+        rgb = np.asarray(img, dtype=np.uint8)
+        cleaned = remove_colored_annotations(rgb)
+        erased_pct = 100.0 * float(np.mean(np.any(cleaned != rgb, axis=2)))
+        self.assertLess(erased_pct, 8.0)
+        # Printed dark text on warm paper stays intact.
+        self.assertLess(int(cleaned[56, 100].mean()), 80)
+        # Vivid blue pen circle is erased.
+        self.assertGreater(int(cleaned[31, 240].mean()), 230)
+
     def test_deskew_detects_tilted_text_lines_and_leaves_straight_pages_unchanged(self):
         straight = np.full((420, 600), 255, dtype=np.uint8)
         for y in range(60, 360, 36):
